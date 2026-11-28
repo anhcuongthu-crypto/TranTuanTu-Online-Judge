@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}TranTu AI — Trợ lý lập trình{% endblock %}
+{% block meta_description %}TranTu AI - trợ lý học C++, phân tích thuật toán, sửa lỗi code và luyện thi Tin học ngay trên TranTu Online Judge.{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='ai-chat.css', v='1.0.0') }}">
+<section class="trantu-ai" aria-label="TranTu AI">
+  <aside class="ai-sidebar">
+    <div class="ai-side-brand"><span class="ai-mark">λ</span><div><strong>TranTu AI</strong><small>Programming assistant</small></div></div>
+    <button class="ai-new-chat" id="ai-new-chat" type="button"><span>＋</span> Cuộc trò chuyện mới</button>
+    <div class="ai-history-label">Gần đây</div>
+    <div class="ai-history" id="ai-history" aria-label="Lịch sử trò chuyện"></div>
+    <div class="ai-side-footer"><span class="ai-status-dot"></span> Trợ lý học tập C++</div>
+  </aside>
+
+  <main class="ai-main">
+    <header class="ai-topbar">
+      <div class="ai-top-title"><span class="ai-mobile-mark">λ</span><div><strong>TranTu AI</strong><small>Trợ lý lập trình của TranTu OJ</small></div></div>
+      <div class="ai-model-pill"><span></span> AI Assistant</div>
+    </header>
+
+    <div class="ai-conversation" id="ai-conversation">
+      <div class="ai-welcome" id="ai-welcome">
+        <div class="ai-welcome-mark">λ</div>
+        <h1>Bạn muốn học gì hôm nay?</h1>
+        <p>Hỏi về C++, thuật toán, debug code hoặc luyện thi HSG Tin học.</p>
+        <div class="ai-suggestions">
+          <button type="button" data-prompt="Giải thích cách sử dụng prefix sum trong C++ và khi nào nên áp dụng."><b>⌁</b><span><strong>Học thuật toán</strong><small>Giải thích tư duy và độ phức tạp</small></span></button>
+          <button type="button" data-prompt="Hãy giúp tôi phân tích và tìm lỗi trong đoạn code C++ sau:"><b>⌘</b><span><strong>Sửa lỗi code</strong><small>Tìm bug và sửa ít nhất có thể</small></span></button>
+          <button type="button" data-prompt="Hãy hướng dẫn tôi cách tiếp cận một bài HSG Tin học 9 khó, có chia subtasks."><b>◇</b><span><strong>Luyện thi HSG</strong><small>Phân tích đề và chia subtasks</small></span></button>
+          <button type="button" data-prompt="So sánh brute force, tối ưu và phân tích độ phức tạp cho một bài C++."><b>↗</b><span><strong>Tối ưu thuật toán</strong><small>Chọn hướng giải phù hợp giới hạn</small></span></button>
+        </div>
+      </div>
+      <div class="ai-messages" id="ai-messages" aria-live="polite"></div>
+    </div>
+
+    <div class="ai-composer-wrap">
+      <form class="ai-composer" id="ai-form">
+        <textarea id="ai-input" rows="1" maxlength="12000" placeholder="Nhắn tin cho TranTu AI..." aria-label="Tin nhắn cho TranTu AI"></textarea>
+        <div class="ai-composer-bottom">
+          <span>Enter để gửi · Shift + Enter để xuống dòng</span>
+          <button id="ai-send" type="submit" aria-label="Gửi tin nhắn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+        </div>
+      </form>
+      <p class="ai-disclaimer">TranTu AI có thể mắc lỗi. Hãy kiểm tra lại thuật toán và mã nguồn trước khi nộp bài.</p>
+    </div>
+  </main>
+</section>
+<script src="{{ url_for('static', filename='ai-chat.js', v='1.0.0') }}" defer></script>
+{% endblock %}
