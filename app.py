@@ -34,6 +34,7 @@ from oj.database import (
 from oj.job_queue import enqueue, QueueFullError, recover_pending, _prepare_freopen_source
 from oj.judge import Judge0, JudgeError
 from oj.admin import register_admin_routes
+from oj.ai import register_ai_routes
 from oj.history import (
     initialize_history,
     save_history,
@@ -4302,6 +4303,7 @@ Sitemap: https://trantuantu-online-judge.onrender.com/sitemap.xml
     register_admin_routes(
         app, connect, current_user, app.config['DATABASE_PATH']
     )
+    register_ai_routes(app, current_user)
 
     # Khôi phục bài chờ có snapshot; không gửi lại job đã Processing khi restart.
     recover_pending(app)
