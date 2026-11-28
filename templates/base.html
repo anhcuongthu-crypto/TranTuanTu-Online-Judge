@@ -753,6 +753,7 @@
                 <a href="/contests" data-i18n="nav_contests" {% if request.path.startswith('/contests') %}aria-current="page"{% endif %}>Các kỳ thi</a>
                 <a href="/leaderboard" data-i18n="nav_leaderboard" {% if request.path == '/leaderboard' %}aria-current="page"{% endif %}>🏆 Bảng xếp hạng</a>
                 <a href="/library" data-i18n="nav_library" {% if request.path == '/library' %}aria-current="page"{% endif %}>Thư viện đề thi</a>
+                <a href="/ai" {% if request.path.startswith('/ai') %}aria-current="page"{% endif %}>✦ TranTu AI</a>
                 {% if logged_in_user and logged_in_user.is_admin %}
                     <a id="admin-link" href="/admin" data-i18n="nav_admin">Quản trị</a>
                 {% else %}
