@@ -5,26 +5,28 @@
   width:calc(100% + 32px)!important;max-width:none!important;
   height:calc(100dvh - 145px)!important;min-height:520px!important;
   margin:-12px -16px 0!important;padding:0!important;
-  display:grid!important;grid-template-columns:230px minmax(0,1fr)!important;
+  display:grid!important;grid-template-columns:260px minmax(0,1fr)!important;
   overflow:hidden!important;background:var(--chat-bg)!important;color:var(--chat-text)!important;
   border:0!important;border-radius:0!important;box-shadow:none!important;
 }
 .trantu-ai .ai-sidebar{
   display:flex!important;flex-direction:column!important;min-width:0;min-height:0;overflow:hidden;
-  padding:18px 12px;background:var(--chat-sidebar)!important;border-right:1px solid var(--chat-border);
+  padding:16px 10px 10px;background:#fff!important;border-right:1px solid #eee;
 }
-.trantu-ai .ai-side-brand{display:flex;align-items:center;gap:10px;padding:2px 7px 12px}
-.trantu-ai .ai-mark{width:36px;height:36px;display:grid;place-items:center;border-radius:11px;background:linear-gradient(145deg,#10a37f,#0b765f);color:white;font-size:22px;font-weight:800}
-.trantu-ai .ai-side-brand strong{display:block;color:#202123;font-size:14px}
-.trantu-ai .ai-side-brand small{display:block;color:#777;font-size:10px;margin-top:3px}
-.trantu-ai .ai-new-chat{flex:0 0 auto;margin:12px 0 18px;padding:10px 12px;text-align:left;border:1px solid #ddd;border-radius:9px;background:transparent;color:#222;font-size:13px;font-weight:600;cursor:pointer}
-.trantu-ai .ai-new-chat:hover,.trantu-ai .ai-history-item:hover{background:#ececee}
-.trantu-ai .ai-history-label{padding:0 8px 8px;color:#777;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
-.trantu-ai .ai-history{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:3px}
-.trantu-ai .ai-history-item{width:100%;padding:9px 10px;border:0;border-radius:8px;background:transparent;color:#333;text-align:left;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
-.trantu-ai .ai-history-item.active{background:#e7e7e9;color:#111}
-.trantu-ai .ai-side-footer{flex:0 0 auto;margin-top:10px;padding:12px 7px 2px;border-top:1px solid #e5e5e5;color:#777;font-size:11px}
-.trantu-ai .ai-status-dot{display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%;background:#10a37f}
+.trantu-ai .ai-side-brand{display:flex;align-items:center;gap:12px;padding:2px 8px 20px}
+.trantu-ai .ai-mark{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(145deg,#10a37f,#08775f);color:white;font-size:23px;font-weight:800}
+.trantu-ai .ai-side-brand strong{display:block;color:#171717;font-size:17px;font-weight:650;letter-spacing:-.3px}
+.trantu-ai .ai-side-brand small{display:block;color:#777;font-size:11px;margin-top:3px}
+.trantu-ai .ai-new-chat{flex:0 0 auto;display:flex;align-items:center;gap:9px;margin:4px 0 28px;padding:11px 10px;text-align:left;border:0;border-radius:9px;background:transparent;color:#292929;font-size:14px;font-weight:500;cursor:pointer}
+.trantu-ai .ai-new-chat:hover,.trantu-ai .ai-history-item:hover{background:#f1f1f1}
+.trantu-ai .ai-new-chat span{font-size:21px;line-height:1;font-weight:400}
+.trantu-ai .ai-history-label{padding:0 10px 9px;color:#858585;font-size:12px;font-weight:500;letter-spacing:0;text-transform:none}
+.trantu-ai .ai-history{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:2px;padding:0 0 8px}
+.trantu-ai .ai-history-item{width:100%;min-height:38px;padding:9px 10px;border:0;border-radius:9px;background:transparent;color:#303030;text-align:left;font-size:13px;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.trantu-ai .ai-history-item.active{background:#ededed;color:#171717}
+.trantu-ai .ai-side-footer{flex:0 0 auto;display:flex;align-items:center;margin-top:8px;padding:13px 8px 5px;border-top:1px solid #eee;color:#555;font-size:12px}
+.trantu-ai .ai-status-dot{display:inline-block;width:28px;height:28px;flex:0 0 auto;margin-right:9px;border-radius:50%;background:#e88cbe;position:relative}
+.trantu-ai .ai-status-dot:after{content:"TT";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:9px;font-weight:600}
 .trantu-ai .ai-main{
   position:relative;display:grid!important;grid-template-rows:58px minmax(0,1fr) auto!important;
   grid-template-columns:minmax(0,1fr);min-width:0;min-height:0;height:100%!important;overflow:hidden!important;background:#fff!important;
@@ -91,7 +93,7 @@
 .trantu-ai .ai-composer-bottom svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .trantu-ai .ai-disclaimer{margin:7px 0 0;text-align:center;color:#888;font-size:10px}
 .trantu-ai .ai-error{margin-top:9px;padding:10px 12px;border:1px solid #e9b7b7;border-radius:9px;background:#fff2f2;color:#a22;font-size:12px}
-@media(max-width:900px){.trantu-ai{grid-template-columns:210px minmax(0,1fr)!important}.trantu-ai .ai-sidebar{padding:14px 9px}}
+@media(max-width:900px){.trantu-ai{grid-template-columns:240px minmax(0,1fr)!important}.trantu-ai .ai-sidebar{padding:14px 9px}}
 @media(max-width:650px){
  .trantu-ai{width:calc(100% + 20px)!important;height:calc(100dvh - 145px)!important;min-height:360px!important;margin:-8px -10px 0!important;grid-template-columns:minmax(0,1fr)!important}
  .trantu-ai .ai-sidebar{display:none!important}
