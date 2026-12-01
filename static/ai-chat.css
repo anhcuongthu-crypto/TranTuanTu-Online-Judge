@@ -162,3 +162,49 @@ body:has(.trantu-ai) .trantu-ai .ai-composer{
     padding:8px 10px max(8px,env(safe-area-inset-bottom))!important;
   }
 }
+
+
+/* HARD OVERRIDE: true ChatGPT-style full-window shell */
+@media (min-width:651px){
+  html:has(body .trantu-ai), body:has(.trantu-ai){
+    width:100%!important;height:100%!important;min-height:100%!important;
+    margin:0!important;padding:0!important;overflow:hidden!important;
+  }
+  body:has(.trantu-ai) > #main-content{
+    position:fixed!important;display:block!important;
+    inset:0!important;width:100vw!important;height:100dvh!important;
+    max-width:none!important;min-width:0!important;min-height:0!important;
+    margin:0!important;padding:0!important;transform:none!important;
+    overflow:hidden!important;
+  }
+  body:has(.trantu-ai) > #main-content > .trantu-ai{
+    position:absolute!important;inset:0!important;
+    display:grid!important;grid-template-columns:260px minmax(0,1fr)!important;
+    width:100%!important;max-width:none!important;height:100%!important;
+    min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;
+    overflow:hidden!important;
+  }
+  body:has(.trantu-ai) .trantu-ai > .ai-sidebar{
+    display:flex!important;position:relative!important;
+    width:260px!important;height:100%!important;min-height:0!important;
+    overflow-y:auto!important;
+  }
+  body:has(.trantu-ai) .trantu-ai > .ai-main{
+    position:relative!important;display:grid!important;
+    grid-template-rows:58px minmax(0,1fr) auto!important;
+    width:100%!important;height:100%!important;min-width:0!important;
+    min-height:0!important;margin:0!important;padding:0!important;overflow:hidden!important;
+  }
+}
+@media(max-width:650px){
+  body:has(.trantu-ai) > #main-content{
+    position:fixed!important;inset:0!important;width:100vw!important;
+    height:100dvh!important;max-width:none!important;margin:0!important;
+    padding:0!important;overflow:hidden!important;
+  }
+  body:has(.trantu-ai) > #main-content > .trantu-ai{
+    position:absolute!important;inset:0!important;width:100%!important;
+    height:100%!important;max-width:none!important;margin:0!important;
+    padding:0!important;overflow:hidden!important;
+  }
+}
