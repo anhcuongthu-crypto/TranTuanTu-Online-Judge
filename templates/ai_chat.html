@@ -2,7 +2,7 @@
 {% block title %}TranTu AI — Trợ lý lập trình{% endblock %}
 {% block meta_description %}TranTu AI - trợ lý học C++, phân tích thuật toán, sửa lỗi code và luyện thi Tin học ngay trên TranTu Online Judge.{% endblock %}
 {% block content %}
-<link rel="stylesheet" href="{{ url_for('static', filename='ai-chat.css', v='1.8.0') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='ai-chat.css', v='1.9.0') }}">
 <section class="trantu-ai" aria-label="TranTu AI">
   <aside class="ai-sidebar">
     <div class="ai-side-brand"><span class="ai-mark">λ</span><div><strong>TranTu AI</strong><small>Programming assistant</small></div></div>
@@ -17,7 +17,6 @@
       <div class="ai-top-title"><span class="ai-mobile-mark">λ</span><div><strong>TranTu AI</strong><small>Trợ lý lập trình của TranTu OJ</small></div></div>
       <div class="ai-top-actions">
         <button type="button" class="ai-tool-toggle" id="ai-open-image">✦ Tạo ảnh</button>
-        <button type="button" class="ai-tool-toggle" id="ai-open-video">▶ Tạo video</button>
         <div class="ai-model-pill"><span></span> AI Assistant</div>
       </div>
     </header>
@@ -25,16 +24,6 @@
       <div class="ai-tool-panel-heading"><strong>✦ Tạo ảnh</strong><button type="button" class="ai-tool-close" data-close-tools>Đóng ×</button></div>
       <div class="ai-tool-panel-row"><input id="ai-image-prompt" type="text" maxlength="2000" placeholder="Mô tả ảnh muốn tạo..." aria-label="Mô tả ảnh muốn tạo"><button id="ai-image-generate" type="button">Tạo ảnh</button></div>
     </section>
-    <section class="ai-tool-panel" id="ai-video-panel" hidden aria-label="Tạo video">
-      <div class="ai-tool-panel-heading"><strong>▶ Tạo video</strong><button type="button" class="ai-tool-close" data-close-tools>Đóng ×</button></div>
-      <div class="ai-tool-panel-row"><input id="ai-video-prompt" type="text" maxlength="2000" placeholder="Mô tả video muốn tạo..." aria-label="Mô tả video muốn tạo"></div>
-      <div class="ai-tool-panel-row">
-        <select id="ai-video-mode" aria-label="Chế độ tạo video"><option value="text">Từ mô tả</option><option value="keyframe">Từ ảnh (URL)</option></select>
-        <select id="ai-video-seconds" aria-label="Thời lượng video"><option value="5">5 giây</option><option value="4">4 giây</option><option value="6">6 giây</option><option value="8">8 giây</option><option value="10">10 giây</option><option value="12">12 giây</option></select>
-      </div>
-      <div class="ai-tool-panel-row"><input id="ai-video-image-url" type="url" placeholder="URL ảnh HTTPS công khai (chế độ từ ảnh)" aria-label="URL ảnh đầu vào" hidden><button id="ai-video-generate" type="button">Tạo video</button></div>
-    </section>
-
     <div class="ai-conversation" id="ai-conversation">
       <div class="ai-welcome" id="ai-welcome">
         <div class="ai-welcome-mark">λ</div>
@@ -76,5 +65,5 @@
 <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/markdown-it@14/dist/markdown-it.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
-<script src="{{ url_for('static', filename='ai-chat.js', v='1.8.0') }}" defer></script>
+<script src="{{ url_for('static', filename='ai-chat.js', v='1.9.0') }}" defer></script>
 {% endblock %}
