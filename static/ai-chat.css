@@ -251,3 +251,23 @@
   white-space:pre;
   overflow-x:auto;
 }
+
+
+/* Markdown tables and formatted lists */
+.trantu-ai .ai-message-content table{
+  width:100%;border-collapse:collapse;margin:12px 0 16px;
+  font-size:13px;display:block;overflow-x:auto;max-width:100%;
+}
+.trantu-ai .ai-message-content thead{background:#f3f4f6}
+.trantu-ai .ai-message-content th,
+.trantu-ai .ai-message-content td{
+  border:1px solid #dedede;padding:9px 11px;text-align:left;
+  vertical-align:top;min-width:72px;color:#111;
+}
+.trantu-ai .ai-message-content th{font-weight:650}
+.trantu-ai .ai-message-content tr:nth-child(even) td{background:#fafafa}
+.trantu-ai .ai-message-content blockquote{
+  border-left:3px solid #10a37f;margin:10px 0;padding:4px 12px;color:#444;
+}
+.trantu-ai .ai-message-content ol{padding-left:22px;margin:8px 0 12px}
+.trantu-ai .ai-message-content li{margin:3px 0}
