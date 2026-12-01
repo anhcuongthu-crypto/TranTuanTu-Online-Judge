@@ -320,3 +320,44 @@
  .ai-tool-panel{width:calc(100% - 20px);margin:0 10px 8px;padding:10px}
  .ai-tool-panel-row{flex-wrap:wrap}
 }
+
+
+/* Final layout fix: keep the transcript as the independently scrollable viewport */
+html, body { height:100%; }
+body { overflow:hidden; }
+.trantu-ai {
+  height:calc(100dvh - var(--navbar-height, 80px)) !important;
+  min-height:0 !important;
+  overflow:hidden !important;
+}
+.trantu-ai .ai-main {
+  display:flex !important;
+  flex-direction:column !important;
+  height:100% !important;
+  min-height:0 !important;
+  overflow:hidden !important;
+}
+.trantu-ai .ai-topbar,
+.trantu-ai .ai-tool-panel,
+.trantu-ai .ai-composer-wrap { flex:0 0 auto !important; }
+.trantu-ai .ai-conversation {
+  display:block !important;
+  flex:1 1 auto !important;
+  width:100%;
+  min-height:0 !important;
+  height:auto !important;
+  overflow-y:scroll !important;
+  overflow-x:hidden !important;
+  overscroll-behavior-y:contain;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:thin;
+  scrollbar-color:#b8b8b8 transparent;
+}
+.trantu-ai .ai-messages { min-height:100%; padding-bottom:24px; }
+.trantu-ai .ai-welcome { padding-bottom:28px; }
+.trantu-ai .ai-composer-wrap { position:relative; z-index:2; background:#fff; }
+@media(max-width:650px){
+  body { overflow:hidden; }
+  .trantu-ai { height:calc(100dvh - 54px) !important; min-height:0 !important; }
+  .trantu-ai .ai-conversation { height:auto !important; min-height:0 !important; }
+}
