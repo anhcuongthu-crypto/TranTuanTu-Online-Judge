@@ -30,9 +30,12 @@
   }) : null;
 
   function markdown(value) {
-    const normalized = String(value).replace(/<br\\s*\\/?\\s*>/gi, "  \\n");
-    const rendered = md ? md.render(normalized) : escapeHtml(normalized).replace(/\\n/g, "<br>");
-    return window.DOMPurify ? window.DOMPurify.sanitize(rendered, {USE_PROFILES: {html: true}}) : rendered;
+    // Normalize literal HTML line breaks sometimes emitted inside Markdown tables.
+    const normalized = String(value).replace(/<br\s*\/?\s*>/gi, "  \n");
+    const rendered = md ? md.render(normalized) : escapeHtml(normalized).replace(/\n/g, "<br>");
+    return window.DOMPurify
+      ? window.DOMPurify.sanitize(rendered, {USE_PROFILES: {html: true}})
+      : rendered;
   }
   function renderHistory() {
     historyEl.innerHTML = '';
