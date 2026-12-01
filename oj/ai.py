@@ -8,8 +8,6 @@ import threading
 import time
 import urllib.error
 import urllib.request
-import urllib.parse
-import uuid
 
 from flask import jsonify, redirect, render_template, request, url_for
 
@@ -18,8 +16,6 @@ _RATE_LOCK = threading.Lock()
 _RATE_BUCKETS = {}
 _RATE_LIMIT = 18
 _RATE_WINDOW = 60
-_VIDEO_TASKS_LOCK = threading.Lock()
-_VIDEO_TASKS = {}
 
 
 SYSTEM_PROMPT = """Bạn là TranTu AI, trợ lý lập trình của nền tảng TranTu Online Judge.
@@ -50,11 +46,10 @@ def register_ai_routes(app, current_user):
         if not user:
             return jsonify(error='Vui lòng đăng nhập để tạo ảnh.'), 401
 
-        account_id = os.getenv('CLOUDFLARE_ACCOUNT_ID', '').strip()
-        api_token = os.getenv('CLOUDFLARE_API_TOKEN', '').strip()
-        if not account_id or not api_token:
+        api_key = os.getenv('OPENAI_API_KEY', '').strip()
+        if not api_key:
             return jsonify(
-                error='Chưa cấu hình CLOUDFLARE_ACCOUNT_ID và CLOUDFLARE_API_TOKEN trên Render.'
+                error='Chưa cấu hình OPENAI_API_KEY trên Render để sử dụng tạo ảnh OpenAI.'
             ), 503
 
         payload = request.get_json(silent=True) or {}
@@ -62,8 +57,8 @@ def register_ai_routes(app, current_user):
         if not isinstance(prompt, str) or not prompt.strip():
             return jsonify(error='Hãy nhập mô tả hình ảnh cần tạo.'), 400
         prompt = prompt.strip()
-        if len(prompt) > 2000:
-            return jsonify(error='Mô tả ảnh tối đa 2.000 ký tự.'), 413
+        if len(prompt) > 4000:
+            return jsonify(error='Mô tả ảnh tối đa 4.000 ký tự.'), 413
 
         now = time.monotonic()
         user_key = 'image:' + str(user.get('id', 'anonymous'))
@@ -74,126 +69,17 @@ def register_ai_routes(app, current_user):
             bucket.append(now)
             _RATE_BUCKETS[user_key] = bucket
 
-        model = os.getenv(
-            'CLOUDFLARE_IMAGE_MODEL', '@cf/black-forest-labs/flux-1-schnell'
-        ).strip() or '@cf/black-forest-labs/flux-1-schnell'
-        endpoint = (
-            'https://api.cloudflare.com/client/v4/accounts/'
-            + account_id + '/ai/run/' + model
-        )
+        model = os.getenv('OPENAI_IMAGE_MODEL', 'gpt-image-2.6-flare').strip() or 'gpt-image-2.6-flare'
         body = json.dumps({
+            'model': model,
             'prompt': prompt,
-            'steps': 4
+            'n': 1,
+            'size': '1024x1024',
+            'output_format': 'png'
         }).encode('utf-8')
         req = urllib.request.Request(
-            endpoint,
+            'https://api.openai.com/v1/images/generations',
             data=body,
-            headers={
-                'Authorization': 'Bearer ' + api_token,
-                'Content-Type': 'application/json',
-                'Accept': 'application/json'
-            },
-            method='POST'
-        )
-        try:
-            with urllib.request.urlopen(req, timeout=120) as response:
-                result = json.loads(response.read().decode('utf-8'))
-            image_data = (result.get('result') or {}).get('image')
-            if not image_data:
-                return jsonify(error='Cloudflare không trả về ảnh. Hãy thử mô tả khác.'), 502
-            return jsonify(
-                image='data:image/jpeg;base64,' + image_data,
-                model=model,
-                provider='Cloudflare Workers AI'
-            )
-        except urllib.error.HTTPError as exc:
-            detail = ''
-            try:
-                error_data = json.loads(exc.read().decode('utf-8'))
-                errors = error_data.get('errors') or []
-                detail = '; '.join(
-                    str(item.get('message', '')) for item in errors if isinstance(item, dict)
-                )
-            except Exception:
-                pass
-            app.logger.warning('TranTu AI image provider=Cloudflare Workers AI returned HTTP %s', exc.code)
-            if exc.code in (401, 403):
-                return jsonify(
-                    error='Cloudflare API token không hợp lệ hoặc chưa có quyền Workers AI. Kiểm tra token và quyền Workers AI.'
-                ), 502
-            if exc.code == 429:
-                return jsonify(
-                    error='Cloudflare Workers AI đang giới hạn yêu cầu hoặc đã dùng hết hạn mức miễn phí hôm nay. Hãy thử lại sau.'
-                ), 503
-            return jsonify(
-                error='Cloudflare tạo ảnh gặp lỗi. ' + (detail[:180] or 'Vui lòng thử lại.')
-            ), 502
-        except (urllib.error.URLError, TimeoutError):
-            return jsonify(error='Không kết nối được dịch vụ tạo ảnh Cloudflare.'), 502
-        except (KeyError, ValueError, json.JSONDecodeError):
-            app.logger.exception('Invalid Cloudflare image response')
-            return jsonify(error='Cloudflare trả về dữ liệu ảnh không hợp lệ.'), 502
-        except Exception:
-            app.logger.exception('TranTu AI image request failed')
-            return jsonify(error='Có lỗi máy chủ khi tạo ảnh.'), 500
-
-
-    @app.post('/api/ai/video')
-    def ai_video_create_api():
-        user = current_user()
-        if not user:
-            return jsonify(error='Vui lòng đăng nhập để tạo video.'), 401
-
-        api_key = os.getenv('AGNES_API_KEY', '').strip()
-        base_url = os.getenv('AGNES_BASE_URL', 'https://apihub.agnes-ai.com/v1').strip().rstrip('/')
-        if not api_key:
-            return jsonify(error='Chưa cấu hình AGNES_API_KEY trên Render.'), 503
-
-        payload = request.get_json(silent=True) or {}
-        prompt = payload.get('prompt', '')
-        mode = payload.get('mode', 'text')
-        seconds = str(payload.get('seconds', '5'))
-        aspect_ratio = payload.get('aspect_ratio', '16:9')
-        image_url = payload.get('image_url', '').strip() if isinstance(payload.get('image_url', ''), str) else ''
-        if not isinstance(prompt, str) or not prompt.strip():
-            return jsonify(error='Hãy nhập mô tả video.'), 400
-        prompt = prompt.strip()
-        if len(prompt) > 2000:
-            return jsonify(error='Mô tả video tối đa 2.000 ký tự.'), 413
-        if mode not in ('text', 'keyframe'):
-            return jsonify(error='Chế độ video không hợp lệ.'), 400
-        if seconds not in ('4','5','6','7','8','9','10','11','12'):
-            return jsonify(error='Thời lượng phải từ 4 đến 12 giây.'), 400
-        if aspect_ratio not in ('16:9','9:16','1:1','4:3','3:4','21:9'):
-            return jsonify(error='Tỷ lệ khung hình không hợp lệ.'), 400
-        if mode == 'keyframe':
-            parsed = urllib.parse.urlparse(image_url)
-            if parsed.scheme != 'https' or not parsed.netloc:
-                return jsonify(error='Ảnh cần có đường dẫn HTTPS công khai để Agnes AI truy cập.'), 400
-
-        now = time.monotonic()
-        user_key = 'video:' + str(user.get('id', 'anonymous'))
-        with _RATE_LOCK:
-            bucket = [stamp for stamp in _RATE_BUCKETS.get(user_key, []) if now - stamp < 60]
-            if len(bucket) >= 1:
-                return jsonify(error='Bạn vừa gửi yêu cầu tạo video. Vui lòng đợi ít nhất 60 giây rồi thử lại.'), 429
-            bucket.append(now)
-            _RATE_BUCKETS[user_key] = bucket
-
-        body_data = {
-            'model': 'agnes-video-2.5-flash',
-            'prompt': prompt,
-            'mode': mode,
-            'seconds': seconds,
-            'size': '720P',
-            'aspect_ratio': aspect_ratio,
-            'n': 1
-        }
-        if mode == 'keyframe':
-            body_data['first_frame'] = image_url
-        req = urllib.request.Request(
-            base_url + '/videos',
-            data=json.dumps(body_data).encode('utf-8'),
             headers={
                 'Authorization': 'Bearer ' + api_key,
                 'Content-Type': 'application/json',
@@ -201,195 +87,46 @@ def register_ai_routes(app, current_user):
             },
             method='POST'
         )
-        # Submit video in a background thread. Agnes free queue can remain full
-        # for several minutes; do not hold a Gunicorn request open while retrying.
-        task_id = 'trantu_' + uuid.uuid4().hex
-        owner_id = str(user.get('id', 'anonymous'))
-        with _VIDEO_TASKS_LOCK:
-            _VIDEO_TASKS[task_id] = {
-                'owner_id': owner_id,
-                'status': 'queued',
-                'progress': 0,
-                'video_id': None,
-                'error': None,
-                'attempt': 0,
-                'max_attempts': 6,
-                'created_at': time.time()
-            }
-
-        def _submit_agnes_video_task():
-            retry_delays = (30, 60, 120, 180, 240)
-            for attempt in range(6):
-                with _VIDEO_TASKS_LOCK:
-                    task = _VIDEO_TASKS.get(task_id)
-                    if not task:
-                        return
-                    task['attempt'] = attempt + 1
-                    task['status'] = 'submitting' if attempt == 0 else 'waiting_queue'
-
-                try:
-                    with urllib.request.urlopen(req, timeout=45) as response:
-                        result = json.loads(response.read().decode('utf-8'))
-                    video_id = result.get('video_id')
-                    if not video_id:
-                        raise ValueError('Agnes không trả về video_id.')
-                    with _VIDEO_TASKS_LOCK:
-                        task = _VIDEO_TASKS.get(task_id)
-                        if task:
-                            task['video_id'] = video_id
-                            task['status'] = result.get('status', 'queued')
-                            task['progress'] = result.get('progress', 0)
-                    app.logger.info('Agnes accepted video task %s on attempt %s', task_id, attempt + 1)
-                    return
-                except urllib.error.HTTPError as exc:
-                    raw_error = ''
-                    detail = ''
-                    try:
-                        raw_error = exc.read().decode('utf-8', errors='replace')[:1200]
-                        data = json.loads(raw_error) if raw_error else {}
-                        err_obj = data.get('error', '')
-                        if isinstance(err_obj, dict):
-                            err_obj = err_obj.get('message') or err_obj.get('detail') or str(err_obj)
-                        detail = data.get('detail') or data.get('message') or err_obj or ''
-                    except Exception:
-                        detail = raw_error
-
-                    queue_full = exc.code == 503 and 'queue is full' in str(detail).lower()
-                    if queue_full and attempt < 5:
-                        delay = retry_delays[attempt]
-                        with _VIDEO_TASKS_LOCK:
-                            task = _VIDEO_TASKS.get(task_id)
-                            if task:
-                                task['status'] = 'waiting_queue'
-                                task['next_retry_in'] = delay
-                        app.logger.warning(
-                            'Agnes queue full for task %s; retry %s/5 in %ss',
-                            task_id, attempt + 1, delay
-                        )
-                        time.sleep(delay)
-                        continue
-
-                    message = (
-                        'Agnes vẫn đang quá tải sau nhiều lần thử. Bạn có thể thử lại vào thời điểm khác.'
-                        if queue_full else
-                        ('Agnes API Key không hợp lệ hoặc chưa được cấp quyền.'
-                         if exc.code in (401, 403) else
-                         ('Agnes đang giới hạn yêu cầu hoặc tài khoản đã hết lượt dùng thử.'
-                          if exc.code == 429 else
-                          'Agnes không tạo được video. ' + (str(detail)[:180] if detail else 'Vui lòng thử lại sau.')))
-                    )
-                    with _VIDEO_TASKS_LOCK:
-                        task = _VIDEO_TASKS.get(task_id)
-                        if task:
-                            task['status'] = 'failed'
-                            task['error'] = message
-                    if queue_full:
-                        with _RATE_LOCK:
-                            current_bucket = _RATE_BUCKETS.get(user_key, [])
-                            _RATE_BUCKETS[user_key] = [
-                                stamp for stamp in current_bucket if stamp != bucket[-1]
-                            ]
-                    app.logger.warning(
-                        'Agnes video task %s failed: HTTP %s (%s)',
-                        task_id, exc.code, str(detail)[:300]
-                    )
-                    return
-                except (urllib.error.URLError, TimeoutError):
-                    message = 'Không kết nối được dịch vụ tạo video Agnes.'
-                except Exception as exc:
-                    app.logger.exception('Agnes video task %s failed unexpectedly', task_id)
-                    message = str(exc) or 'Có lỗi máy chủ khi tạo video.'
-                with _VIDEO_TASKS_LOCK:
-                    task = _VIDEO_TASKS.get(task_id)
-                    if task:
-                        task['status'] = 'failed'
-                        task['error'] = message
-                return
-
-        threading.Thread(
-            target=_submit_agnes_video_task,
-            name='agnes-video-' + task_id[-8:],
-            daemon=True
-        ).start()
-        return jsonify(
-            task_id=task_id,
-            status='queued',
-            message='TranTu OJ đang chờ Agnes nhận yêu cầu. Bạn có thể theo dõi tiến độ ngay tại đây.'
-        ), 202
-
-    @app.get('/api/ai/video/status')
-    def ai_video_status_api():
-        user = current_user()
-        if not user:
-            return jsonify(error='Vui lòng đăng nhập để xem video.'), 401
-        task_id = request.args.get('video_id', '').strip()
-        if not task_id or len(task_id) > 200:
-            return jsonify(error='Mã tác vụ video không hợp lệ.'), 400
-
-        # First resolve TranTu's local background submission task.
-        with _VIDEO_TASKS_LOCK:
-            task = _VIDEO_TASKS.get(task_id)
-            if task and task.get('owner_id') != str(user.get('id', 'anonymous')):
-                return jsonify(error='Bạn không có quyền xem tác vụ này.'), 403
-            snapshot = dict(task) if task else None
-
-        if snapshot and not snapshot.get('video_id'):
-            if snapshot.get('status') == 'failed':
-                return jsonify(status='failed', error=snapshot.get('error') or 'Không gửi được video.')
-            return jsonify(
-                status='queued',
-                progress=0,
-                queue_attempt=snapshot.get('attempt', 0),
-                queue_max_attempts=snapshot.get('max_attempts', 6),
-                next_retry_in=snapshot.get('next_retry_in', 0),
-                message='Đang chờ Agnes nhận yêu cầu video…'
-            )
-
-        video_id = snapshot.get('video_id') if snapshot else task_id
-        api_key = os.getenv('AGNES_API_KEY', '').strip()
-        base_url = os.getenv('AGNES_BASE_URL', 'https://apihub.agnes-ai.com/v1').strip().rstrip('/')
-        if not api_key:
-            return jsonify(error='Chưa cấu hình AGNES_API_KEY trên Render.'), 503
-        origin = base_url[:-3] if base_url.endswith('/v1') else base_url
-        query = urllib.parse.urlencode({
-            'video_id': video_id,
-            'model_name': 'agnes-video-2.5-flash'
-        })
-        req = urllib.request.Request(
-            origin + '/agnesapi?' + query,
-            headers={'Authorization': 'Bearer ' + api_key, 'Accept': 'application/json'},
-            method='GET'
-        )
         try:
-            with urllib.request.urlopen(req, timeout=30) as response:
+            with urllib.request.urlopen(req, timeout=180) as response:
                 result = json.loads(response.read().decode('utf-8'))
-            status = result.get('status', 'queued')
-            progress = result.get('progress', 0)
-            if snapshot:
-                with _VIDEO_TASKS_LOCK:
-                    task = _VIDEO_TASKS.get(task_id)
-                    if task:
-                        task['status'] = status
-                        task['progress'] = progress
+            image_data = (result.get('data') or [{}])[0].get('b64_json')
+            if not image_data:
+                return jsonify(error='OpenAI không trả về dữ liệu ảnh. Hãy thử lại.'), 502
             return jsonify(
-                status=status,
-                progress=progress,
-                url=result.get('url'),
-                error=(result.get('error') or {}).get('message') if isinstance(result.get('error'), dict) else result.get('error')
+                image='data:image/png;base64,' + image_data,
+                model=model,
+                provider='OpenAI'
             )
         except urllib.error.HTTPError as exc:
-            app.logger.warning('TranTu AI video status provider=Agnes returned HTTP %s', exc.code)
+            detail = ''
+            try:
+                error_data = json.loads(exc.read().decode('utf-8'))
+                error_obj = error_data.get('error') or {}
+                detail = error_obj.get('message', '') if isinstance(error_obj, dict) else str(error_obj)
+            except Exception:
+                pass
+            app.logger.warning('TranTu AI image provider=OpenAI returned HTTP %s', exc.code)
+            if exc.code in (401, 403):
+                return jsonify(
+                    error='OpenAI API key không hợp lệ, chưa có quyền hoặc tổ chức chưa được cấp quyền tạo ảnh.'
+                ), 502
             if exc.code == 429:
-                return jsonify(error='Agnes đang giới hạn kiểm tra tiến độ. Vui lòng đợi rồi thử lại.'), 503
-            return jsonify(error='Không lấy được trạng thái video từ Agnes.'), 502
+                return jsonify(
+                    error='OpenAI đang giới hạn yêu cầu hoặc API account đã hết hạn mức. Hãy kiểm tra billing và usage.'
+                ), 503
+            return jsonify(
+                error='OpenAI tạo ảnh gặp lỗi. ' + (detail[:200] or 'Vui lòng thử lại.')
+            ), 502
         except (urllib.error.URLError, TimeoutError):
-            return jsonify(error='Không kết nối được dịch vụ kiểm tra video Agnes.'), 502
-        except (ValueError, json.JSONDecodeError):
-            app.logger.exception('Invalid Agnes video status response')
-            return jsonify(error='Agnes trả về trạng thái video không hợp lệ.'), 502
+            return jsonify(error='Không kết nối được dịch vụ tạo ảnh OpenAI.'), 502
+        except (KeyError, ValueError, json.JSONDecodeError):
+            app.logger.exception('Invalid OpenAI image response')
+            return jsonify(error='OpenAI trả về dữ liệu ảnh không hợp lệ.'), 502
         except Exception:
-            app.logger.exception('TranTu AI video status failed')
-            return jsonify(error='Có lỗi máy chủ khi kiểm tra video.'), 500
+            app.logger.exception('TranTu AI OpenAI image request failed')
+            return jsonify(error='Có lỗi máy chủ khi tạo ảnh.'), 500
+
 
     @app.post('/api/ai/chat')
     def ai_chat_api():
