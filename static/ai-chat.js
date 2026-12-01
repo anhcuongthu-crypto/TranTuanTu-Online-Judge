@@ -309,16 +309,23 @@
       });
       const created = await createResponse.json().catch(() => ({}));
       if (!createResponse.ok) throw new Error(created.error || 'Không gửi được yêu cầu tạo video.');
-      const videoId = created.video_id;
+      const videoId = created.task_id || created.video_id;
       let completedUrl = null;
-      const deadline = Date.now() + 10 * 60 * 1000;
+      const deadline = Date.now() + 16 * 60 * 1000;
       while (Date.now() < deadline) {
-        await new Promise(resolve => setTimeout(resolve, 2500));
+        await new Promise(resolve => setTimeout(resolve, 3000));
         const statusResponse = await fetch('/api/ai/video/status?video_id=' + encodeURIComponent(videoId), {
           credentials: 'same-origin'
         });
         const status = await statusResponse.json().catch(() => ({}));
         if (!statusResponse.ok) throw new Error(status.error || 'Không kiểm tra được tiến độ video.');
+        if (status.status === 'queued') {
+          const attemptText = status.queue_attempt
+            ? ' (lần thử ' + status.queue_attempt + '/' + (status.queue_max_attempts || 6) + ')'
+            : '';
+          statusBox.textContent = (status.message || 'Đang chờ Agnes nhận yêu cầu…') + attemptText;
+          continue;
+        }
         statusBox.textContent = 'Đang tạo video… ' + Math.max(0, Math.min(100, Number(status.progress) || 0)) + '%';
         if (status.status === 'completed' && status.url) {
           completedUrl = status.url;
@@ -326,7 +333,7 @@
         }
         if (status.status === 'failed') throw new Error(status.error || 'Agnes không tạo được video này.');
       }
-      if (!completedUrl) throw new Error('Video vẫn đang xử lý. Hãy thử lại sau ít phút.');
+      if (!completedUrl) throw new Error('Yêu cầu vẫn đang chờ xử lý. Hãy mở lại sau ít phút; không cần gửi yêu cầu mới ngay.');
       statusBox.remove();
       addGeneratedVideo(completedUrl, prompt);
       videoPrompt.value = '';
