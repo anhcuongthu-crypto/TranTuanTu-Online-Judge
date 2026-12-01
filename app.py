@@ -207,9 +207,10 @@ def save_problems(data, path):
 
 
 def github_request(path, method='GET', payload=None):
-    token = os.getenv('GITHUB_TOKEN')
-    owner = os.getenv('GITHUB_OWNER')
-    repo = os.getenv('GITHUB_REPO')
+    # Trim accidental whitespace/newlines copied into Render Environment.
+    token = (os.getenv('GITHUB_TOKEN') or '').strip()
+    owner = (os.getenv('GITHUB_OWNER') or '').strip()
+    repo = (os.getenv('GITHUB_REPO') or '').strip()
 
     if not token or not owner or not repo:
         raise RuntimeError('Thiếu cấu hình GitHub.')
