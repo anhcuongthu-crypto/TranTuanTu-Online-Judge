@@ -46,9 +46,12 @@ def register_ai_routes(app, current_user):
         if not user:
             return jsonify(error='Vui lòng đăng nhập để tạo ảnh.'), 401
 
-        api_key = os.getenv('GEMINI_API_KEY', '').strip()
-        if not api_key:
-            return jsonify(error='Chưa cấu hình GEMINI_API_KEY trên Render.'), 503
+        account_id = os.getenv('CLOUDFLARE_ACCOUNT_ID', '').strip()
+        api_token = os.getenv('CLOUDFLARE_API_TOKEN', '').strip()
+        if not account_id or not api_token:
+            return jsonify(
+                error='Chưa cấu hình CLOUDFLARE_ACCOUNT_ID và CLOUDFLARE_API_TOKEN trên Render.'
+            ), 503
 
         payload = request.get_json(silent=True) or {}
         prompt = payload.get('prompt', '')
@@ -67,20 +70,22 @@ def register_ai_routes(app, current_user):
             bucket.append(now)
             _RATE_BUCKETS[user_key] = bucket
 
-        model = os.getenv('GEMINI_IMAGE_MODEL', 'gemini-2.5-flash-image').strip()
+        model = os.getenv(
+            'CLOUDFLARE_IMAGE_MODEL', '@cf/black-forest-labs/flux-1-schnell'
+        ).strip() or '@cf/black-forest-labs/flux-1-schnell'
         endpoint = (
-            'https://generativelanguage.googleapis.com/v1beta/models/'
-            + model + ':generateContent'
+            'https://api.cloudflare.com/client/v4/accounts/'
+            + account_id + '/ai/run/' + model
         )
         body = json.dumps({
-            'contents': [{'parts': [{'text': prompt}]}],
-            'generationConfig': {'responseModalities': ['IMAGE', 'TEXT']}
+            'prompt': prompt,
+            'steps': 4
         }).encode('utf-8')
         req = urllib.request.Request(
             endpoint,
             data=body,
             headers={
-                'x-goog-api-key': api_key,
+                'Authorization': 'Bearer ' + api_token,
                 'Content-Type': 'application/json',
                 'Accept': 'application/json'
             },
@@ -89,35 +94,41 @@ def register_ai_routes(app, current_user):
         try:
             with urllib.request.urlopen(req, timeout=120) as response:
                 result = json.loads(response.read().decode('utf-8'))
-            candidates = result.get('candidates') or []
-            parts = (candidates[0].get('content') or {}).get('parts') or []
-            for part in parts:
-                image_data = part.get('inlineData') or part.get('inline_data')
-                if image_data and image_data.get('data'):
-                    mime = image_data.get('mimeType') or image_data.get('mime_type') or 'image/png'
-                    return jsonify(
-                        image='data:' + mime + ';base64,' + image_data['data'],
-                        model=model
-                    )
-            return jsonify(error='Gemini không trả về ảnh. Hãy thử mô tả khác.'), 502
+            image_data = (result.get('result') or {}).get('image')
+            if not image_data:
+                return jsonify(error='Cloudflare không trả về ảnh. Hãy thử mô tả khác.'), 502
+            return jsonify(
+                image='data:image/jpeg;base64,' + image_data,
+                model=model,
+                provider='Cloudflare Workers AI'
+            )
         except urllib.error.HTTPError as exc:
             detail = ''
             try:
                 error_data = json.loads(exc.read().decode('utf-8'))
-                detail = (error_data.get('error') or {}).get('message', '')
+                errors = error_data.get('errors') or []
+                detail = '; '.join(
+                    str(item.get('message', '')) for item in errors if isinstance(item, dict)
+                )
             except Exception:
                 pass
-            app.logger.warning('TranTu AI image provider=Gemini returned HTTP %s', exc.code)
-            if exc.code == 401 or exc.code == 403:
-                return jsonify(error='Gemini API key không có quyền tạo ảnh hoặc không hợp lệ.'), 502
+            app.logger.warning('TranTu AI image provider=Cloudflare Workers AI returned HTTP %s', exc.code)
+            if exc.code in (401, 403):
+                return jsonify(
+                    error='Cloudflare API token không hợp lệ hoặc chưa có quyền Workers AI. Kiểm tra token và quyền Workers AI.'
+                ), 502
             if exc.code == 429:
-                return jsonify(error='Gemini đang giới hạn lượt tạo ảnh hoặc đã hết quota.'), 503
-            return jsonify(error='Gemini tạo ảnh gặp lỗi. ' + (detail[:180] or 'Vui lòng thử lại.')), 502
+                return jsonify(
+                    error='Cloudflare Workers AI đang giới hạn yêu cầu hoặc đã dùng hết hạn mức miễn phí hôm nay. Hãy thử lại sau.'
+                ), 503
+            return jsonify(
+                error='Cloudflare tạo ảnh gặp lỗi. ' + (detail[:180] or 'Vui lòng thử lại.')
+            ), 502
         except (urllib.error.URLError, TimeoutError):
-            return jsonify(error='Không kết nối được dịch vụ tạo ảnh Gemini.'), 502
+            return jsonify(error='Không kết nối được dịch vụ tạo ảnh Cloudflare.'), 502
         except (KeyError, ValueError, json.JSONDecodeError):
-            app.logger.exception('Invalid Gemini image response')
-            return jsonify(error='Gemini trả về dữ liệu ảnh không hợp lệ.'), 502
+            app.logger.exception('Invalid Cloudflare image response')
+            return jsonify(error='Cloudflare trả về dữ liệu ảnh không hợp lệ.'), 502
         except Exception:
             app.logger.exception('TranTu AI image request failed')
             return jsonify(error='Có lỗi máy chủ khi tạo ảnh.'), 500
