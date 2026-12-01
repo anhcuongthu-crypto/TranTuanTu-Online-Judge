@@ -9,6 +9,7 @@ import time
 import urllib.error
 import urllib.request
 import urllib.parse
+import uuid
 
 from flask import jsonify, redirect, render_template, request, url_for
 
@@ -17,6 +18,8 @@ _RATE_LOCK = threading.Lock()
 _RATE_BUCKETS = {}
 _RATE_LIMIT = 18
 _RATE_WINDOW = 60
+_VIDEO_TASKS_LOCK = threading.Lock()
+_VIDEO_TASKS = {}
 
 
 SYSTEM_PROMPT = """Bạn là TranTu AI, trợ lý lập trình của nền tảng TranTu Online Judge.
@@ -198,92 +201,155 @@ def register_ai_routes(app, current_user):
             },
             method='POST'
         )
-        # Agnes đôi khi trả HTTP 503 khi hàng đợi video đang đầy.
-        # Thử lại tối đa 2 lần với backoff ngắn; không retry các lỗi khác.
-        for attempt in range(3):
-            try:
-                with urllib.request.urlopen(req, timeout=45) as response:
-                    result = json.loads(response.read().decode('utf-8'))
-                video_id = result.get('video_id')
-                if not video_id:
-                    app.logger.warning('Agnes video create response missing video_id')
-                    return jsonify(error='Agnes không trả về video_id. Hãy thử lại sau.'), 502
-                return jsonify(
-                    video_id=video_id,
-                    status=result.get('status', 'queued'),
-                    progress=result.get('progress', 0),
-                    model='agnes-video-2.5-flash'
-                ), 202
-            except urllib.error.HTTPError as exc:
-                raw_error = ''
-                detail = ''
+        # Submit video in a background thread. Agnes free queue can remain full
+        # for several minutes; do not hold a Gunicorn request open while retrying.
+        task_id = 'trantu_' + uuid.uuid4().hex
+        owner_id = str(user.get('id', 'anonymous'))
+        with _VIDEO_TASKS_LOCK:
+            _VIDEO_TASKS[task_id] = {
+                'owner_id': owner_id,
+                'status': 'queued',
+                'progress': 0,
+                'video_id': None,
+                'error': None,
+                'attempt': 0,
+                'max_attempts': 6,
+                'created_at': time.time()
+            }
+
+        def _submit_agnes_video_task():
+            retry_delays = (30, 60, 120, 180, 240)
+            for attempt in range(6):
+                with _VIDEO_TASKS_LOCK:
+                    task = _VIDEO_TASKS.get(task_id)
+                    if not task:
+                        return
+                    task['attempt'] = attempt + 1
+                    task['status'] = 'submitting' if attempt == 0 else 'waiting_queue'
+
                 try:
-                    raw_error = exc.read().decode('utf-8', errors='replace')[:1200]
-                    data = json.loads(raw_error) if raw_error else {}
-                    err_obj = data.get('error', '')
-                    if isinstance(err_obj, dict):
-                        err_obj = err_obj.get('message') or err_obj.get('detail') or str(err_obj)
-                    detail = data.get('detail') or data.get('message') or err_obj or ''
-                except Exception:
-                    detail = raw_error
+                    with urllib.request.urlopen(req, timeout=45) as response:
+                        result = json.loads(response.read().decode('utf-8'))
+                    video_id = result.get('video_id')
+                    if not video_id:
+                        raise ValueError('Agnes không trả về video_id.')
+                    with _VIDEO_TASKS_LOCK:
+                        task = _VIDEO_TASKS.get(task_id)
+                        if task:
+                            task['video_id'] = video_id
+                            task['status'] = result.get('status', 'queued')
+                            task['progress'] = result.get('progress', 0)
+                    app.logger.info('Agnes accepted video task %s on attempt %s', task_id, attempt + 1)
+                    return
+                except urllib.error.HTTPError as exc:
+                    raw_error = ''
+                    detail = ''
+                    try:
+                        raw_error = exc.read().decode('utf-8', errors='replace')[:1200]
+                        data = json.loads(raw_error) if raw_error else {}
+                        err_obj = data.get('error', '')
+                        if isinstance(err_obj, dict):
+                            err_obj = err_obj.get('message') or err_obj.get('detail') or str(err_obj)
+                        detail = data.get('detail') or data.get('message') or err_obj or ''
+                    except Exception:
+                        detail = raw_error
 
-                queue_full = (
-                    exc.code == 503
-                    and 'queue is full' in str(detail).lower()
-                )
-                if queue_full and attempt < 2:
-                    wait_seconds = 2 * (attempt + 1)
-                    app.logger.warning(
-                        'Agnes video queue full; retry %s/2 after %ss',
-                        attempt + 1, wait_seconds
+                    queue_full = exc.code == 503 and 'queue is full' in str(detail).lower()
+                    if queue_full and attempt < 5:
+                        delay = retry_delays[attempt]
+                        with _VIDEO_TASKS_LOCK:
+                            task = _VIDEO_TASKS.get(task_id)
+                            if task:
+                                task['status'] = 'waiting_queue'
+                                task['next_retry_in'] = delay
+                        app.logger.warning(
+                            'Agnes queue full for task %s; retry %s/5 in %ss',
+                            task_id, attempt + 1, delay
+                        )
+                        time.sleep(delay)
+                        continue
+
+                    message = (
+                        'Agnes vẫn đang quá tải sau nhiều lần thử. Bạn có thể thử lại vào thời điểm khác.'
+                        if queue_full else
+                        ('Agnes API Key không hợp lệ hoặc chưa được cấp quyền.'
+                         if exc.code in (401, 403) else
+                         ('Agnes đang giới hạn yêu cầu hoặc tài khoản đã hết lượt dùng thử.'
+                          if exc.code == 429 else
+                          'Agnes không tạo được video. ' + (str(detail)[:180] if detail else 'Vui lòng thử lại sau.')))
                     )
-                    time.sleep(wait_seconds)
-                    continue
+                    with _VIDEO_TASKS_LOCK:
+                        task = _VIDEO_TASKS.get(task_id)
+                        if task:
+                            task['status'] = 'failed'
+                            task['error'] = message
+                    if queue_full:
+                        with _RATE_LOCK:
+                            current_bucket = _RATE_BUCKETS.get(user_key, [])
+                            _RATE_BUCKETS[user_key] = [
+                                stamp for stamp in current_bucket if stamp != bucket[-1]
+                            ]
+                    app.logger.warning(
+                        'Agnes video task %s failed: HTTP %s (%s)',
+                        task_id, exc.code, str(detail)[:300]
+                    )
+                    return
+                except (urllib.error.URLError, TimeoutError):
+                    message = 'Không kết nối được dịch vụ tạo video Agnes.'
+                except Exception as exc:
+                    app.logger.exception('Agnes video task %s failed unexpectedly', task_id)
+                    message = str(exc) or 'Có lỗi máy chủ khi tạo video.'
+                with _VIDEO_TASKS_LOCK:
+                    task = _VIDEO_TASKS.get(task_id)
+                    if task:
+                        task['status'] = 'failed'
+                        task['error'] = message
+                return
 
-                app.logger.warning(
-                    'TranTu AI video create provider=Agnes returned HTTP %s; response=%s',
-                    exc.code, (str(detail)[:500] if detail else 'no provider detail')
-                )
-                if queue_full:
-                    # Queue-full is temporary provider capacity, not user misuse:
-                    # release the one-minute cooldown so the user can retry later.
-                    with _RATE_LOCK:
-                        current_bucket = _RATE_BUCKETS.get(user_key, [])
-                        _RATE_BUCKETS[user_key] = [
-                            stamp for stamp in current_bucket
-                            if stamp != bucket[-1]
-                        ]
-                    return jsonify(
-                        error='Hàng đợi video của Agnes đang đầy. Hệ thống đã tự thử lại 2 lần nhưng chưa thành công; bạn có thể thử lại sau ít phút.'
-                    ), 503
-                if exc.code in (401, 403):
-                    return jsonify(error='Agnes API Key không hợp lệ hoặc chưa được cấp quyền. Kiểm tra key và quyền model.'), 502
-                if exc.code == 429:
-                    return jsonify(error='Agnes đang giới hạn yêu cầu hoặc tài khoản đã hết lượt dùng thử. Hãy thử lại sau.'), 503
-                if exc.code == 503:
-                    return jsonify(error='Agnes đang tạm ngừng phục vụ (HTTP 503).' + ((' Chi tiết: ' + str(detail)[:180]) if detail else ' Hãy thử lại sau; nếu tiếp tục, kiểm tra trạng thái dịch vụ và hạn mức tài khoản.' )), 503
-                return jsonify(error='Agnes không tạo được video.' + ((' Chi tiết: ' + str(detail)[:180]) if detail else ' Vui lòng thử lại sau.')), 502
-            except (urllib.error.URLError, TimeoutError):
-                return jsonify(error='Không kết nối được dịch vụ tạo video Agnes.'), 502
-            except (ValueError, json.JSONDecodeError):
-                app.logger.exception('Invalid Agnes video create response')
-                return jsonify(error='Agnes trả về dữ liệu không hợp lệ.'), 502
-            except Exception:
-                app.logger.exception('TranTu AI video create failed')
-                return jsonify(error='Có lỗi máy chủ khi tạo video.'), 500
+        threading.Thread(
+            target=_submit_agnes_video_task,
+            name='agnes-video-' + task_id[-8:],
+            daemon=True
+        ).start()
+        return jsonify(
+            task_id=task_id,
+            status='queued',
+            message='TranTu OJ đang chờ Agnes nhận yêu cầu. Bạn có thể theo dõi tiến độ ngay tại đây.'
+        ), 202
 
     @app.get('/api/ai/video/status')
     def ai_video_status_api():
         user = current_user()
         if not user:
             return jsonify(error='Vui lòng đăng nhập để xem video.'), 401
+        task_id = request.args.get('video_id', '').strip()
+        if not task_id or len(task_id) > 200:
+            return jsonify(error='Mã tác vụ video không hợp lệ.'), 400
+
+        # First resolve TranTu's local background submission task.
+        with _VIDEO_TASKS_LOCK:
+            task = _VIDEO_TASKS.get(task_id)
+            if task and task.get('owner_id') != str(user.get('id', 'anonymous')):
+                return jsonify(error='Bạn không có quyền xem tác vụ này.'), 403
+            snapshot = dict(task) if task else None
+
+        if snapshot and not snapshot.get('video_id'):
+            if snapshot.get('status') == 'failed':
+                return jsonify(status='failed', error=snapshot.get('error') or 'Không gửi được video.')
+            return jsonify(
+                status='queued',
+                progress=0,
+                queue_attempt=snapshot.get('attempt', 0),
+                queue_max_attempts=snapshot.get('max_attempts', 6),
+                next_retry_in=snapshot.get('next_retry_in', 0),
+                message='Đang chờ Agnes nhận yêu cầu video…'
+            )
+
+        video_id = snapshot.get('video_id') if snapshot else task_id
         api_key = os.getenv('AGNES_API_KEY', '').strip()
         base_url = os.getenv('AGNES_BASE_URL', 'https://apihub.agnes-ai.com/v1').strip().rstrip('/')
-        video_id = request.args.get('video_id', '').strip()
         if not api_key:
             return jsonify(error='Chưa cấu hình AGNES_API_KEY trên Render.'), 503
-        if not video_id or len(video_id) > 200:
-            return jsonify(error='video_id không hợp lệ.'), 400
         origin = base_url[:-3] if base_url.endswith('/v1') else base_url
         query = urllib.parse.urlencode({
             'video_id': video_id,
@@ -297,9 +363,17 @@ def register_ai_routes(app, current_user):
         try:
             with urllib.request.urlopen(req, timeout=30) as response:
                 result = json.loads(response.read().decode('utf-8'))
+            status = result.get('status', 'queued')
+            progress = result.get('progress', 0)
+            if snapshot:
+                with _VIDEO_TASKS_LOCK:
+                    task = _VIDEO_TASKS.get(task_id)
+                    if task:
+                        task['status'] = status
+                        task['progress'] = progress
             return jsonify(
-                status=result.get('status', 'queued'),
-                progress=result.get('progress', 0),
+                status=status,
+                progress=progress,
                 url=result.get('url'),
                 error=(result.get('error') or {}).get('message') if isinstance(result.get('error'), dict) else result.get('error')
             )
