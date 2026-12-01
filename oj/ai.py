@@ -46,10 +46,36 @@ def register_ai_routes(app, current_user):
         if not user:
             return jsonify(error='Vui lòng đăng nhập để sử dụng TranTu AI.'), 401
 
-        api_key = os.getenv('OPENAI_API_KEY', '').strip()
+        # Ưu tiên Groq khi có GROQ_API_KEY; vẫn giữ tương thích OpenAI.
+        provider = os.getenv('AI_PROVIDER', '').strip().lower()
+        if provider not in ('', 'groq', 'openai'):
+            return jsonify(error='AI_PROVIDER chỉ nhận groq hoặc openai.'), 503
+
+        use_groq = provider == 'groq' or (
+            not provider and bool(os.getenv('GROQ_API_KEY', '').strip())
+        )
+        if use_groq:
+            api_key = os.getenv('GROQ_API_KEY', '').strip()
+            base_url = os.getenv(
+                'GROQ_BASE_URL', 'https://api.groq.com/openai/v1'
+            ).strip().rstrip('/')
+            model = os.getenv(
+                'GROQ_MODEL', 'llama-3.3-70b-versatile'
+            ).strip() or 'llama-3.3-70b-versatile'
+            key_name = 'GROQ_API_KEY'
+            provider_name = 'Groq'
+        else:
+            api_key = os.getenv('OPENAI_API_KEY', '').strip()
+            base_url = os.getenv(
+                'OPENAI_BASE_URL', 'https://api.openai.com/v1'
+            ).strip().rstrip('/')
+            model = os.getenv('OPENAI_MODEL', 'gpt-4o-mini').strip() or 'gpt-4o-mini'
+            key_name = 'OPENAI_API_KEY'
+            provider_name = 'OpenAI'
+
         if not api_key:
             return jsonify(
-                error='TranTu AI chưa được cấu hình API key. Quản trị viên cần thêm OPENAI_API_KEY trong Environment của Render.'
+                error=f'TranTu AI chưa được cấu hình. Hãy thêm {key_name} trong Environment của Render.'
             ), 503
 
         now = time.monotonic()
@@ -88,8 +114,6 @@ def register_ai_routes(app, current_user):
         if len(messages) < 2 or messages[-1]['role'] != 'user':
             return jsonify(error='Tin nhắn cuối cùng phải là câu hỏi của bạn.'), 400
 
-        base_url = os.getenv('OPENAI_BASE_URL', 'https://api.openai.com/v1').strip().rstrip('/')
-        model = os.getenv('OPENAI_MODEL', 'gpt-4o-mini').strip() or 'gpt-4o-mini'
         endpoint = base_url + '/chat/completions'
         body = json.dumps({
             'model': model,
@@ -127,9 +151,9 @@ def register_ai_routes(app, current_user):
                 detail = error_data.get('error', {}).get('message', '')
             except Exception:
                 pass
-            app.logger.warning('TranTu AI provider returned HTTP %s', exc.code)
+            app.logger.warning('TranTu AI provider=%s returned HTTP %s', provider_name, exc.code)
             if exc.code == 401:
-                return jsonify(error='API key AI không hợp lệ. Quản trị viên cần kiểm tra OPENAI_API_KEY.'), 502
+                return jsonify(error=f'API key {provider_name} không hợp lệ. Quản trị viên cần kiểm tra {key_name}.'), 502
             if exc.code == 429:
                 return jsonify(error='Nhà cung cấp AI đang giới hạn lượt gọi hoặc đã hết quota. Vui lòng thử lại sau.'), 503
             return jsonify(error='Nhà cung cấp AI gặp lỗi. ' + (detail[:240] or 'Vui lòng thử lại sau.')), 502
