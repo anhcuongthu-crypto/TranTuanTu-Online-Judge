@@ -212,18 +212,28 @@ def register_ai_routes(app, current_user):
                 model='agnes-video-2.5-flash'
             ), 202
         except urllib.error.HTTPError as exc:
-            app.logger.warning('TranTu AI video create provider=Agnes returned HTTP %s', exc.code)
-            if exc.code in (401, 403):
-                return jsonify(error='Agnes API Key không hợp lệ hoặc chưa được cấp quyền.'), 502
-            if exc.code == 429:
-                return jsonify(error='Agnes đang giới hạn yêu cầu hoặc tài khoản đã hết lượt dùng thử. Hãy thử lại sau.'), 503
+            raw_error = ''
             detail = ''
             try:
-                data = json.loads(exc.read().decode('utf-8'))
-                detail = data.get('detail') or data.get('error', {}).get('message', '')
+                raw_error = exc.read().decode('utf-8', errors='replace')[:1200]
+                data = json.loads(raw_error) if raw_error else {}
+                err_obj = data.get('error', '')
+                if isinstance(err_obj, dict):
+                    err_obj = err_obj.get('message') or err_obj.get('detail') or str(err_obj)
+                detail = data.get('detail') or data.get('message') or err_obj or ''
             except Exception:
-                pass
-            return jsonify(error='Agnes không tạo được video. ' + (str(detail)[:180] or 'Vui lòng thử lại sau.')), 502
+                detail = raw_error
+            app.logger.warning(
+                'TranTu AI video create provider=Agnes returned HTTP %s; response=%s',
+                exc.code, (str(detail)[:500] if detail else 'no provider detail')
+            )
+            if exc.code in (401, 403):
+                return jsonify(error='Agnes API Key không hợp lệ hoặc chưa được cấp quyền. Kiểm tra key và quyền model.'), 502
+            if exc.code == 429:
+                return jsonify(error='Agnes đang giới hạn yêu cầu hoặc tài khoản đã hết lượt dùng thử. Hãy thử lại sau.'), 503
+            if exc.code == 503:
+                return jsonify(error='Agnes đang tạm ngừng phục vụ (HTTP 503).' + ((' Chi tiết: ' + str(detail)[:180]) if detail else ' Hãy thử lại sau; nếu tiếp tục, kiểm tra trạng thái dịch vụ và hạn mức tài khoản.' )), 503
+            return jsonify(error='Agnes không tạo được video.' + ((' Chi tiết: ' + str(detail)[:180]) if detail else ' Vui lòng thử lại sau.')), 502
         except (urllib.error.URLError, TimeoutError):
             return jsonify(error='Không kết nối được dịch vụ tạo video Agnes.'), 502
         except (ValueError, json.JSONDecodeError):
