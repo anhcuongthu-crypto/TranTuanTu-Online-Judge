@@ -53,6 +53,13 @@
       historyEl.appendChild(button);
     });
   }
+  function typesetMath() {
+    if (window.MathJax && window.MathJax.typesetPromise) {
+      window.MathJax.typesetPromise([messagesEl]).catch(() => {});
+    }
+  }
+  window.addEventListener('load', typesetMath);
+
   function renderMessages() {
     const chat = current();
     messagesEl.innerHTML = '';
@@ -60,6 +67,7 @@
     welcome.hidden = hasMessages;
     if (!hasMessages) return;
     chat.messages.forEach(message => addMessage(message.role, message.content));
+    typesetMath();
     scrollBottom();
   }
   function addMessage(role, content) {
