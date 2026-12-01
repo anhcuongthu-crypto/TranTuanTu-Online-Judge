@@ -25,21 +25,14 @@
   function escapeHtml(value) {
     return String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   }
+  const md = window.markdownit ? window.markdownit({
+    html: false, linkify: true, breaks: true, typographer: false, tables: true
+  }) : null;
+
   function markdown(value) {
-    let source = escapeHtml(value);
-    const blocks = [];
-    source = source.replace(/```([\w+#.-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
-      const token = '%%CODE' + blocks.length + '%%';
-      blocks.push('<pre><code>' + code.replace(/\n$/, '') + '</code></pre>');
-      return token;
-    });
-    source = source.replace(/\`([^\`]+)\`/g, '<code>$1</code>');
-    source = source.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-    source = source.replace(/^### (.+)$/gm, '<h3>$1</h3>').replace(/^## (.+)$/gm, '<h2>$1</h2>');
-    source = source.replace(/^[-*] (.+)$/gm, '• $1');
-    source = source.replace(/\n/g, '<br>');
-    source = source.replace(/%%CODE(\d+)%%/g, (_, i) => blocks[Number(i)]);
-    return source;
+    const normalized = String(value).replace(/<br\\s*\\/?\\s*>/gi, "  \\n");
+    const rendered = md ? md.render(normalized) : escapeHtml(normalized).replace(/\\n/g, "<br>");
+    return window.DOMPurify ? window.DOMPurify.sanitize(rendered, {USE_PROFILES: {html: true}}) : rendered;
   }
   function renderHistory() {
     historyEl.innerHTML = '';
