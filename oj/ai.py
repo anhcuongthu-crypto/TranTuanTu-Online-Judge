@@ -8,6 +8,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+import urllib.parse
 
 from flask import jsonify, redirect, render_template, request, url_for
 
@@ -132,6 +133,150 @@ def register_ai_routes(app, current_user):
         except Exception:
             app.logger.exception('TranTu AI image request failed')
             return jsonify(error='Có lỗi máy chủ khi tạo ảnh.'), 500
+
+
+    @app.post('/api/ai/video')
+    def ai_video_create_api():
+        user = current_user()
+        if not user:
+            return jsonify(error='Vui lòng đăng nhập để tạo video.'), 401
+
+        api_key = os.getenv('AGNES_API_KEY', '').strip()
+        base_url = os.getenv('AGNES_BASE_URL', 'https://apihub.agnes-ai.com/v1').strip().rstrip('/')
+        if not api_key:
+            return jsonify(error='Chưa cấu hình AGNES_API_KEY trên Render.'), 503
+
+        payload = request.get_json(silent=True) or {}
+        prompt = payload.get('prompt', '')
+        mode = payload.get('mode', 'text')
+        seconds = str(payload.get('seconds', '5'))
+        aspect_ratio = payload.get('aspect_ratio', '16:9')
+        image_url = payload.get('image_url', '').strip() if isinstance(payload.get('image_url', ''), str) else ''
+        if not isinstance(prompt, str) or not prompt.strip():
+            return jsonify(error='Hãy nhập mô tả video.'), 400
+        prompt = prompt.strip()
+        if len(prompt) > 2000:
+            return jsonify(error='Mô tả video tối đa 2.000 ký tự.'), 413
+        if mode not in ('text', 'keyframe'):
+            return jsonify(error='Chế độ video không hợp lệ.'), 400
+        if seconds not in ('4','5','6','7','8','9','10','11','12'):
+            return jsonify(error='Thời lượng phải từ 4 đến 12 giây.'), 400
+        if aspect_ratio not in ('16:9','9:16','1:1','4:3','3:4','21:9'):
+            return jsonify(error='Tỷ lệ khung hình không hợp lệ.'), 400
+        if mode == 'keyframe':
+            parsed = urllib.parse.urlparse(image_url)
+            if parsed.scheme != 'https' or not parsed.netloc:
+                return jsonify(error='Ảnh cần có đường dẫn HTTPS công khai để Agnes AI truy cập.'), 400
+
+        now = time.monotonic()
+        user_key = 'video:' + str(user.get('id', 'anonymous'))
+        with _RATE_LOCK:
+            bucket = [stamp for stamp in _RATE_BUCKETS.get(user_key, []) if now - stamp < 60]
+            if len(bucket) >= 1:
+                return jsonify(error='Bạn vừa gửi yêu cầu tạo video. Vui lòng đợi ít nhất 60 giây rồi thử lại.'), 429
+            bucket.append(now)
+            _RATE_BUCKETS[user_key] = bucket
+
+        body_data = {
+            'model': 'agnes-video-2.5-flash',
+            'prompt': prompt,
+            'mode': mode,
+            'seconds': seconds,
+            'size': '720P',
+            'aspect_ratio': aspect_ratio,
+            'n': 1
+        }
+        if mode == 'keyframe':
+            body_data['first_frame'] = image_url
+        req = urllib.request.Request(
+            base_url + '/videos',
+            data=json.dumps(body_data).encode('utf-8'),
+            headers={
+                'Authorization': 'Bearer ' + api_key,
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+            },
+            method='POST'
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=45) as response:
+                result = json.loads(response.read().decode('utf-8'))
+            video_id = result.get('video_id')
+            if not video_id:
+                app.logger.warning('Agnes video create response missing video_id')
+                return jsonify(error='Agnes không trả về video_id. Hãy thử lại sau.'), 502
+            return jsonify(
+                video_id=video_id,
+                status=result.get('status', 'queued'),
+                progress=result.get('progress', 0),
+                model='agnes-video-2.5-flash'
+            ), 202
+        except urllib.error.HTTPError as exc:
+            app.logger.warning('TranTu AI video create provider=Agnes returned HTTP %s', exc.code)
+            if exc.code in (401, 403):
+                return jsonify(error='Agnes API Key không hợp lệ hoặc chưa được cấp quyền.'), 502
+            if exc.code == 429:
+                return jsonify(error='Agnes đang giới hạn yêu cầu hoặc tài khoản đã hết lượt dùng thử. Hãy thử lại sau.'), 503
+            detail = ''
+            try:
+                data = json.loads(exc.read().decode('utf-8'))
+                detail = data.get('detail') or data.get('error', {}).get('message', '')
+            except Exception:
+                pass
+            return jsonify(error='Agnes không tạo được video. ' + (str(detail)[:180] or 'Vui lòng thử lại sau.')), 502
+        except (urllib.error.URLError, TimeoutError):
+            return jsonify(error='Không kết nối được dịch vụ tạo video Agnes.'), 502
+        except (ValueError, json.JSONDecodeError):
+            app.logger.exception('Invalid Agnes video create response')
+            return jsonify(error='Agnes trả về dữ liệu không hợp lệ.'), 502
+        except Exception:
+            app.logger.exception('TranTu AI video create failed')
+            return jsonify(error='Có lỗi máy chủ khi tạo video.'), 500
+
+    @app.get('/api/ai/video/status')
+    def ai_video_status_api():
+        user = current_user()
+        if not user:
+            return jsonify(error='Vui lòng đăng nhập để xem video.'), 401
+        api_key = os.getenv('AGNES_API_KEY', '').strip()
+        base_url = os.getenv('AGNES_BASE_URL', 'https://apihub.agnes-ai.com/v1').strip().rstrip('/')
+        video_id = request.args.get('video_id', '').strip()
+        if not api_key:
+            return jsonify(error='Chưa cấu hình AGNES_API_KEY trên Render.'), 503
+        if not video_id or len(video_id) > 200:
+            return jsonify(error='video_id không hợp lệ.'), 400
+        origin = base_url[:-3] if base_url.endswith('/v1') else base_url
+        query = urllib.parse.urlencode({
+            'video_id': video_id,
+            'model_name': 'agnes-video-2.5-flash'
+        })
+        req = urllib.request.Request(
+            origin + '/agnesapi?' + query,
+            headers={'Authorization': 'Bearer ' + api_key, 'Accept': 'application/json'},
+            method='GET'
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=30) as response:
+                result = json.loads(response.read().decode('utf-8'))
+            return jsonify(
+                status=result.get('status', 'queued'),
+                progress=result.get('progress', 0),
+                url=result.get('url'),
+                error=(result.get('error') or {}).get('message') if isinstance(result.get('error'), dict) else result.get('error')
+            )
+        except urllib.error.HTTPError as exc:
+            app.logger.warning('TranTu AI video status provider=Agnes returned HTTP %s', exc.code)
+            if exc.code == 429:
+                return jsonify(error='Agnes đang giới hạn kiểm tra tiến độ. Vui lòng đợi rồi thử lại.'), 503
+            return jsonify(error='Không lấy được trạng thái video từ Agnes.'), 502
+        except (urllib.error.URLError, TimeoutError):
+            return jsonify(error='Không kết nối được dịch vụ kiểm tra video Agnes.'), 502
+        except (ValueError, json.JSONDecodeError):
+            app.logger.exception('Invalid Agnes video status response')
+            return jsonify(error='Agnes trả về trạng thái video không hợp lệ.'), 502
+        except Exception:
+            app.logger.exception('TranTu AI video status failed')
+            return jsonify(error='Có lỗi máy chủ khi kiểm tra video.'), 500
 
     @app.post('/api/ai/chat')
     def ai_chat_api():
