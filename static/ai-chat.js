@@ -179,6 +179,11 @@
 
   const imagePrompt = document.getElementById('ai-image-prompt');
   const imageButton = document.getElementById('ai-image-generate');
+  const videoPrompt = document.getElementById('ai-video-prompt');
+  const videoMode = document.getElementById('ai-video-mode');
+  const videoImageUrl = document.getElementById('ai-video-image-url');
+  const videoSeconds = document.getElementById('ai-video-seconds');
+  const videoButton = document.getElementById('ai-video-generate');
 
   function addGeneratedImage(dataUrl, prompt) {
     const row = document.createElement('article');
@@ -229,6 +234,100 @@
     } finally {
       imageButton.disabled = false;
       imageButton.textContent = originalLabel;
+    }
+  });
+
+
+  function addGeneratedVideo(url, prompt) {
+    const row = document.createElement('article');
+    row.className = 'ai-message assistant';
+    const avatar = document.createElement('div');
+    avatar.className = 'ai-avatar';
+    avatar.textContent = 'λ';
+    const body = document.createElement('div');
+    body.className = 'ai-message-body';
+    const name = document.createElement('div');
+    name.className = 'ai-message-name';
+    name.textContent = 'TranTu AI · Video được tạo';
+    const caption = document.createElement('p');
+    caption.className = 'ai-image-caption';
+    caption.textContent = prompt;
+    const video = document.createElement('video');
+    video.className = 'ai-generated-video';
+    video.controls = true;
+    video.preload = 'metadata';
+    video.src = url;
+    body.append(name, caption, video);
+    row.append(avatar, body);
+    messagesEl.appendChild(row);
+    scrollBottom();
+  }
+
+  videoMode.addEventListener('change', () => {
+    videoImageUrl.hidden = videoMode.value !== 'keyframe';
+    videoImageUrl.required = videoMode.value === 'keyframe';
+  });
+  videoButton.addEventListener('click', async () => {
+    const prompt = videoPrompt.value.trim();
+    const mode = videoMode.value;
+    const imageUrl = videoImageUrl.value.trim();
+    if (!prompt || busy) {
+      if (!prompt) videoPrompt.focus();
+      return;
+    }
+    if (mode === 'keyframe' && !imageUrl) {
+      videoImageUrl.focus();
+      return;
+    }
+    const originalLabel = videoButton.textContent;
+    videoButton.disabled = true;
+    videoButton.textContent = 'Đang gửi…';
+    const statusBox = document.createElement('div');
+    statusBox.className = 'ai-image-status';
+    statusBox.textContent = 'Đang gửi yêu cầu tạo video…';
+    messagesEl.appendChild(statusBox);
+    scrollBottom();
+    try {
+      const createResponse = await fetch('/api/ai/video', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        credentials: 'same-origin',
+        body: JSON.stringify({
+          prompt, mode, image_url: imageUrl,
+          seconds: videoSeconds.value,
+          aspect_ratio: '16:9'
+        })
+      });
+      const created = await createResponse.json().catch(() => ({}));
+      if (!createResponse.ok) throw new Error(created.error || 'Không gửi được yêu cầu tạo video.');
+      const videoId = created.video_id;
+      let completedUrl = null;
+      const deadline = Date.now() + 10 * 60 * 1000;
+      while (Date.now() < deadline) {
+        await new Promise(resolve => setTimeout(resolve, 2500));
+        const statusResponse = await fetch('/api/ai/video/status?video_id=' + encodeURIComponent(videoId), {
+          credentials: 'same-origin'
+        });
+        const status = await statusResponse.json().catch(() => ({}));
+        if (!statusResponse.ok) throw new Error(status.error || 'Không kiểm tra được tiến độ video.');
+        statusBox.textContent = 'Đang tạo video… ' + Math.max(0, Math.min(100, Number(status.progress) || 0)) + '%';
+        if (status.status === 'completed' && status.url) {
+          completedUrl = status.url;
+          break;
+        }
+        if (status.status === 'failed') throw new Error(status.error || 'Agnes không tạo được video này.');
+      }
+      if (!completedUrl) throw new Error('Video vẫn đang xử lý. Hãy thử lại sau ít phút.');
+      statusBox.remove();
+      addGeneratedVideo(completedUrl, prompt);
+      videoPrompt.value = '';
+      videoImageUrl.value = '';
+    } catch (error) {
+      statusBox.textContent = error.message || 'Đã xảy ra lỗi khi tạo video.';
+      statusBox.classList.add('ai-error');
+    } finally {
+      videoButton.disabled = false;
+      videoButton.textContent = originalLabel;
     }
   });
 
