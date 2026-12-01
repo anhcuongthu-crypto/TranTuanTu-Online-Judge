@@ -46,10 +46,11 @@ def register_ai_routes(app, current_user):
         if not user:
             return jsonify(error='Vui lòng đăng nhập để tạo ảnh.'), 401
 
-        api_key = os.getenv('OPENAI_API_KEY', '').strip()
-        if not api_key:
+        account_id = os.getenv('CLOUDFLARE_ACCOUNT_ID', '').strip()
+        api_token = os.getenv('CLOUDFLARE_API_TOKEN', '').strip()
+        if not account_id or not api_token:
             return jsonify(
-                error='Chưa cấu hình OPENAI_API_KEY trên Render để sử dụng tạo ảnh OpenAI.'
+                error='Chưa cấu hình CLOUDFLARE_ACCOUNT_ID và CLOUDFLARE_API_TOKEN trên Render.'
             ), 503
 
         payload = request.get_json(silent=True) or {}
@@ -57,8 +58,8 @@ def register_ai_routes(app, current_user):
         if not isinstance(prompt, str) or not prompt.strip():
             return jsonify(error='Hãy nhập mô tả hình ảnh cần tạo.'), 400
         prompt = prompt.strip()
-        if len(prompt) > 4000:
-            return jsonify(error='Mô tả ảnh tối đa 4.000 ký tự.'), 413
+        if len(prompt) > 2000:
+            return jsonify(error='Mô tả ảnh tối đa 2.000 ký tự.'), 413
 
         now = time.monotonic()
         user_key = 'image:' + str(user.get('id', 'anonymous'))
@@ -69,62 +70,67 @@ def register_ai_routes(app, current_user):
             bucket.append(now)
             _RATE_BUCKETS[user_key] = bucket
 
-        model = os.getenv('OPENAI_IMAGE_MODEL', 'gpt-image-2.6-flare').strip() or 'gpt-image-2.6-flare'
+        model = os.getenv(
+            'CLOUDFLARE_IMAGE_MODEL', '@cf/black-forest-labs/flux-1-schnell'
+        ).strip() or '@cf/black-forest-labs/flux-1-schnell'
+        endpoint = (
+            'https://api.cloudflare.com/client/v4/accounts/'
+            + account_id + '/ai/run/' + model
+        )
         body = json.dumps({
-            'model': model,
             'prompt': prompt,
-            'n': 1,
-            'size': '1024x1024',
-            'output_format': 'png'
+            'steps': 4
         }).encode('utf-8')
         req = urllib.request.Request(
-            'https://api.openai.com/v1/images/generations',
+            endpoint,
             data=body,
             headers={
-                'Authorization': 'Bearer ' + api_key,
+                'Authorization': 'Bearer ' + api_token,
                 'Content-Type': 'application/json',
                 'Accept': 'application/json'
             },
             method='POST'
         )
         try:
-            with urllib.request.urlopen(req, timeout=180) as response:
+            with urllib.request.urlopen(req, timeout=120) as response:
                 result = json.loads(response.read().decode('utf-8'))
-            image_data = (result.get('data') or [{}])[0].get('b64_json')
+            image_data = (result.get('result') or {}).get('image')
             if not image_data:
-                return jsonify(error='OpenAI không trả về dữ liệu ảnh. Hãy thử lại.'), 502
+                return jsonify(error='Cloudflare không trả về ảnh. Hãy thử mô tả khác.'), 502
             return jsonify(
-                image='data:image/png;base64,' + image_data,
+                image='data:image/jpeg;base64,' + image_data,
                 model=model,
-                provider='OpenAI'
+                provider='Cloudflare Workers AI'
             )
         except urllib.error.HTTPError as exc:
             detail = ''
             try:
                 error_data = json.loads(exc.read().decode('utf-8'))
-                error_obj = error_data.get('error') or {}
-                detail = error_obj.get('message', '') if isinstance(error_obj, dict) else str(error_obj)
+                errors = error_data.get('errors') or []
+                detail = '; '.join(
+                    str(item.get('message', '')) for item in errors if isinstance(item, dict)
+                )
             except Exception:
                 pass
-            app.logger.warning('TranTu AI image provider=OpenAI returned HTTP %s', exc.code)
+            app.logger.warning('TranTu AI image provider=Cloudflare Workers AI returned HTTP %s', exc.code)
             if exc.code in (401, 403):
                 return jsonify(
-                    error='OpenAI API key không hợp lệ, chưa có quyền hoặc tổ chức chưa được cấp quyền tạo ảnh.'
+                    error='Cloudflare API token không hợp lệ hoặc chưa có quyền Workers AI. Kiểm tra token và quyền Workers AI.'
                 ), 502
             if exc.code == 429:
                 return jsonify(
-                    error='OpenAI đang giới hạn yêu cầu hoặc API account đã hết hạn mức. Hãy kiểm tra billing và usage.'
+                    error='Cloudflare Workers AI đang giới hạn yêu cầu hoặc đã dùng hết hạn mức miễn phí hôm nay. Hãy thử lại sau.'
                 ), 503
             return jsonify(
-                error='OpenAI tạo ảnh gặp lỗi. ' + (detail[:200] or 'Vui lòng thử lại.')
+                error='Cloudflare tạo ảnh gặp lỗi. ' + (detail[:180] or 'Vui lòng thử lại.')
             ), 502
         except (urllib.error.URLError, TimeoutError):
-            return jsonify(error='Không kết nối được dịch vụ tạo ảnh OpenAI.'), 502
+            return jsonify(error='Không kết nối được dịch vụ tạo ảnh Cloudflare.'), 502
         except (KeyError, ValueError, json.JSONDecodeError):
-            app.logger.exception('Invalid OpenAI image response')
-            return jsonify(error='OpenAI trả về dữ liệu ảnh không hợp lệ.'), 502
+            app.logger.exception('Invalid Cloudflare image response')
+            return jsonify(error='Cloudflare trả về dữ liệu ảnh không hợp lệ.'), 502
         except Exception:
-            app.logger.exception('TranTu AI OpenAI image request failed')
+            app.logger.exception('TranTu AI image request failed')
             return jsonify(error='Có lỗi máy chủ khi tạo ảnh.'), 500
 
 
