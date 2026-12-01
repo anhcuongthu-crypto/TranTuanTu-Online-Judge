@@ -222,3 +222,32 @@
 @media(max-width:650px){
   .trantu-ai{width:calc(100% + 20px) !important;height:calc(100dvh - 54px) !important;margin:-8px -10px 0 !important;min-height:520px !important}
 }
+
+
+/* Vietnamese typography and safe text rendering */
+.trantu-ai,
+.trantu-ai button,
+.trantu-ai textarea,
+.trantu-ai input,
+.trantu-ai .ai-message-content,
+.trantu-ai .ai-message-name,
+.trantu-ai .ai-welcome,
+.trantu-ai .ai-history-item {
+  font-family:"Be Vietnam Pro","Noto Sans",Arial,sans-serif !important;
+  font-kerning:normal;
+  text-rendering:optimizeLegibility;
+}
+.trantu-ai .ai-message-content {
+  line-height:1.8;
+  overflow-wrap:anywhere;
+  word-break:normal;
+}
+.trantu-ai .ai-message-content pre,
+.trantu-ai .ai-message-content pre code,
+.trantu-ai .ai-message-content code {
+  font-family:"JetBrains Mono","Noto Sans Mono",monospace !important;
+}
+.trantu-ai .ai-message-content pre {
+  white-space:pre;
+  overflow-x:auto;
+}
