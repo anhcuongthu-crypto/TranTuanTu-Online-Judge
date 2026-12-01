@@ -184,6 +184,14 @@
   const videoImageUrl = document.getElementById('ai-video-image-url');
   const videoSeconds = document.getElementById('ai-video-seconds');
   const videoButton = document.getElementById('ai-video-generate');
+  const imagePanel = document.getElementById('ai-image-panel');
+  const videoPanel = document.getElementById('ai-video-panel');
+  const openImageButton = document.getElementById('ai-open-image');
+  const openVideoButton = document.getElementById('ai-open-video');
+  function closeToolPanels() { imagePanel.hidden = true; videoPanel.hidden = true; }
+  openImageButton.addEventListener('click', () => { const show = imagePanel.hidden; closeToolPanels(); imagePanel.hidden = !show; if (show) imagePrompt.focus(); });
+  openVideoButton.addEventListener('click', () => { const show = videoPanel.hidden; closeToolPanels(); videoPanel.hidden = !show; if (show) videoPrompt.focus(); });
+  document.querySelectorAll('[data-close-tools]').forEach(button => button.addEventListener('click', closeToolPanels));
 
   function addGeneratedImage(dataUrl, prompt) {
     const row = document.createElement('article');
@@ -228,6 +236,7 @@
       await generateImage(prompt);
       status.remove();
       imagePrompt.value = '';
+      closeToolPanels();
     } catch (error) {
       status.textContent = error.message || 'Đã xảy ra lỗi khi tạo ảnh.';
       status.classList.add('ai-error');
@@ -321,6 +330,7 @@
       statusBox.remove();
       addGeneratedVideo(completedUrl, prompt);
       videoPrompt.value = '';
+      closeToolPanels();
       videoImageUrl.value = '';
     } catch (error) {
       statusBox.textContent = error.message || 'Đã xảy ra lỗi khi tạo video.';
