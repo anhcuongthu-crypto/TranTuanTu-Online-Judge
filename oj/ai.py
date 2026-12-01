@@ -40,6 +40,88 @@ def register_ai_routes(app, current_user):
             return redirect(url_for('login_page', next='/ai'))
         return render_template('ai_chat.html')
 
+    @app.post('/api/ai/image')
+    def ai_image_api():
+        user = current_user()
+        if not user:
+            return jsonify(error='Vui lòng đăng nhập để tạo ảnh.'), 401
+
+        api_key = os.getenv('GEMINI_API_KEY', '').strip()
+        if not api_key:
+            return jsonify(error='Chưa cấu hình GEMINI_API_KEY trên Render.'), 503
+
+        payload = request.get_json(silent=True) or {}
+        prompt = payload.get('prompt', '')
+        if not isinstance(prompt, str) or not prompt.strip():
+            return jsonify(error='Hãy nhập mô tả hình ảnh cần tạo.'), 400
+        prompt = prompt.strip()
+        if len(prompt) > 2000:
+            return jsonify(error='Mô tả ảnh tối đa 2.000 ký tự.'), 413
+
+        now = time.monotonic()
+        user_key = 'image:' + str(user.get('id', 'anonymous'))
+        with _RATE_LOCK:
+            bucket = [stamp for stamp in _RATE_BUCKETS.get(user_key, []) if now - stamp < 60]
+            if len(bucket) >= 3:
+                return jsonify(error='Bạn đã tạo 3 ảnh trong 1 phút. Vui lòng đợi rồi thử lại.'), 429
+            bucket.append(now)
+            _RATE_BUCKETS[user_key] = bucket
+
+        model = os.getenv('GEMINI_IMAGE_MODEL', 'gemini-2.5-flash-image').strip()
+        endpoint = (
+            'https://generativelanguage.googleapis.com/v1beta/models/'
+            + model + ':generateContent'
+        )
+        body = json.dumps({
+            'contents': [{'parts': [{'text': prompt}]}],
+            'generationConfig': {'responseModalities': ['IMAGE', 'TEXT']}
+        }).encode('utf-8')
+        req = urllib.request.Request(
+            endpoint,
+            data=body,
+            headers={
+                'x-goog-api-key': api_key,
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+            },
+            method='POST'
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=120) as response:
+                result = json.loads(response.read().decode('utf-8'))
+            candidates = result.get('candidates') or []
+            parts = (candidates[0].get('content') or {}).get('parts') or []
+            for part in parts:
+                image_data = part.get('inlineData') or part.get('inline_data')
+                if image_data and image_data.get('data'):
+                    mime = image_data.get('mimeType') or image_data.get('mime_type') or 'image/png'
+                    return jsonify(
+                        image='data:' + mime + ';base64,' + image_data['data'],
+                        model=model
+                    )
+            return jsonify(error='Gemini không trả về ảnh. Hãy thử mô tả khác.'), 502
+        except urllib.error.HTTPError as exc:
+            detail = ''
+            try:
+                error_data = json.loads(exc.read().decode('utf-8'))
+                detail = (error_data.get('error') or {}).get('message', '')
+            except Exception:
+                pass
+            app.logger.warning('TranTu AI image provider=Gemini returned HTTP %s', exc.code)
+            if exc.code == 401 or exc.code == 403:
+                return jsonify(error='Gemini API key không có quyền tạo ảnh hoặc không hợp lệ.'), 502
+            if exc.code == 429:
+                return jsonify(error='Gemini đang giới hạn lượt tạo ảnh hoặc đã hết quota.'), 503
+            return jsonify(error='Gemini tạo ảnh gặp lỗi. ' + (detail[:180] or 'Vui lòng thử lại.')), 502
+        except (urllib.error.URLError, TimeoutError):
+            return jsonify(error='Không kết nối được dịch vụ tạo ảnh Gemini.'), 502
+        except (KeyError, ValueError, json.JSONDecodeError):
+            app.logger.exception('Invalid Gemini image response')
+            return jsonify(error='Gemini trả về dữ liệu ảnh không hợp lệ.'), 502
+        except Exception:
+            app.logger.exception('TranTu AI image request failed')
+            return jsonify(error='Có lỗi máy chủ khi tạo ảnh.'), 500
+
     @app.post('/api/ai/chat')
     def ai_chat_api():
         user = current_user()
