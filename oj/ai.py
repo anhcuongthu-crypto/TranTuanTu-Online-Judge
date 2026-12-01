@@ -1,6 +1,6 @@
 """TranTu AI chat routes.
 
-The provider API key is read only on the server from OPENAI_API_KEY.
+Provider API keys are read only on the server from environment variables.
 """
 import json
 import os
@@ -46,15 +46,30 @@ def register_ai_routes(app, current_user):
         if not user:
             return jsonify(error='Vui lòng đăng nhập để sử dụng TranTu AI.'), 401
 
-        # Ưu tiên Groq khi có GROQ_API_KEY; vẫn giữ tương thích OpenAI.
+        # Chọn nhà cung cấp theo AI_PROVIDER; tự ưu tiên Gemini/Groq nếu có key.
         provider = os.getenv('AI_PROVIDER', '').strip().lower()
-        if provider not in ('', 'groq', 'openai'):
-            return jsonify(error='AI_PROVIDER chỉ nhận groq hoặc openai.'), 503
+        if provider not in ('', 'gemini', 'groq', 'openai'):
+            return jsonify(error='AI_PROVIDER chỉ nhận gemini, groq hoặc openai.'), 503
 
-        use_groq = provider == 'groq' or (
-            not provider and bool(os.getenv('GROQ_API_KEY', '').strip())
-        )
-        if use_groq:
+        if not provider:
+            if os.getenv('GEMINI_API_KEY', '').strip():
+                provider = 'gemini'
+            elif os.getenv('GROQ_API_KEY', '').strip():
+                provider = 'groq'
+            else:
+                provider = 'openai'
+
+        if provider == 'gemini':
+            api_key = os.getenv('GEMINI_API_KEY', '').strip()
+            base_url = os.getenv(
+                'GEMINI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta/openai'
+            ).strip().rstrip('/')
+            model = os.getenv(
+                'GEMINI_MODEL', 'gemini-3.5-flash-lite'
+            ).strip() or 'gemini-3.5-flash-lite'
+            key_name = 'GEMINI_API_KEY'
+            provider_name = 'Gemini'
+        elif provider == 'groq':
             api_key = os.getenv('GROQ_API_KEY', '').strip()
             base_url = os.getenv(
                 'GROQ_BASE_URL', 'https://api.groq.com/openai/v1'
