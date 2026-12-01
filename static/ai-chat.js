@@ -94,6 +94,19 @@
     renderMessages();
   }
   function newChat() {
+    // Reuse the current empty draft instead of creating duplicate blank chats.
+    const activeChat = current();
+    if (activeChat && activeChat.messages.length === 0) {
+      input.focus();
+      return;
+    }
+    // If there is already an empty draft in history, switch back to it.
+    const emptyDraft = conversations.find(item => item.messages.length === 0);
+    if (emptyDraft) {
+      openChat(emptyDraft.id);
+      input.focus();
+      return;
+    }
     const chat = {id: makeId(), title: 'Cuộc trò chuyện mới', messages: [], updated: Date.now()};
     conversations.unshift(chat);
     activeId = chat.id;
