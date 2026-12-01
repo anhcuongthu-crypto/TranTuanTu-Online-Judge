@@ -107,3 +107,13 @@
  .trantu-ai .ai-composer-wrap{padding:8px 10px 8px}
  .trantu-ai .ai-disclaimer{font-size:9px}
 }
+
+/* Dedicated full-viewport AI workspace */
+html:has(body .trantu-ai), body:has(.trantu-ai){width:100%!important;height:100%!important;min-height:100%!important;margin:0!important;padding:0!important;overflow:hidden!important}
+body:has(.trantu-ai) .topbar,
+body:has(.trantu-ai) footer,
+body:has(.trantu-ai) .ambient,
+body:has(.trantu-ai) .skip-link{display:none!important}
+body:has(.trantu-ai) #main-content{position:fixed!important;inset:0!important;width:100vw!important;max-width:none!important;height:100dvh!important;min-height:0!important;margin:0!important;padding:0!important;overflow:hidden!important}
+body:has(.trantu-ai) .trantu-ai{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+body:has(.trantu-ai) .ai-main{height:100dvh!important;min-height:0!important}
