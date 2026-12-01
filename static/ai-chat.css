@@ -271,3 +271,15 @@
 }
 .trantu-ai .ai-message-content ol{padding-left:22px;margin:8px 0 12px}
 .trantu-ai .ai-message-content li{margin:3px 0}
+
+
+/* Image generation composer controls */
+.trantu-ai .ai-image-tools{display:flex;gap:8px;align-items:center;margin-top:7px;padding-top:8px;border-top:1px solid #ededed}
+.trantu-ai .ai-image-tools input{flex:1;min-width:0;border:0!important;outline:0!important;background:transparent!important;color:#111!important;font:13px "Be Vietnam Pro",Arial,sans-serif;padding:7px 4px}
+.trantu-ai .ai-image-tools input::placeholder{color:#777}
+.trantu-ai .ai-image-tools button{border:0;border-radius:18px;background:#111;color:#fff;padding:9px 14px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.trantu-ai .ai-image-tools button:disabled{opacity:.55;cursor:wait}
+.trantu-ai .ai-image-status{max-width:820px;margin:12px auto;padding:12px 15px;color:#555;background:#f5f5f5;border-radius:10px;font-size:13px}
+.trantu-ai .ai-image-caption{font-size:12px;color:#555;margin:0 0 9px}
+.trantu-ai .ai-generated-image{display:block;max-width:min(100%,640px);max-height:640px;object-fit:contain;border:1px solid #e5e5e5;border-radius:12px;background:#fafafa}
+@media(max-width:650px){.trantu-ai .ai-image-tools button{padding:9px 11px}.trantu-ai .ai-generated-image{max-height:70vh}}
