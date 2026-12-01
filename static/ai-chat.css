@@ -119,3 +119,46 @@ body:has(.trantu-ai) .skip-link{display:none!important}
 body:has(.trantu-ai) #main-content{position:fixed!important;inset:0!important;width:100vw!important;max-width:none!important;height:100dvh!important;min-height:0!important;margin:0!important;padding:0!important;overflow:hidden!important}
 body:has(.trantu-ai) .trantu-ai{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important}
 body:has(.trantu-ai) .ai-main{height:100dvh!important;min-height:0!important}
+
+
+/* Full-screen conversation layout: keep the chat workspace edge-to-edge
+   while centering the readable message column like ChatGPT. */
+body:has(.trantu-ai) .trantu-ai .ai-main{
+  display:grid!important;
+  grid-template-rows:56px minmax(0,1fr) auto!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  height:100dvh!important;
+  overflow:hidden!important;
+}
+body:has(.trantu-ai) .trantu-ai .ai-conversation{
+  width:100%!important;
+  min-height:0!important;
+  height:100%!important;
+  padding:28px clamp(18px,4vw,56px) 24px!important;
+}
+body:has(.trantu-ai) .trantu-ai .ai-messages{
+  width:100%!important;
+  max-width:820px!important;
+  margin-inline:auto!important;
+}
+body:has(.trantu-ai) .trantu-ai .ai-composer-wrap{
+  width:100%!important;
+  padding:12px 20px max(12px,env(safe-area-inset-bottom))!important;
+}
+body:has(.trantu-ai) .trantu-ai .ai-composer{
+  width:100%!important;
+  max-width:820px!important;
+}
+@media(max-width:650px){
+  body:has(.trantu-ai) .trantu-ai .ai-main{
+    grid-template-rows:52px minmax(0,1fr) auto!important;
+  }
+  body:has(.trantu-ai) .trantu-ai .ai-conversation{
+    padding:18px 12px 14px!important;
+  }
+  body:has(.trantu-ai) .trantu-ai .ai-composer-wrap{
+    padding:8px 10px max(8px,env(safe-area-inset-bottom))!important;
+  }
+}
