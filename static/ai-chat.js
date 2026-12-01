@@ -108,9 +108,23 @@
     input.disabled = value;
     sendButton.innerHTML = value ? '<span class="ai-typing">···</span>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
   }
+  async function generateImage(prompt) {
+    const response = await fetch('/api/ai/image', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      credentials: 'same-origin',
+      body: JSON.stringify({prompt})
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || 'Không tạo được ảnh.');
+    addGeneratedImage(data.image, prompt);
+  }
+
   async function sendMessage(text) {
     const value = text.trim();
     if (!value || busy) return;
+    // Detect natural-language image requests typed directly into the main chat.
+    const imageRequest = /^(?:hãy\s+)?(?:tạo|vẽ|generate)\s+(?:cho\s+tôi\s+)?(?:một\s+)?(?:bức\s+)?(?:ảnh|hình|image|picture)\b/i.test(value);
     if (!activeId || !current()) newChat();
     const chat = current();
     chat.messages.push({role: 'user', content: value});
@@ -128,6 +142,14 @@
     scrollBottom();
     setBusy(true);
     try {
+      if (imageRequest) {
+        await generateImage(value.replace(/^(?:hãy\s+)?(?:tạo|vẽ|generate)\s+(?:cho\s+tôi\s+)?(?:một\s+)?(?:bức\s+)?(?:ảnh|hình|image|picture)\s*/i, '').trim() || value);
+        chat.messages.push({role: 'assistant', content: 'Đã tạo ảnh theo mô tả của bạn.'});
+        chat.updated = Date.now();
+        saveStore();
+        renderHistory();
+        return;
+      }
       const response = await fetch('/api/ai/chat', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
@@ -198,16 +220,8 @@
     messagesEl.appendChild(status);
     scrollBottom();
     try {
-      const response = await fetch('/api/ai/image', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        credentials: 'same-origin',
-        body: JSON.stringify({prompt})
-      });
-      const data = await response.json().catch(() => ({}));
+      await generateImage(prompt);
       status.remove();
-      if (!response.ok) throw new Error(data.error || 'Không tạo được ảnh.');
-      addGeneratedImage(data.image, prompt);
       imagePrompt.value = '';
     } catch (error) {
       status.textContent = error.message || 'Đã xảy ra lỗi khi tạo ảnh.';
