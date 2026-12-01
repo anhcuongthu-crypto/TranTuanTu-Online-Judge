@@ -108,6 +108,31 @@
     input.disabled = value;
     sendButton.innerHTML = value ? '<span class="ai-typing">···</span>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
   }
+  function addGeneratedImage(dataUrl, prompt) {
+    const row = document.createElement('article');
+    row.className = 'ai-message assistant';
+    const avatar = document.createElement('div');
+    avatar.className = 'ai-avatar';
+    avatar.textContent = 'λ';
+    const body = document.createElement('div');
+    body.className = 'ai-message-body';
+    const name = document.createElement('div');
+    name.className = 'ai-message-name';
+    name.textContent = 'TranTu AI · Ảnh được tạo';
+    const caption = document.createElement('p');
+    caption.className = 'ai-image-caption';
+    caption.textContent = prompt;
+    const image = document.createElement('img');
+    image.className = 'ai-generated-image';
+    image.alt = prompt;
+    image.loading = 'lazy';
+    image.src = dataUrl;
+    body.append(name, caption, image);
+    row.append(avatar, body);
+    messagesEl.appendChild(row);
+    scrollBottom();
+  }
+
   async function generateImage(prompt) {
     const response = await fetch('/api/ai/image', {
       method: 'POST',
@@ -143,6 +168,7 @@
     setBusy(true);
     try {
       if (imageRequest) {
+        typing.remove();
         await generateImage(value.replace(/^(?:hãy\s+)?(?:tạo|vẽ|generate)\s+(?:cho\s+tôi\s+)?(?:một\s+)?(?:bức\s+)?(?:ảnh|hình|image|picture)\s*/i, '').trim() || value);
         chat.messages.push({role: 'assistant', content: 'Đã tạo ảnh theo mô tả của bạn.'});
         chat.updated = Date.now();
@@ -189,6 +215,34 @@
     if (show) imagePrompt.focus();
   });
   document.querySelectorAll('[data-close-tools]').forEach(button => button.addEventListener('click', closeToolPanels));
+  imageButton.addEventListener('click', async () => {
+    const prompt = imagePrompt.value.trim();
+    if (!prompt || busy) {
+      if (!prompt) imagePrompt.focus();
+      return;
+    }
+    const originalLabel = imageButton.textContent;
+    imageButton.disabled = true;
+    imageButton.textContent = 'Đang tạo ảnh…';
+    const status = document.createElement('div');
+    status.className = 'ai-image-status';
+    status.textContent = 'TranTu AI đang tạo ảnh, có thể mất một lúc…';
+    messagesEl.appendChild(status);
+    scrollBottom();
+    try {
+      await generateImage(prompt);
+      status.remove();
+      imagePrompt.value = '';
+      closeToolPanels();
+    } catch (error) {
+      status.textContent = error.message || 'Đã xảy ra lỗi khi tạo ảnh.';
+      status.classList.add('ai-error');
+    } finally {
+      imageButton.disabled = false;
+      imageButton.textContent = originalLabel;
+    }
+  });
+
 
   form.addEventListener('submit', event => {
     event.preventDefault();
