@@ -37,6 +37,13 @@
       <form class="ai-composer" id="ai-form">
         <textarea id="ai-input" rows="1" maxlength="12000" placeholder="Nhắn tin cho TranTu AI..." aria-label="Tin nhắn cho TranTu AI"></textarea>
         <div class="ai-image-tools"><input id="ai-image-prompt" type="text" maxlength="2000" placeholder="Mô tả ảnh muốn tạo..." aria-label="Mô tả ảnh muốn tạo"><button id="ai-image-generate" type="button">✦ Tạo ảnh</button></div>
+        <div class="ai-video-tools">
+          <input id="ai-video-prompt" type="text" maxlength="2000" placeholder="Mô tả video muốn tạo..." aria-label="Mô tả video muốn tạo">
+          <select id="ai-video-mode" aria-label="Chế độ tạo video"><option value="text">Từ mô tả</option><option value="keyframe">Từ ảnh</option></select>
+          <input id="ai-video-image-url" type="url" placeholder="URL ảnh HTTPS công khai (chế độ từ ảnh)" aria-label="URL ảnh đầu vào" hidden>
+          <select id="ai-video-seconds" aria-label="Thời lượng video"><option value="5">5 giây</option><option value="4">4 giây</option><option value="6">6 giây</option><option value="8">8 giây</option><option value="10">10 giây</option><option value="12">12 giây</option></select>
+          <button id="ai-video-generate" type="button">▶ Tạo video</button>
+        </div>
         <div class="ai-composer-bottom">
           <span>Enter để gửi · Shift + Enter để xuống dòng</span>
           <button id="ai-send" type="submit" aria-label="Gửi tin nhắn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
@@ -59,5 +66,5 @@
 <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/markdown-it@14/dist/markdown-it.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
-<script src="{{ url_for('static', filename='ai-chat.js', v='1.6.0') }}" defer></script>
+<script src="{{ url_for('static', filename='ai-chat.js', v='1.7.0') }}" defer></script>
 {% endblock %}
