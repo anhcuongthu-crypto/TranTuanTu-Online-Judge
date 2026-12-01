@@ -107,3 +107,43 @@
 .ai-disclaimer{font-size:10px;color:#888}
 @media(max-width:900px){.trantu-ai{margin:-10px -12px 0;grid-template-columns:225px minmax(0,1fr)}}
 @media(max-width:650px){.trantu-ai{height:calc(100dvh - 82px);min-height:520px;margin:-8px -10px 0;border-radius:0}.ai-topbar{height:54px;padding:0 13px}.ai-welcome{margin-top:7vh}.ai-welcome h1{font-size:23px}.ai-message-content{font-size:13px}.ai-composer-wrap{padding:9px 10px 12px}}
+
+
+/* Fix readable contrast and make the transcript independently scrollable */
+.trantu-ai, .trantu-ai .ai-main { min-height:0; }
+.trantu-ai .ai-main { height:100%; overflow:hidden; }
+.trantu-ai .ai-conversation {
+  flex:1 1 0%;
+  min-height:0;
+  height:0;
+  overflow-y:auto !important;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-y;
+  scrollbar-gutter:stable;
+}
+.trantu-ai .ai-messages { min-height:min-content; padding-bottom:14px; }
+.trantu-ai .ai-message-content,
+.trantu-ai .ai-message-content p,
+.trantu-ai .ai-message-content li,
+.trantu-ai .ai-message-content h1,
+.trantu-ai .ai-message-content h2,
+.trantu-ai .ai-message-content h3,
+.trantu-ai .ai-message-name,
+.trantu-ai .ai-welcome h1,
+.trantu-ai .ai-welcome>p { color:#eeeeee !important; }
+.trantu-ai .ai-composer textarea {
+  color:#f5f5f5 !important;
+  -webkit-text-fill-color:#f5f5f5 !important;
+  caret-color:#ffffff;
+}
+.trantu-ai .ai-composer textarea::placeholder {
+  color:#a6a6a6 !important;
+  -webkit-text-fill-color:#a6a6a6 !important;
+}
+.trantu-ai .ai-suggestions strong { color:#f1f1f1 !important; }
+.trantu-ai .ai-suggestions small { color:#b5b5b5 !important; }
+@media(max-width:650px) {
+  .trantu-ai .ai-main { height:100%; min-height:0; overflow:hidden; }
+  .trantu-ai .ai-conversation { height:0; min-height:0; overflow-y:auto !important; }
+}
