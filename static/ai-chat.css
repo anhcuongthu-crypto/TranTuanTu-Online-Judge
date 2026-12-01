@@ -361,3 +361,43 @@ body { overflow:hidden; }
   .trantu-ai { height:calc(100dvh - 54px) !important; min-height:0 !important; }
   .trantu-ai .ai-conversation { height:auto !important; min-height:0 !important; }
 }
+
+
+/* Hard layout correction: explicit rows prevent composer falling below viewport */
+.trantu-ai .ai-main{
+  display:grid !important;
+  grid-template-rows:58px auto minmax(0,1fr) auto !important;
+  height:100% !important;
+  min-height:0 !important;
+  overflow:hidden !important;
+}
+.trantu-ai .ai-topbar{grid-row:1;min-height:58px}
+.trantu-ai .ai-tool-panel{grid-row:2}
+.trantu-ai .ai-conversation{
+  grid-row:3;
+  min-height:0 !important;
+  height:100% !important;
+  overflow-y:auto !important;
+  overflow-x:hidden !important;
+  padding-bottom:24px !important;
+}
+.trantu-ai .ai-composer-wrap{
+  grid-row:4;
+  width:100%;
+  min-height:0;
+  padding:10px 22px 12px !important;
+  margin:0 !important;
+  background:#fff !important;
+  z-index:5;
+}
+.trantu-ai .ai-composer{
+  width:100%;
+  max-width:820px;
+  margin:0 auto;
+}
+.trantu-ai .ai-disclaimer{margin-top:6px}
+@media(max-width:650px){
+ .trantu-ai .ai-main{grid-template-rows:54px auto minmax(0,1fr) auto !important}
+ .trantu-ai .ai-topbar{min-height:54px}
+ .trantu-ai .ai-composer-wrap{padding:8px 10px 10px !important}
+}
