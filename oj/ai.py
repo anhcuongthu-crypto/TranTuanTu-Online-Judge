@@ -273,11 +273,6 @@ def register_ai_routes(app, current_user, connect, database_path):
         if not isinstance(raw_messages, list) or not raw_messages:
             return jsonify(error='Hãy nhập nội dung trước khi gửi.'), 400
 
-        payload = request.get_json(silent=True) or {}
-        raw_messages = payload.get('messages')
-        if not isinstance(raw_messages, list) or not raw_messages:
-            return jsonify(error='Hãy nhập nội dung trước khi gửi.'), 400
-
         image_data = payload.get('image')
         image_mime = ''
         image_b64 = ''
@@ -322,23 +317,23 @@ def register_ai_routes(app, current_user, connect, database_path):
 
         if image_data or web_search:
             # Gemini native generateContent supports image parts and Google Search grounding.
-            gemini_model = os.getenv('GEMINI_SEARCH_MODEL', 'gemini-2.5-flash').strip() or 'gemini-2.5-flash'
+            gemini_model = os.getenv('GEMINI_SEARCH_MODEL', 'gemini-3.8-flash').strip() or 'gemini-2.5-flash'
             contents = []
             for message in messages[1:]:
                 parts = [{'text': message['content']}]
                 if image_data and message is messages[-1]:
-                    parts.append({'inline_data': {'mime_type': image_mime, 'data': image_b64}})
+                    parts.append({'inlineData': {'mimeType': image_mime, 'data': image_b64}})
                 contents.append({
                     'role': 'user' if message['role'] == 'user' else 'model',
                     'parts': parts
                 })
             gemini_body = {
-                'system_instruction': {'parts': [{'text': SYSTEM_PROMPT}]},
+                'systemInstruction': {'parts': [{'text': SYSTEM_PROMPT}]},
                 'contents': contents,
-                'generation_config': {'temperature': 0.35, 'max_output_tokens': 2200}
+                'generationConfig': {'temperature': 0.35, 'maxOutputTokens': 2200}
             }
             if web_search:
-                gemini_body['tools'] = [{'google_search': {}}]
+                gemini_body['tools'] = [{'googleSearch': {}}]
             gemini_endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' + gemini_model + ':generateContent'
             gemini_req = urllib.request.Request(
                 gemini_endpoint,
