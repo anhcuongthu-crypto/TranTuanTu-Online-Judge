@@ -488,7 +488,7 @@ def register_ai_routes(app, current_user, connect, database_path):
             )
         latest_lower = latest_user_text.lower()
         asks_thanh_hoa_exam = (
-            any(term in latest_lower for term in ('thanh hóa', 'thanh hoa'))
+            any(term in latest_lower for term in ('thanh hóa', 'thanh hoá', 'thanh hoa'))
             and any(term in latest_lower for term in ('đề', 'de ', 'đề thi', 'đề khảo sát', 'đề hsg', 'đề tin'))
             and any(term in latest_lower for term in ('trích', 'tìm', 'lấy', 'xin', 'tổng hợp', 'đưa'))
         )
