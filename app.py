@@ -1724,9 +1724,9 @@ Sitemap: https://trantuantu-online-judge.onrender.com/sitemap.xml
                 if problem_id:
                     sql += ' AND s.problem_id = ?'
                     params.append(problem_id)
-                if contest_id is None:
-                    sql += ' AND s.contest_id IS NULL'
-                else:
+                # Không chọn contest cụ thể thì hiển thị cả bài luyện tập
+                # (contest_id NULL) lẫn bài nộp trong mọi kỳ thi.
+                if contest_id is not None:
                     sql += ' AND s.contest_id = ?'
                     params.append(contest_id)
             else:
