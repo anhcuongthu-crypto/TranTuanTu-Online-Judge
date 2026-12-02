@@ -373,7 +373,17 @@ def register_ai_routes(app, current_user, connect, database_path):
                 return jsonify(error='Chỉ hỗ trợ ảnh JPG, PNG hoặc WEBP tối đa 5 MB.'), 400
 
         web_search = bool(payload.get('web_search'))
-        messages = [{'role': 'system', 'content': SYSTEM_PROMPT}]
+        mode = str(payload.get('mode', 'general')).strip().lower()
+        mode_instructions = {
+            'general': 'CHẾ ĐỘ: TRỢ LÝ ĐA NĂNG. Hỗ trợ linh hoạt nhiều lĩnh vực; trả lời có căn cứ, nêu rõ giới hạn.',
+            'teacher': 'CHẾ ĐỘ: TRỢ LÝ GIÁO VIÊN. Ưu tiên thiết kế kế hoạch bài dạy, mục tiêu, hoạt động, câu hỏi, đề kiểm tra, ma trận, đáp án và rubric. Bám sát khối lớp, môn học, thời lượng và tài liệu người dùng cung cấp; không tự nhận đã tuân thủ một văn bản chương trình nếu chưa được cung cấp hoặc xác minh.',
+            'student': 'CHẾ ĐỘ: GIA SƯ HỌC TẬP. Giải thích từ dễ đến khó, chia bước, kiểm tra hiểu biết bằng ví dụ khi được yêu cầu. Tôn trọng yêu cầu chỉ gợi ý hoặc không giao bài tập; không tự động làm thay khi người học muốn tự giải.',
+            'programming': 'CHẾ ĐỘ: CHUYÊN GIA LẬP TRÌNH. Tập trung ngôn ngữ, cú pháp, debug, thiết kế phần mềm, API, bảo mật cơ bản, hiệu năng và kiểm thử. Khi sửa code, nêu nguyên nhân và thay đổi tối thiểu; không khẳng định đã chạy thử nếu chưa thực sự chạy.',
+            'oj': 'CHẾ ĐỘ: CHUYÊN GIA ONLINE JUDGE. Phân tích đề, input/output, constraints, subtasks, thuật toán, chứng minh, độ phức tạp, edge cases và chiến lược testcase. Không tiết lộ hoặc bịa testcase ẩn, điểm chấm hay kết quả submission.'
+        }
+        if mode not in mode_instructions:
+            return jsonify(error='Chế độ AI không hợp lệ.'), 400
+        messages = [{'role': 'system', 'content': SYSTEM_PROMPT + '\\n\\n' + mode_instructions[mode]}]
         total_chars = 0
         for item in raw_messages[-18:]:
             if not isinstance(item, dict):
@@ -494,7 +504,7 @@ def register_ai_routes(app, current_user, connect, database_path):
                         f'{index}. [{item["title"]}]({item["url"]})'
                         for index, item in enumerate(sources, 1)
                     )
-                return jsonify(reply=answer.strip(), model=used_model, sources=sources, web_search=web_search)
+                return jsonify(reply=answer.strip(), model=used_model, sources=sources, web_search=web_search, mode=mode)
             except (urllib.error.URLError, TimeoutError):
                 return jsonify(error='Không kết nối được Gemini. Vui lòng thử lại sau.'), 502
             except (KeyError, ValueError, json.JSONDecodeError):
@@ -530,7 +540,7 @@ def register_ai_routes(app, current_user, connect, database_path):
                 )
             if not isinstance(answer, str) or not answer.strip():
                 raise ValueError('Empty model response')
-            return jsonify(reply=answer.strip(), model=model)
+            return jsonify(reply=answer.strip(), model=model, mode=mode)
         except urllib.error.HTTPError as exc:
             detail = ''
             try:
