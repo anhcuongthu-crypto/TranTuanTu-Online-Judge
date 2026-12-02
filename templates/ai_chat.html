@@ -2,7 +2,7 @@
 {% block title %}TranTu AI — Trợ lý lập trình{% endblock %}
 {% block meta_description %}TranTu AI - trợ lý học C++, phân tích thuật toán, sửa lỗi code và luyện thi Tin học ngay trên TranTu Online Judge.{% endblock %}
 {% block content %}
-<link rel="stylesheet" href="{{ url_for('static', filename='ai-chat.css', v='1.18.0') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='ai-chat.css', v='1.19.0') }}">
 <section class="trantu-ai" aria-label="TranTu AI">
   <aside class="ai-sidebar">
     <div class="ai-side-brand"><span class="ai-mark">λ</span><div><strong>TranTu AI</strong><small>Programming assistant</small></div></div>
@@ -20,10 +20,21 @@
         <input id="ai-upload-image" type="file" accept="image/jpeg,image/png,image/webp" hidden>
         <button type="button" class="ai-tool-toggle" id="ai-document-trigger">▤ Đọc tài liệu</button>
         <input id="ai-upload-document" type="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" hidden>
+        <button type="button" class="ai-tool-toggle" id="ai-open-pptx">▤ Tạo PowerPoint</button>
         <button type="button" class="ai-tool-toggle" id="ai-open-image">✦ Tạo ảnh</button>
         <div class="ai-model-pill"><span></span> AI Assistant</div>
       </div>
     </header>
+    <section class="ai-tool-panel" id="ai-pptx-panel" hidden aria-label="Tạo PowerPoint">
+      <div class="ai-tool-panel-heading"><strong>▤ Tạo PowerPoint</strong><button type="button" class="ai-tool-close" data-close-tools>Đóng ×</button></div>
+      <textarea id="ai-pptx-prompt" rows="3" maxlength="3000" placeholder="Ví dụ: Tạo bài trình chiếu về bảo vệ thông tin cá nhân khi sử dụng AI cho học sinh lớp 4, có ví dụ và câu hỏi thảo luận..."></textarea>
+      <div class="ai-tool-panel-row">
+        <label class="ai-pptx-count">Số slide <select id="ai-pptx-slides"><option>6</option><option selected>10</option><option>12</option><option>15</option><option>20</option></select></label>
+        <button id="ai-pptx-generate" type="button">Tạo file .pptx</button>
+      </div>
+      <p class="ai-pptx-hint">AI soạn nội dung và tự dựng bố cục PowerPoint. Có thể chỉnh sửa các slide sau khi tải về.</p>
+      <div id="ai-pptx-status" class="ai-pptx-status" aria-live="polite"></div>
+    </section>
     <section class="ai-tool-panel" id="ai-image-panel" hidden aria-label="Tạo ảnh">
       <div class="ai-tool-panel-heading"><strong>✦ Tạo ảnh</strong><button type="button" class="ai-tool-close" data-close-tools>Đóng ×</button></div>
       <div class="ai-tool-panel-row"><input id="ai-image-prompt" type="text" maxlength="2000" placeholder="Mô tả ảnh muốn tạo..." aria-label="Mô tả ảnh muốn tạo"><button id="ai-image-generate" type="button">Tạo ảnh</button></div>
@@ -71,5 +82,5 @@
 <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/markdown-it@14/dist/markdown-it.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
-<script src="{{ url_for('static', filename='ai-chat.js', v='1.18.0') }}" defer></script>
+<script src="{{ url_for('static', filename='ai-chat.js', v='1.19.0') }}" defer></script>
 {% endblock %}
