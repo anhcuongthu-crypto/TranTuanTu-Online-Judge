@@ -489,10 +489,19 @@ def register_ai_routes(app, current_user, connect, database_path):
         latest_lower = latest_user_text.lower()
         exam_terms = ('đề thi', 'đề hsg', 'đề tin', 'đề khảo sát', 'đề tuyển sinh', 'đề học sinh giỏi')
         search_terms = ('trích', 'tìm', 'tìm kiếm', 'tra cứu', 'truy cập', 'kiếm', 'lấy', 'xin', 'tổng hợp', 'đưa', 'tải', 'download', 'nguồn', 'file pdf', 'pdf')
-        asks_official_exam_search = (
-            any(term in latest_lower for term in exam_terms)
-            and any(term in latest_lower for term in search_terms)
-            and any(term in latest_lower for term in ('tỉnh', 'thanh hóa', 'thanh hoá', 'thanh hoa', 'hưng yên', 'hung yen', 'hà nội', 'ha noi', 'nghệ an', 'nghe an', 'hà tĩnh', 'ha tinh', 'nam định', 'nam dinh', 'ninh bình', 'ninh binh', 'quảng ninh', 'quang ninh', 'bắc ninh', 'bac ninh', 'thái bình', 'thai binh', 'phú thọ', 'phu tho', 'toàn quốc', 'cả nước'))
+        has_province = any(term in latest_lower for term in (
+            'tỉnh', 'thanh hóa', 'thanh hoá', 'thanh hoa', 'hưng yên', 'hung yen',
+            'hà nội', 'ha noi', 'nghệ an', 'nghe an', 'hà tĩnh', 'ha tinh',
+            'nam định', 'nam dinh', 'ninh bình', 'ninh binh', 'quảng ninh',
+            'quang ninh', 'bắc ninh', 'bac ninh', 'thái bình', 'thai binh',
+            'phú thọ', 'phu tho', 'toàn quốc', 'cả nước'
+        ))
+        has_exam_topic = any(term in latest_lower for term in (
+            'đề', 'de thi', 'tuyển sinh', 'chuyên tin', 'học sinh giỏi', 'hsg'
+        ))
+        asks_official_exam_search = has_province and has_exam_topic and (
+            any(term in latest_lower for term in search_terms)
+            or any(term in latest_lower for term in ('tuyển sinh', 'chuyên tin', 'học sinh giỏi', 'hsg'))
         )
 
         # Tự bật tìm kiếm web cho yêu cầu tìm/trích đề thi chính thức theo tỉnh/thành.
@@ -500,10 +509,8 @@ def register_ai_routes(app, current_user, connect, database_path):
         if asks_official_exam_search:
             if os.getenv('OPENAI_API_KEY', '').strip():
                 requested_provider = 'openai'
-            elif os.getenv('GEMINI_API_KEY', '').strip():
-                requested_provider = 'gemini'
             else:
-                return jsonify(error='Muốn tự tìm đề thi chính thức trên web, cần cấu hình OPENAI_API_KEY hoặc GEMINI_API_KEY trên Render.'), 503
+                return jsonify(error='Tìm đề thi theo tỉnh cần OPENAI_API_KEY được thêm vào Render → Environment. Gemini đang chạm quota (HTTP 429), nên hệ thống không tự chuyển lại Gemini để tránh lặp lỗi. Không gửi API key trong chat.'), 503
         provider_order = ('gemini', 'groq', 'openai')
         if requested_provider == 'auto':
             provider = next(
