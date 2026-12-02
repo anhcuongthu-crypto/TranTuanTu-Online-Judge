@@ -2,7 +2,7 @@
 {% block title %}TranTu AI — Trợ lý lập trình{% endblock %}
 {% block meta_description %}TranTu AI - trợ lý học C++, phân tích thuật toán, sửa lỗi code và luyện thi Tin học ngay trên TranTu Online Judge.{% endblock %}
 {% block content %}
-<link rel="stylesheet" href="{{ url_for('static', filename='ai-chat.css', v='1.14.0') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='ai-chat.css', v='1.15.0') }}">
 <section class="trantu-ai" aria-label="TranTu AI">
   <aside class="ai-sidebar">
     <div class="ai-side-brand"><span class="ai-mark">λ</span><div><strong>TranTu AI</strong><small>Programming assistant</small></div></div>
@@ -16,6 +16,8 @@
     <header class="ai-topbar">
       <div class="ai-top-title"><span class="ai-mobile-mark">λ</span><div><strong>TranTu AI</strong><small>Trợ lý lập trình của TranTu OJ</small></div></div>
       <div class="ai-top-actions">
+        <button type="button" class="ai-tool-toggle" id="ai-upload-trigger">▧ Đọc ảnh</button>
+        <input id="ai-upload-image" type="file" accept="image/jpeg,image/png,image/webp" hidden>
         <button type="button" class="ai-tool-toggle" id="ai-open-image">✦ Tạo ảnh</button>
         <div class="ai-model-pill"><span></span> AI Assistant</div>
       </div>
@@ -44,7 +46,7 @@
       <form class="ai-composer" id="ai-form">
         <textarea id="ai-input" rows="1" maxlength="12000" placeholder="Nhắn tin cho TranTu AI..." aria-label="Tin nhắn cho TranTu AI"></textarea>
         
-        <div class="ai-composer-bottom">
+        <div class="ai-composer-bottom">\n          <button type="button" id="ai-web-search" class="ai-tool-toggle" aria-pressed="false" title="Tìm thông tin trên web và trích dẫn nguồn">⌕ Tìm dẫn chứng: Tắt</button>
           <span>Enter để gửi · Shift + Enter để xuống dòng</span>
           <button id="ai-send" type="submit" aria-label="Gửi tin nhắn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
         </div>
@@ -66,5 +68,5 @@
 <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/markdown-it@14/dist/markdown-it.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
-<script src="{{ url_for('static', filename='ai-chat.js', v='1.13.0') }}" defer></script>
+<script src="{{ url_for('static', filename='ai-chat.js', v='1.15.0') }}" defer></script>
 {% endblock %}
