@@ -1,7 +1,7 @@
 
 """Administrator-only account and submission management routes."""
 
-from flask import jsonify
+from flask import jsonify, request
 
 
 def register_admin_routes(app, connect, current_user, database_path):
