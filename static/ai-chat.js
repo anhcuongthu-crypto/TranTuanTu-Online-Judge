@@ -320,7 +320,16 @@
     image.alt = prompt;
     image.loading = 'lazy';
     image.src = dataUrl;
-    body.append(name, caption, image);
+    const actions = document.createElement('div');
+    actions.className = 'ai-message-actions ai-image-actions';
+    const save = document.createElement('a');
+    save.className = 'ai-image-save';
+    save.href = dataUrl;
+    save.download = 'trantu-ai-' + new Date().toISOString().replace(/[:.]/g, '-') + '.png';
+    save.textContent = '↓ Lưu ảnh';
+    save.setAttribute('aria-label', 'Lưu ảnh đã tạo về thiết bị');
+    actions.appendChild(save);
+    body.append(name, caption, image, actions);
     row.append(avatar, body);
     messagesEl.appendChild(row);
     scrollBottom();
