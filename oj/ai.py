@@ -496,8 +496,7 @@ def register_ai_routes(app, current_user, connect, database_path):
             'quang ninh', 'bắc ninh', 'bac ninh', 'thái bình', 'thai binh',
             'phú thọ', 'phu tho', 'toàn quốc', 'cả nước'
         ))
-        has_exam_topic = any(term in latest_lower for term in (
-            'đề', 'de thi', 'tuyển sinh', 'chuyên tin', 'học sinh giỏi', 'hsg'
+        has_exam_topic = any(term in latest_lower for term in (            'đề', 'de thi', 'tuyển sinh', 'chuyên tin', 'học sinh giỏi', 'hsg'
         ))
         asks_official_exam_search = has_province and has_exam_topic and (
             any(term in latest_lower for term in search_terms)
@@ -511,7 +510,10 @@ def register_ai_routes(app, current_user, connect, database_path):
                 requested_provider = 'openai'
             else:
                 return jsonify(error='Tìm đề thi theo tỉnh cần OPENAI_API_KEY được thêm vào Render → Environment. Gemini đang chạm quota (HTTP 429), nên hệ thống không tự chuyển lại Gemini để tránh lặp lỗi. Không gửi API key trong chat.'), 503
-        provider_order = ('gemini', 'groq', 'openai')
+        # Với ảnh/tìm kiếm, ưu tiên OpenAI nếu có key hợp lệ về mặt cấu hình;
+        # tránh chọn một GEMINI_API_KEY cũ/sai trong khi OpenAI đã được thiết lập.
+        needs_multimodal_provider = bool(payload.get('image')) or bool(payload.get('web_search'))
+        provider_order = ('openai', 'gemini', 'groq') if needs_multimodal_provider else ('gemini', 'groq', 'openai')
         if requested_provider == 'auto':
             provider = next(
                 (name for name in provider_order
@@ -624,10 +626,7 @@ def register_ai_routes(app, current_user, connect, database_path):
         if len(messages) < 2 or messages[-1]['role'] != 'user':
             return jsonify(error='Tin nhắn cuối cùng phải là câu hỏi của bạn.'), 400
 
-        if (image_data or web_search) and provider != 'gemini' and not (asks_official_exam_search and provider == 'openai'):
-            return jsonify(error='Đọc ảnh và tìm kiếm web hiện cần Gemini; riêng tìm đề Thanh Hóa có thể dùng OpenAI Search.'), 503
-
-        if image_data or web_search:
+        if (image_data or web_search) and provider == 'gemini':
             # Gemini native generateContent supports image parts and Google Search grounding.
             gemini_model = os.getenv('GEMINI_SEARCH_MODEL', 'gemini-3.8-flash').strip() or 'gemini-3.8-flash'
             fallback_model = os.getenv('GEMINI_SEARCH_FALLBACK_MODEL', 'gemini-3.5-flash-lite').strip()
@@ -739,21 +738,36 @@ def register_ai_routes(app, current_user, connect, database_path):
                 return jsonify(error='Gemini trả về dữ liệu không hợp lệ. Vui lòng thử lại.'), 502
 
         endpoint = base_url + '/chat/completions'
-        if asks_official_exam_search and provider == 'openai':
+        if provider == 'openai' and web_search and not image_data:
             messages[0]['content'] += (
-                '\\n\\nKHI TÌM ĐỀ THI ĐỊA PHƯƠNG: dùng tìm kiếm web để tìm đúng tỉnh/thành, năm, cấp học, môn và kỳ thi nếu người dùng nêu. '
-                'Ưu tiên website cơ quan giáo dục, trường học hoặc nguồn đăng tải đề gốc; kiểm tra tiêu đề, năm và đơn vị ra đề. '
-                'Nêu rõ phần nào xác minh được, cung cấp link nguồn trực tiếp và nếu có thì link tải PDF. Không tự dựng đề rồi nói là đề thật; '
-                'nếu không tìm thấy PDF gốc thì nói rõ và đưa các nguồn liên quan đáng tin cậy.'
+                '\\n\\nKHI TÌM KIẾM WEB: hãy tra cứu thông tin mới từ các nguồn đáng tin cậy, ưu tiên nguồn chính thức. '
+                'Với đề thi địa phương, xác minh tỉnh/thành, năm, cấp học, môn và đơn vị ra đề; cung cấp link nguồn trực tiếp và link PDF nếu có. '
+                'Không tự dựng đề rồi nói là đề thật; nếu không tìm thấy bản gốc thì nói rõ.'
             )
             model = 'gpt-5-search-api'
+        elif provider == 'openai' and image_data:
+            model = os.getenv('OPENAI_VISION_MODEL', 'gpt-4o-mini').strip() or 'gpt-4o-mini'
+            # Chat Completions vision format: attach the uploaded data URL to the latest user turn.
+            openai_messages = []
+            for message in messages:
+                if message is messages[-1]:
+                    openai_messages.append({
+                        'role': message['role'],
+                        'content': [
+                            {'type': 'text', 'text': message['content']},
+                            {'type': 'image_url', 'image_url': {'url': image_data, 'detail': 'auto'}}
+                        ]
+                    })
+                else:
+                    openai_messages.append(message)
+            messages = openai_messages
         body_data = {
             'model': model,
             'messages': messages,
             'temperature': 0.35,
             'max_tokens': 2200
         }
-        if asks_official_exam_search and provider == 'openai':
+        if provider == 'openai' and web_search and not image_data:
             body_data['web_search_options'] = {}
         body = json.dumps(body_data).encode('utf-8')
         req = urllib.request.Request(
