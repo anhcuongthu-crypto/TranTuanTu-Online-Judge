@@ -216,6 +216,17 @@
     input.disabled = value;
     sendButton.innerHTML = value ? '<span class="ai-typing">···</span>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
   }
+  function addImageAttachmentPreview(dataUrl, filename) {
+    const lastUserMessage = messagesEl.querySelector('.ai-message.user:last-of-type .ai-message-body');
+    if (!lastUserMessage || !dataUrl) return;
+    const image = document.createElement('img');
+    image.src = dataUrl;
+    image.alt = 'Ảnh đính kèm: ' + (filename || 'ảnh tải lên');
+    image.className = 'ai-upload-preview';
+    image.loading = 'lazy';
+    lastUserMessage.appendChild(image);
+  }
+
   function addGeneratedImage(dataUrl, prompt) {
     const row = document.createElement('article');
     row.className = 'ai-message assistant';
@@ -268,6 +279,7 @@
     if (historyConsented) sendServerHistory(chat).catch(error => console.warn(error));
     renderHistory();
     renderMessages();
+    if (imageForRequest) addImageAttachmentPreview(imageForRequest, pendingImageName);
     input.value = '';
     input.style.height = 'auto';
     const typing = document.createElement('article');
@@ -306,6 +318,7 @@
       saveStore();
       if (historyConsented) await sendServerHistory(chat);
       renderMessages();
+      if (imageForRequest) addImageAttachmentPreview(imageForRequest, pendingImageName);
       renderHistory();
     } catch (error) {
       typing.remove();
