@@ -234,3 +234,24 @@ body:has(.trantu-ai) .trantu-ai .ai-composer{
 .trantu-ai .ai-message-actions button{border:1px solid transparent}
 .trantu-ai .ai-message-actions button:hover{border-color:#ddd}
 @media(hover:none){.trantu-ai .ai-history-actions{opacity:1}.trantu-ai .ai-message-actions{opacity:1}}
+
+
+/* PowerPoint generator */
+#ai-pptx-prompt {
+  width: 100%;
+  min-height: 82px;
+  resize: vertical;
+  border: 1px solid var(--ai-border, #dbe3ea);
+  border-radius: 12px;
+  padding: 12px 14px;
+  color: inherit;
+  background: var(--ai-surface, #fff);
+  font: inherit;
+  outline: none;
+}
+#ai-pptx-prompt:focus { border-color: #22b1a4; box-shadow: 0 0 0 3px rgba(34,177,164,.12); }
+.ai-pptx-count { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--ai-muted, #64748b); }
+.ai-pptx-count select { border:1px solid var(--ai-border, #dbe3ea); border-radius:8px; padding:8px; background:var(--ai-surface, #fff); color:inherit; }
+.ai-pptx-hint,.ai-pptx-status { margin:9px 0 0; font-size:12px; color:var(--ai-muted, #64748b); line-height:1.5; }
+.ai-pptx-status:empty { display:none; }
+.ai-pptx-status.ai-error { color:#b42318; }
