@@ -496,10 +496,12 @@ def register_ai_routes(app, current_user, connect, database_path):
         # Tự bật Google Search cho yêu cầu tìm/trích đề Thanh Hóa.
         requested_provider = os.getenv('AI_PROVIDER', 'auto').strip().lower() or 'auto'
         if asks_thanh_hoa_exam:
-            if os.getenv('GEMINI_API_KEY', '').strip():
+            if os.getenv('OPENAI_API_KEY', '').strip():
+                requested_provider = 'openai'
+            elif os.getenv('GEMINI_API_KEY', '').strip():
                 requested_provider = 'gemini'
             else:
-                return jsonify(error='Muốn tự tìm đề Thanh Hóa trên web, cần cấu hình GEMINI_API_KEY trên Render để bật Google Search.'), 503
+                return jsonify(error='Muốn tự tìm đề Thanh Hóa trên web, cần cấu hình OPENAI_API_KEY hoặc GEMINI_API_KEY trên Render.'), 503
         provider_order = ('gemini', 'groq', 'openai')
         if requested_provider == 'auto':
             provider = next(
@@ -613,8 +615,8 @@ def register_ai_routes(app, current_user, connect, database_path):
         if len(messages) < 2 or messages[-1]['role'] != 'user':
             return jsonify(error='Tin nhắn cuối cùng phải là câu hỏi của bạn.'), 400
 
-        if (image_data or web_search) and provider != 'gemini':
-            return jsonify(error='Đọc ảnh và tìm dẫn chứng hiện cần cấu hình AI_PROVIDER=gemini cùng GEMINI_API_KEY trên Render.'), 503
+        if (image_data or web_search) and provider != 'gemini' and not (asks_thanh_hoa_exam and provider == 'openai'):
+            return jsonify(error='Đọc ảnh và tìm kiếm web hiện cần Gemini; riêng tìm đề Thanh Hóa có thể dùng OpenAI Search.'), 503
 
         if image_data or web_search:
             # Gemini native generateContent supports image parts and Google Search grounding.
@@ -728,12 +730,23 @@ def register_ai_routes(app, current_user, connect, database_path):
                 return jsonify(error='Gemini trả về dữ liệu không hợp lệ. Vui lòng thử lại.'), 502
 
         endpoint = base_url + '/chat/completions'
-        body = json.dumps({
+        if asks_thanh_hoa_exam and provider == 'openai':
+            messages[0]['content'] += (
+                '\\n\\nKHI TÌM ĐỀ THI THANH HÓA: dùng tìm kiếm web để tìm đúng năm, cấp học, môn và kỳ thi nếu người dùng nêu. '
+                'Ưu tiên website cơ quan giáo dục, trường học hoặc nguồn đăng tải đề gốc; kiểm tra tiêu đề, năm và đơn vị ra đề. '
+                'Nêu rõ phần nào xác minh được, cung cấp link nguồn trực tiếp. Không tự dựng đề rồi nói là đề thật; '
+                'nếu không tìm thấy PDF gốc thì nói rõ và đưa các nguồn liên quan đáng tin cậy.'
+            )
+            model = 'gpt-5-search-api'
+        body_data = {
             'model': model,
             'messages': messages,
             'temperature': 0.35,
             'max_tokens': 2200
-        }).encode('utf-8')
+        }
+        if asks_thanh_hoa_exam and provider == 'openai':
+            body_data['web_search_options'] = {}
+        body = json.dumps(body_data).encode('utf-8')
         req = urllib.request.Request(
             endpoint,
             data=body,
