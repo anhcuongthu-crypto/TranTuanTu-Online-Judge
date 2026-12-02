@@ -282,9 +282,10 @@ def register_ai_routes(app, current_user, connect, database_path):
             return jsonify(error='Số slide không hợp lệ.'), 400
         if slide_count < 4 or slide_count > 20:
             return jsonify(error='PowerPoint hỗ trợ từ 4 đến 20 slide.'), 400
-        api_key = os.getenv('GEMINI_API_KEY', '').strip()
-        if not api_key:
-            return jsonify(error='Cần cấu hình GEMINI_API_KEY trên Render để tạo PowerPoint.'), 503
+        openai_key = os.getenv('OPENAI_API_KEY', '').strip()
+        gemini_key = os.getenv('GEMINI_API_KEY', '').strip()
+        if not openai_key and not gemini_key:
+            return jsonify(error='Cần cấu hình OPENAI_API_KEY hoặc GEMINI_API_KEY trên Render để tạo PowerPoint.'), 503
         now = time.monotonic()
         user_key = 'pptx:' + str(user.get('id', 'anonymous'))
         with _RATE_LOCK:
@@ -293,17 +294,7 @@ def register_ai_routes(app, current_user, connect, database_path):
                 return jsonify(error='Bạn đã tạo 2 PowerPoint trong 5 phút. Hãy đợi một chút rồi thử lại.'), 429
             bucket.append(now)
             _RATE_BUCKETS[user_key] = bucket
-        model = os.getenv('GEMINI_PRESENTATION_MODEL', 'gemini-3.5-flash-lite').strip() or 'gemini-3.5-flash-lite'
-        fallback_models = [
-            os.getenv('GEMINI_PRESENTATION_FALLBACK_MODEL', 'gemini-3.1-flash-lite').strip(),
-            os.getenv('GEMINI_MODEL', 'gemini-3.5-flash-lite').strip(),
-            'gemini-3.6-flash',
-            'gemma-4-31b-it'
-        ]
-        models_to_try = []
-        for candidate_model in [model] + fallback_models:
-            if candidate_model and candidate_model not in models_to_try:
-                models_to_try.append(candidate_model)
+
         instruction = (
             'Bạn là chuyên gia thiết kế bài thuyết trình. Tạo nội dung PowerPoint bằng tiếng Việt. '
             'Trả về DUY NHẤT JSON hợp lệ theo cấu trúc '
@@ -313,61 +304,124 @@ def register_ai_routes(app, current_user, connect, database_path):
             'không lặp ý, không viết đoạn văn dài. Phù hợp lứa tuổi/đối tượng được nêu. '
             'Không bịa số liệu, trích dẫn hoặc nguồn. Yêu cầu: ' + prompt
         )
-        body = json.dumps({
-            'contents': [{'role': 'user', 'parts': [{'text': instruction}]}],
-            'generationConfig': {'temperature': 0.55, 'maxOutputTokens': 7000, 'responseMimeType': 'application/json'}
-        }).encode('utf-8')
         result = None
+        used_model = ''
         last_error = ''
-        used_model = model
         try:
-            for model_index, current_model in enumerate(models_to_try):
-                endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' + current_model + ':generateContent'
-                req = urllib.request.Request(endpoint, data=body, headers={
-                    'x-goog-api-key': api_key, 'Content-Type': 'application/json', 'Accept': 'application/json'
-                }, method='POST')
-                for attempt in range(2):
+            # Ưu tiên OpenAI nếu đã cấu hình; nếu gặp lỗi tạm thời thì tự chuyển sang Gemini.
+            if openai_key:
+                openai_model = os.getenv('OPENAI_PRESENTATION_MODEL', os.getenv('OPENAI_MODEL', 'gpt-4o-mini')).strip() or 'gpt-4o-mini'
+                openai_base = os.getenv('OPENAI_BASE_URL', 'https://api.openai.com/v1').strip().rstrip('/')
+                openai_body = json.dumps({
+                    'model': openai_model,
+                    'messages': [
+                        {'role': 'system', 'content': 'Bạn tạo dữ liệu slide. Luôn trả về một JSON object hợp lệ, không Markdown.'},
+                        {'role': 'user', 'content': instruction}
+                    ],
+                    'temperature': 0.55,
+                    'max_tokens': 7000,
+                    'response_format': {'type': 'json_object'}
+                }).encode('utf-8')
+                openai_req = urllib.request.Request(
+                    openai_base + '/chat/completions',
+                    data=openai_body,
+                    headers={'Authorization': 'Bearer ' + openai_key, 'Content-Type': 'application/json', 'Accept': 'application/json'},
+                    method='POST'
+                )
+                try:
+                    with urllib.request.urlopen(openai_req, timeout=90) as response:
+                        openai_result = json.loads(response.read().decode('utf-8'))
+                    raw = openai_result['choices'][0]['message']['content']
+                    if isinstance(raw, list):
+                        raw = ''.join(part.get('text', '') for part in raw if isinstance(part, dict))
+                    if not isinstance(raw, str) or not raw.strip():
+                        raise ValueError('Empty OpenAI presentation response')
+                    data = json.loads(raw.strip())
+                    used_model = 'OpenAI/' + openai_model
+                except urllib.error.HTTPError as exc:
+                    detail = ''
                     try:
-                        with urllib.request.urlopen(req, timeout=90) as response:
-                            result = json.loads(response.read().decode('utf-8'))
-                        used_model = current_model
-                        break
-                    except urllib.error.HTTPError as exc:
-                        detail = ''
+                        error_data = json.loads(exc.read().decode('utf-8'))
+                        detail = (error_data.get('error') or {}).get('message', '')
+                    except Exception:
+                        pass
+                    last_error = 'OpenAI HTTP ' + str(exc.code) + ': ' + (detail[:160] or 'request failed')
+                    app.logger.warning('TranTu AI PowerPoint OpenAI model %s returned HTTP %s', openai_model, exc.code)
+                    if exc.code in (401, 403):
+                        return jsonify(error='OpenAI API key không hợp lệ hoặc chưa có quyền sử dụng model. Hãy kiểm tra OPENAI_API_KEY trên Render.'), 502
+                    # Quota/rate-limit/provider errors can fall back to Gemini.
+                    data = None
+                except (urllib.error.URLError, TimeoutError, ValueError, KeyError, json.JSONDecodeError) as exc:
+                    last_error = 'OpenAI: ' + str(exc)[:160]
+                    app.logger.warning('TranTu AI PowerPoint OpenAI failed: %s', last_error)
+                    data = None
+            else:
+                data = None
+
+            if data is None:
+                if not gemini_key:
+                    return jsonify(error='OpenAI chưa tạo được nội dung slide và chưa cấu hình GEMINI_API_KEY dự phòng. ' + (last_error[:180] if last_error else '')), 503
+                model = os.getenv('GEMINI_PRESENTATION_MODEL', 'gemini-3.5-flash-lite').strip() or 'gemini-3.5-flash-lite'
+                fallback_models = [
+                    os.getenv('GEMINI_PRESENTATION_FALLBACK_MODEL', 'gemini-3.1-flash-lite').strip(),
+                    os.getenv('GEMINI_MODEL', 'gemini-3.5-flash-lite').strip()
+                ]
+                models_to_try = []
+                for candidate_model in [model] + fallback_models:
+                    if candidate_model and candidate_model not in models_to_try:
+                        models_to_try.append(candidate_model)
+                gemini_body = json.dumps({
+                    'contents': [{'role': 'user', 'parts': [{'text': instruction}]}],
+                    'generationConfig': {'temperature': 0.55, 'maxOutputTokens': 7000, 'responseMimeType': 'application/json'}
+                }).encode('utf-8')
+                for model_index, current_model in enumerate(models_to_try):
+                    endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' + current_model + ':generateContent'
+                    req = urllib.request.Request(endpoint, data=gemini_body, headers={
+                        'x-goog-api-key': gemini_key, 'Content-Type': 'application/json', 'Accept': 'application/json'
+                    }, method='POST')
+                    for attempt in range(2):
                         try:
-                            error_data = json.loads(exc.read().decode('utf-8'))
-                            detail = (error_data.get('error') or {}).get('message', '')
-                        except Exception:
-                            pass
-                        last_error = 'HTTP ' + str(exc.code) + ': ' + (detail[:180] or 'Gemini request failed')
-                        app.logger.warning('TranTu AI PowerPoint model %s returned HTTP %s (attempt %s)', current_model, exc.code, attempt + 1)
-                        if exc.code in (429, 500, 502, 503, 504):
+                            with urllib.request.urlopen(req, timeout=90) as response:
+                                result = json.loads(response.read().decode('utf-8'))
+                            candidate = (result.get('candidates') or [{}])[0]
+                            raw = ''.join(part.get('text', '') for part in (candidate.get('content') or {}).get('parts', []) if isinstance(part, dict)).strip()
+                            if raw.startswith('```'):
+                                raw = raw.split(chr(10), 1)[-1]
+                                if raw.endswith('```'):
+                                    raw = raw[:-3].strip()
+                            data = json.loads(raw)
+                            used_model = 'Gemini/' + current_model
+                            break
+                        except urllib.error.HTTPError as exc:
+                            detail = ''
+                            try:
+                                error_data = json.loads(exc.read().decode('utf-8'))
+                                detail = (error_data.get('error') or {}).get('message', '')
+                            except Exception:
+                                pass
+                            last_error = 'Gemini HTTP ' + str(exc.code) + ': ' + (detail[:160] or 'request failed')
+                            app.logger.warning('TranTu AI PowerPoint Gemini model %s returned HTTP %s (attempt %s)', current_model, exc.code, attempt + 1)
+                            if exc.code in (429, 500, 502, 503, 504):
+                                if attempt == 0:
+                                    time.sleep(2)
+                                    continue
+                                break
+                            return jsonify(error='Gemini chưa tạo được nội dung slide. ' + (detail[:180] or 'Hãy kiểm tra cấu hình API.')), 502
+                        except (urllib.error.URLError, TimeoutError, ValueError, KeyError, json.JSONDecodeError) as exc:
+                            last_error = 'Gemini: ' + str(exc)[:160]
+                            app.logger.warning('TranTu AI PowerPoint Gemini model %s failed: %s', current_model, last_error)
                             if attempt == 0:
-                                time.sleep(2)
+                                time.sleep(1)
                                 continue
                             break
-                        return jsonify(error='Gemini chưa tạo được nội dung slide. ' + (detail[:180] or 'Hãy kiểm tra API key và quyền truy cập model.')), 502
-                    except (urllib.error.URLError, TimeoutError) as exc:
-                        last_error = 'Kết nối Gemini không ổn định: ' + str(getattr(exc, 'reason', exc))[:120]
-                        app.logger.warning('TranTu AI PowerPoint model %s connection failed (attempt %s)', current_model, attempt + 1)
-                        if attempt == 0:
-                            time.sleep(2)
-                            continue
+                    if data is not None:
                         break
-                if result is not None:
-                    break
-                if model_index + 1 < len(models_to_try):
-                    app.logger.info('Retrying TranTu AI PowerPoint with fallback model %s', models_to_try[model_index + 1])
-            if result is None:
-                return jsonify(error='Gemini đang quá tải hoặc tạm thời không phản hồi ở model chính và dự phòng. Hãy đợi 1–2 phút rồi thử lại. ' + (last_error[:180] if last_error else '')), 503
-            candidate = (result.get('candidates') or [{}])[0]
-            raw = ''.join(part.get('text', '') for part in (candidate.get('content') or {}).get('parts', []) if isinstance(part, dict)).strip()
-            if raw.startswith('```'):
-                raw = raw.split(chr(10), 1)[-1]
-                if raw.endswith('```'):
-                    raw = raw[:-3].strip()
-            data = json.loads(raw)
-            if not isinstance(data.get('slides'), list) or len(data['slides']) < 3:
+                    if model_index + 1 < len(models_to_try):
+                        app.logger.info('Retrying TranTu AI PowerPoint with fallback Gemini model %s', models_to_try[model_index + 1])
+                if data is None:
+                    return jsonify(error='Cả OpenAI và Gemini đều chưa tạo được nội dung slide. ' + (last_error[:180] if last_error else 'Vui lòng thử lại sau.')), 503
+
+            if not isinstance(data, dict) or not isinstance(data.get('slides'), list) or len(data['slides']) < 3:
                 raise ValueError('Invalid slide structure')
             from .presentation import build_presentation
             output = build_presentation(data, slide_limit=slide_count)
