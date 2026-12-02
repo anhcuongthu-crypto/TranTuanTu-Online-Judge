@@ -12,9 +12,46 @@
   let busy = false;
   let pendingImage = null;
   let pendingImageName = '';
+  let pendingDocumentText = '';
+  let pendingDocumentName = '';
   let webSearchEnabled = false;
   const uploadTrigger = document.getElementById('ai-upload-trigger');
   const uploadInput = document.getElementById('ai-upload-image');
+  const documentTrigger = document.getElementById('ai-document-trigger');
+  const documentInput = document.getElementById('ai-upload-document');
+  documentTrigger.addEventListener('click', () => documentInput.click());
+  documentInput.addEventListener('change', async () => {
+    const file = documentInput.files && documentInput.files[0];
+    if (!file) return;
+    if (file.size > 8 * 1024 * 1024) {
+      alert('Tài liệu tối đa 8 MB.');
+      documentInput.value = '';
+      return;
+    }
+    const originalLabel = documentTrigger.textContent;
+    documentTrigger.disabled = true;
+    documentTrigger.textContent = 'Đang đọc tài liệu…';
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const response = await fetch('/api/ai/document', {
+        method: 'POST', credentials: 'same-origin', body: formData
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'Không đọc được tài liệu.');
+      pendingDocumentText = data.text || '';
+      pendingDocumentName = data.filename || file.name;
+      documentTrigger.textContent = '▤ ' + pendingDocumentName + ' (đã đọc)';
+      input.placeholder = 'Đặt câu hỏi về tài liệu hoặc nhấn Gửi để AI phân tích...';
+      input.focus();
+    } catch (error) {
+      alert(error.message || 'Không đọc được tài liệu.');
+      documentInput.value = '';
+      documentTrigger.textContent = originalLabel;
+    } finally {
+      documentTrigger.disabled = false;
+    }
+  });
   const webSearchButton = document.getElementById('ai-web-search');
   uploadTrigger.addEventListener('click', () => uploadInput.click());
   uploadInput.addEventListener('change', () => {
@@ -232,7 +269,12 @@
 
   async function sendMessage(text) {
     const imageForRequest = pendingImage;
-    const value = text.trim() || (imageForRequest ? 'Hãy phân tích nội dung trong ảnh này, đọc rõ đề bài và hướng dẫn tôi.' : '');
+    const documentForRequest = pendingDocumentText;
+    const documentNameForRequest = pendingDocumentName;
+    const baseValue = text.trim() || (imageForRequest ? 'Hãy phân tích nội dung trong ảnh này, đọc rõ đề bài và hướng dẫn tôi.' : (documentForRequest ? 'Hãy phân tích tài liệu tôi gửi.' : ''));
+    const value = documentForRequest
+      ? baseValue + '\\n\\n[Tài liệu: ' + documentNameForRequest + ']\\n' + documentForRequest
+      : baseValue;
     if ((!value && !imageForRequest) || busy) return;
     // Detect natural-language image requests typed directly into the main chat.
     const imageRequest = /^(?:hãy\s+)?(?:tạo|vẽ|generate)\s+(?:cho\s+tôi\s+)?(?:một\s+)?(?:bức\s+)?(?:ảnh|hình|image|picture)\b/i.test(value);
@@ -278,8 +320,12 @@
       if (imageForRequest && pendingImage === imageForRequest) {
         pendingImage = null; pendingImageName = ''; uploadInput.value = '';
         uploadTrigger.textContent = '▧ Đọc ảnh';
-        input.placeholder = 'Nhắn tin cho TranTu AI...';
       }
+      if (documentForRequest && pendingDocumentText === documentForRequest) {
+        pendingDocumentText = ''; pendingDocumentName = ''; documentInput.value = '';
+        documentTrigger.textContent = '▤ Đọc tài liệu';
+      }
+      if (!pendingImage && !pendingDocumentText) input.placeholder = 'Nhắn tin cho TranTu AI...';
       chat.updated = Date.now();
       saveStore();
       await sendServerHistory(chat);
