@@ -383,7 +383,7 @@ def register_ai_routes(app, current_user, connect, database_path):
         }
         if mode not in mode_instructions:
             return jsonify(error='Chế độ AI không hợp lệ.'), 400
-        messages = [{'role': 'system', 'content': SYSTEM_PROMPT + '\\n\\n' + mode_instructions[mode]}]
+        messages = [{'role': 'system', 'content': SYSTEM_PROMPT + '\n\n' + mode_instructions[mode]}]
         total_chars = 0
         for item in raw_messages[-18:]:
             if not isinstance(item, dict):
