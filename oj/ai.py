@@ -317,7 +317,7 @@ def register_ai_routes(app, current_user, connect, database_path):
 
         if image_data or web_search:
             # Gemini native generateContent supports image parts and Google Search grounding.
-            gemini_model = os.getenv('GEMINI_SEARCH_MODEL', 'gemini-3.8-flash').strip() or 'gemini-2.5-flash'
+            gemini_model = os.getenv('GEMINI_SEARCH_MODEL', 'gemini-3.8-flash').strip() or 'gemini-3.8-flash'
             contents = []
             for message in messages[1:]:
                 parts = [{'text': message['content']}]
@@ -356,7 +356,7 @@ def register_ai_routes(app, current_user, connect, database_path):
                     if uri and uri.startswith('https://') and uri not in [item['url'] for item in sources]:
                         sources.append({'title': (title or uri)[:180], 'url': uri})
                 if web_search and sources:
-                    answer += '\\n\\n**Nguồn tham khảo:**\\n' + '\\n'.join(
+                    answer += '\n\n**Nguồn tham khảo:**\n' + '\n'.join(
                         f'{index}. [{item["title"]}]({item["url"]})'
                         for index, item in enumerate(sources, 1)
                     )
