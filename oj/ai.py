@@ -293,7 +293,7 @@ def register_ai_routes(app, current_user, connect, database_path):
                 return jsonify(error='Bạn đã tạo 2 PowerPoint trong 5 phút. Hãy đợi một chút rồi thử lại.'), 429
             bucket.append(now)
             _RATE_BUCKETS[user_key] = bucket
-        model = os.getenv('GEMINI_PRESENTATION_MODEL', 'gemini-2.5-flash').strip() or 'gemini-2.5-flash'
+        model = os.getenv('GEMINI_PRESENTATION_MODEL', 'gemini-3.5-flash-lite').strip() or 'gemini-2.5-flash'
         instruction = (
             'Bạn là chuyên gia thiết kế bài thuyết trình. Tạo nội dung PowerPoint bằng tiếng Việt. '
             'Trả về DUY NHẤT JSON hợp lệ theo cấu trúc '
