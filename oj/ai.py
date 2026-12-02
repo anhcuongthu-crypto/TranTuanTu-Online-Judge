@@ -477,8 +477,29 @@ def register_ai_routes(app, current_user, connect, database_path):
         if not user:
             return jsonify(error='Vui lòng đăng nhập để sử dụng TranTu AI.'), 401
 
-        # Model router: auto chọn nhà cung cấp đã cấu hình theo thứ tự ưu tiên.
+        payload = request.get_json(silent=True) or {}
+        raw_messages = payload.get('messages')
+        latest_user_text = ''
+        if isinstance(raw_messages, list):
+            latest_user_text = next(
+                (str(item.get('content', '')) for item in reversed(raw_messages)
+                 if isinstance(item, dict) and item.get('role') == 'user'),
+                ''
+            )
+        latest_lower = latest_user_text.lower()
+        asks_thanh_hoa_exam = (
+            any(term in latest_lower for term in ('thanh hóa', 'thanh hoa'))
+            and any(term in latest_lower for term in ('đề', 'de ', 'đề thi', 'đề khảo sát', 'đề hsg', 'đề tin'))
+            and any(term in latest_lower for term in ('trích', 'tìm', 'lấy', 'xin', 'tổng hợp', 'đưa'))
+        )
+
+        # Tự bật Google Search cho yêu cầu tìm/trích đề Thanh Hóa.
         requested_provider = os.getenv('AI_PROVIDER', 'auto').strip().lower() or 'auto'
+        if asks_thanh_hoa_exam:
+            if os.getenv('GEMINI_API_KEY', '').strip():
+                requested_provider = 'gemini'
+            else:
+                return jsonify(error='Muốn tự tìm đề Thanh Hóa trên web, cần cấu hình GEMINI_API_KEY trên Render để bật Google Search.'), 503
         provider_order = ('gemini', 'groq', 'openai')
         if requested_provider == 'auto':
             provider = next(
@@ -539,7 +560,6 @@ def register_ai_routes(app, current_user, connect, database_path):
             bucket.append(now)
             _RATE_BUCKETS[user_key] = bucket
 
-        payload = request.get_json(silent=True) or {}
         raw_messages = payload.get('messages')
         if not isinstance(raw_messages, list) or not raw_messages:
             return jsonify(error='Hãy nhập nội dung trước khi gửi.'), 400
@@ -560,7 +580,7 @@ def register_ai_routes(app, current_user, connect, database_path):
             except Exception:
                 return jsonify(error='Chỉ hỗ trợ ảnh JPG, PNG hoặc WEBP tối đa 5 MB.'), 400
 
-        web_search = bool(payload.get('web_search'))
+        web_search = bool(payload.get('web_search')) or asks_thanh_hoa_exam
         mode = str(payload.get('mode', 'general')).strip().lower()
         mode_instructions = {
             'general': 'CHẾ ĐỘ: TRỢ LÝ ĐA NĂNG. Hỗ trợ linh hoạt nhiều lĩnh vực; trả lời có căn cứ, nêu rõ giới hạn.',
@@ -609,8 +629,16 @@ def register_ai_routes(app, current_user, connect, database_path):
                     'role': 'user' if message['role'] == 'user' else 'model',
                     'parts': parts
                 })
+            search_guidance = (
+                '\\n\\nKHI TÌM ĐỀ THI THANH HÓA: dùng Google Search để tìm đúng năm, cấp học, môn và kỳ thi nếu người dùng nêu. '
+                'Ưu tiên website cơ quan giáo dục, trường học hoặc nguồn đăng tải đề gốc; kiểm tra tiêu đề, năm và đơn vị ra đề. '
+                'Nêu rõ phần nào xác minh được, gắn đường dẫn nguồn trực tiếp tìm được. Không tự dựng đề rồi nói là đề thật; '
+                'nếu chỉ tìm thấy trang giới thiệu hoặc không truy cập được PDF thì nói rõ và đưa link nguồn để người dùng mở. '
+                'Không chép lại toàn bộ tài liệu có bản quyền; có thể nhận PDF người dùng tải lên để trích xuất và phân tích.'
+                if asks_thanh_hoa_exam else ''
+            )
             gemini_body = {
-                'systemInstruction': {'parts': [{'text': SYSTEM_PROMPT}]},
+                'systemInstruction': {'parts': [{'text': SYSTEM_PROMPT + search_guidance}]},
                 'contents': contents,
                 'generationConfig': {'temperature': 0.35, 'maxOutputTokens': 2200}
             }
