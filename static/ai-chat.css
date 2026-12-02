@@ -220,3 +220,17 @@ body:has(.trantu-ai) .trantu-ai .ai-composer{
 .trantu-ai .ai-mode-wrap select{max-width:145px;padding:7px 24px 7px 9px;border:1px solid #d6dbe1;border-radius:18px;background:#fff;color:#333;font-size:11px;font-weight:600;outline:none}
 .trantu-ai .ai-mode-wrap select:focus{border-color:#10a37f;box-shadow:0 0 0 2px rgba(16,163,127,.1)}
 @media(max-width:520px){.trantu-ai .ai-mode-wrap{order:1}.trantu-ai .ai-mode-wrap select{max-width:125px}}
+
+/* Chat controls: conversation management and per-message actions */
+.trantu-ai .ai-history-row{position:relative;display:flex;align-items:center;min-width:0;border-radius:9px}
+.trantu-ai .ai-history-row.active{background:#ededed}
+.trantu-ai .ai-history-row .ai-history-item{flex:1;min-width:0;padding-right:4px}
+.trantu-ai .ai-history-actions{display:flex;opacity:0;flex:0 0 auto;padding-right:4px}
+.trantu-ai .ai-history-row:hover .ai-history-actions,.trantu-ai .ai-history-row.active .ai-history-actions{opacity:1}
+.trantu-ai .ai-history-actions button,.trantu-ai .ai-message-actions button{border:0;background:transparent;color:#777;border-radius:6px;padding:5px 7px;font-size:11px;cursor:pointer}
+.trantu-ai .ai-history-actions button:hover,.trantu-ai .ai-message-actions button:hover{background:#e8e8e8;color:#222}
+.trantu-ai .ai-message-actions{display:flex;gap:4px;margin-top:8px;opacity:.7}
+.trantu-ai .ai-message:hover .ai-message-actions{opacity:1}
+.trantu-ai .ai-message-actions button{border:1px solid transparent}
+.trantu-ai .ai-message-actions button:hover{border-color:#ddd}
+@media(hover:none){.trantu-ai .ai-history-actions{opacity:1}.trantu-ai .ai-message-actions{opacity:1}}
