@@ -34,10 +34,9 @@
       if (historyConsented) {
         notice.hidden = true;
         const serverChats = Array.isArray(data.conversations) ? data.conversations : [];
-        const byId = new Map(conversations.map(chat => [chat.id, chat]));
-        serverChats.forEach(chat => byId.set(chat.id, chat));
-        conversations = [...byId.values()].sort((a,b) => (b.updated || '').toString().localeCompare((a.updated || '').toString())).slice(0,35);
-        conversations.forEach(chat => { if (chat.messages && chat.messages.length) sendServerHistory(chat).catch(() => {}); });
+        // Never migrate browser-local legacy chats: localStorage is shared across
+        // accounts in one browser and could otherwise expose another user's data.
+        conversations = serverChats;
         saveStore();
         if (conversations.length) openChat(conversations[0].id);
         else { activeId = null; renderHistory(); }
