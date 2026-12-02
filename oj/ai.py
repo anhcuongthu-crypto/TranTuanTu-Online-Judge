@@ -282,10 +282,11 @@ def register_ai_routes(app, current_user, connect, database_path):
             return jsonify(error='Số slide không hợp lệ.'), 400
         if slide_count < 4 or slide_count > 20:
             return jsonify(error='PowerPoint hỗ trợ từ 4 đến 20 slide.'), 400
-        openai_key = os.getenv('OPENAI_API_KEY', '').strip()
+        # Chế độ miễn phí: tuyệt đối không gọi OpenAI API cho PowerPoint.
+        openai_key = ''
         gemini_key = os.getenv('GEMINI_API_KEY', '').strip()
-        if not openai_key and not gemini_key:
-            return jsonify(error='Cần cấu hình OPENAI_API_KEY hoặc GEMINI_API_KEY trên Render để tạo PowerPoint.'), 503
+        if not gemini_key:
+            return jsonify(error='Tạo PowerPoint miễn phí cần GEMINI_API_KEY. Hãy cấu hình Gemini trên Render.'), 503
         now = time.monotonic()
         user_key = 'pptx:' + str(user.get('id', 'anonymous'))
         with _RATE_LOCK:
@@ -447,9 +448,8 @@ def register_ai_routes(app, current_user, connect, database_path):
 
         configured = []
         for name, env_name, model_env, default_model in (
-            ('gemini', 'GEMINI_API_KEY', 'GEMINI_MODEL', 'gemini-3.5-flash-lite'),
             ('groq', 'GROQ_API_KEY', 'GROQ_MODEL', 'llama-3.3-70b-versatile'),
-            ('openai', 'OPENAI_API_KEY', 'OPENAI_MODEL', 'gpt-4o-mini')
+            ('gemini', 'GEMINI_API_KEY', 'GEMINI_MODEL', 'gemini-3.5-flash-lite')
         ):
             configured.append({
                 'provider': name,
@@ -458,6 +458,8 @@ def register_ai_routes(app, current_user, connect, database_path):
             })
 
         requested = os.getenv('AI_PROVIDER', 'auto').strip().lower() or 'auto'
+        if requested == 'openai' or requested not in ('auto', 'gemini', 'groq'):
+            requested = 'auto'
         active = requested if requested != 'auto' else next(
             (item['provider'] for item in configured if item['configured']), None
         )
@@ -503,31 +505,32 @@ def register_ai_routes(app, current_user, connect, database_path):
             or any(term in latest_lower for term in ('tuyển sinh', 'chuyên tin', 'học sinh giỏi', 'hsg'))
         )
 
-        # Tự bật tìm kiếm web cho yêu cầu tìm/trích đề thi chính thức theo tỉnh/thành.
+        # Chế độ 0 đồng: chỉ cho phép Gemini và Groq; không gọi OpenAI API.
         requested_provider = os.getenv('AI_PROVIDER', 'auto').strip().lower() or 'auto'
+        if requested_provider == 'openai':
+            requested_provider = 'auto'
         if asks_official_exam_search:
-            if os.getenv('OPENAI_API_KEY', '').strip():
-                requested_provider = 'openai'
+            if os.getenv('GEMINI_API_KEY', '').strip():
+                requested_provider = 'gemini'
             else:
-                return jsonify(error='Tìm đề thi theo tỉnh cần OPENAI_API_KEY được thêm vào Render → Environment. Gemini đang chạm quota (HTTP 429), nên hệ thống không tự chuyển lại Gemini để tránh lặp lỗi. Không gửi API key trong chat.'), 503
-        # Với ảnh/tìm kiếm, ưu tiên OpenAI nếu có key hợp lệ về mặt cấu hình;
-        # tránh chọn một GEMINI_API_KEY cũ/sai trong khi OpenAI đã được thiết lập.
+                return jsonify(error='Tra cứu web miễn phí cần GEMINI_API_KEY để dùng Google Search grounding. Hãy cấu hình Gemini trên Render.'), 503
         needs_multimodal_provider = bool(payload.get('image')) or bool(payload.get('web_search'))
-        provider_order = ('openai', 'gemini', 'groq') if needs_multimodal_provider else ('gemini', 'groq', 'openai')
+        # Gemini xử lý ảnh và tìm kiếm; Groq dùng cho chat văn bản.
+        provider_order = ('gemini', 'groq') if needs_multimodal_provider else ('groq', 'gemini')
         if requested_provider == 'auto':
             provider = next(
                 (name for name in provider_order
                  if os.getenv({'gemini': 'GEMINI_API_KEY', 'groq': 'GROQ_API_KEY', 'openai': 'OPENAI_API_KEY'}[name], '').strip()),
                 ''
             )
-        elif requested_provider in provider_order:
+        elif requested_provider in ('gemini', 'groq'):
             provider = requested_provider
         else:
-            return jsonify(error='AI_PROVIDER chỉ nhận auto, gemini, groq hoặc openai.'), 503
+            return jsonify(error='AI_PROVIDER chỉ nhận auto, gemini hoặc groq trong chế độ miễn phí.'), 503
 
         if not provider:
             return jsonify(
-                error='TranTu AI chưa có nhà cung cấp nào được cấu hình. Hãy thêm GEMINI_API_KEY, GROQ_API_KEY hoặc OPENAI_API_KEY trong Environment của Render.'
+                error='TranTu AI chưa có nhà cung cấp miễn phí nào được cấu hình. Hãy thêm GEMINI_API_KEY hoặc GROQ_API_KEY trong Environment của Render.'
             ), 503
 
         if provider == 'gemini':
