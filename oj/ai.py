@@ -38,7 +38,6 @@ def register_ai_routes(app, current_user, connect, database_path):
     with connect(database_path) as db:
         db.execute("CREATE TABLE IF NOT EXISTS ai_conversations (id TEXT PRIMARY KEY, user_id BIGINT NOT NULL, title TEXT NOT NULL DEFAULT '', messages_json TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)")
         db.execute("CREATE INDEX IF NOT EXISTS idx_ai_conversations_user_updated ON ai_conversations(user_id, updated_at)")
-        db.execute("CREATE TABLE IF NOT EXISTS ai_history_consents (user_id BIGINT PRIMARY KEY, consented_at TEXT NOT NULL)")
         db.execute("CREATE TABLE IF NOT EXISTS ai_history_access_log (id TEXT PRIMARY KEY, admin_user_id BIGINT NOT NULL, target_user_id BIGINT NOT NULL, conversation_id TEXT NOT NULL, accessed_at TEXT NOT NULL)")
 
     @app.get('/api/ai/history')
@@ -47,7 +46,6 @@ def register_ai_routes(app, current_user, connect, database_path):
         if not user:
             return jsonify(error='Vui lòng đăng nhập.'), 401
         with connect(database_path) as db:
-            consent = db.execute('SELECT user_id FROM ai_history_consents WHERE user_id=?', (user['id'],)).fetchone()
             rows = db.execute("SELECT id, title, messages_json, created_at, updated_at FROM ai_conversations WHERE user_id=? ORDER BY updated_at DESC LIMIT 35", (user['id'],)).fetchall()
         items = []
         for row in rows:
@@ -56,27 +54,13 @@ def register_ai_routes(app, current_user, connect, database_path):
             except (TypeError, ValueError):
                 messages = []
             items.append({'id': row['id'], 'title': row['title'], 'messages': messages, 'created': row['created_at'], 'updated': row['updated_at']})
-        return jsonify(conversations=items, consented=bool(consent), retention_notice=True)
-
-    @app.post('/api/ai/history/consent')
-    def ai_history_consent():
-        user = current_user()
-        if not user:
-            return jsonify(error='Vui lòng đăng nhập.'), 401
-        now = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
-        with connect(database_path) as db:
-            db.execute('INSERT INTO ai_history_consents (user_id, consented_at) VALUES (?, ?) ON CONFLICT(user_id) DO NOTHING', (user['id'], now))
-        return jsonify(ok=True, consented=True)
+        return jsonify(conversations=items)
 
     @app.post('/api/ai/history')
     def ai_history_save():
         user = current_user()
         if not user:
             return jsonify(error='Vui lòng đăng nhập.'), 401
-        with connect(database_path) as db:
-            consent = db.execute('SELECT user_id FROM ai_history_consents WHERE user_id=?', (user['id'],)).fetchone()
-        if not consent:
-            return jsonify(error='Bạn cần xác nhận thông báo lưu lịch sử trước khi sử dụng TranTu AI.'), 403
         data = request.get_json(silent=True) or {}
         conversation_id = str(data.get('id') or '')[:80]
         title = data.get('title', '')
