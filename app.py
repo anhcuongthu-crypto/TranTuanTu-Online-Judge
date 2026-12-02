@@ -4304,7 +4304,7 @@ Sitemap: https://trantuantu-online-judge.onrender.com/sitemap.xml
     register_admin_routes(
         app, connect, current_user, app.config['DATABASE_PATH']
     )
-    register_ai_routes(app, current_user)
+    register_ai_routes(app, current_user, connect, app.config['DATABASE_PATH'])
 
     # Khôi phục bài chờ có snapshot; không gửi lại job đã Processing khi restart.
     recover_pending(app)
