@@ -1580,12 +1580,14 @@ Sitemap: https://trantuantu-online-judge.onrender.com/sitemap.xml
                 next=request.full_path.rstrip('?')
             ))
 
-        scope = request.args.get('scope', 'history')
+        # Mở trang Các bài nộp mặc định phải xem toàn bộ bài của học sinh.
+        # Lịch sử cá nhân chỉ được mở khi người dùng chọn rõ tab tương ứng.
+        scope = request.args.get('scope', 'all')
         problem_id = request.args.get('problem_id', '').strip()
         contest_id = request.args.get('contest_id', type=int)
 
         if scope not in ('all', 'mine', 'history'):
-            scope = 'history'
+            scope = 'all'
 
         if scope == 'mine' and not problem_id:
             scope = 'history'
