@@ -52,7 +52,7 @@
       documentTrigger.disabled = false;
     }
   });
-  const webSearchButton = document.getElementById('ai-web-search');
+  const webSearchButton = document.getElementById('ai-web-search');\n  const modeSelect = document.getElementById('ai-mode');
   uploadTrigger.addEventListener('click', () => uploadInput.click());
   uploadInput.addEventListener('change', () => {
     const file = uploadInput.files && uploadInput.files[0];
@@ -311,7 +311,7 @@
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         credentials: 'same-origin',
-        body: JSON.stringify({messages: chat.messages, image: imageForRequest || null, web_search: webSearchEnabled})
+        body: JSON.stringify({messages: chat.messages, image: imageForRequest || null, web_search: webSearchEnabled, mode: modeSelect ? modeSelect.value : 'general'})
       });
       const data = await response.json().catch(() => ({}));
       typing.remove();
