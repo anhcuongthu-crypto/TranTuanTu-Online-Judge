@@ -255,3 +255,38 @@ body:has(.trantu-ai) .trantu-ai .ai-composer{
 .ai-pptx-hint,.ai-pptx-status { margin:9px 0 0; font-size:12px; color:var(--ai-muted, #64748b); line-height:1.5; }
 .ai-pptx-status:empty { display:none; }
 .ai-pptx-status.ai-error { color:#b42318; }
+
+
+/* Sidebar polish: compact, neutral conversation list like a modern chat app */
+.trantu-ai .ai-sidebar{background:#f7f7f8!important;border-right:1px solid #e5e5e5!important;padding:18px 12px 12px!important}
+.trantu-ai .ai-side-brand{padding:2px 8px 22px!important}
+.trantu-ai .ai-new-chat,
+.trantu-ai .ai-sidebar button.ai-new-chat{
+  width:100%!important;min-height:42px!important;justify-content:flex-start!important;
+  margin:0 0 24px!important;padding:10px 12px!important;border:1px solid #dedede!important;
+  border-radius:10px!important;background:#fff!important;background-image:none!important;
+  color:#242424!important;box-shadow:none!important;font-size:13px!important;font-weight:600!important;
+}
+.trantu-ai .ai-new-chat:hover{background:#eeeeef!important;border-color:#d5d5d5!important}
+.trantu-ai .ai-new-chat span{font-size:20px!important;color:#555!important}
+.trantu-ai .ai-history-label{padding:0 10px 8px!important;color:#858585!important;font-size:11px!important}
+.trantu-ai .ai-history{gap:2px!important;padding:0 0 8px!important}
+.trantu-ai .ai-history-row,
+.trantu-ai .ai-history-row.active{background:transparent!important;background-image:none!important;box-shadow:none!important}
+.trantu-ai .ai-history-row:hover{background:#ececee!important}
+.trantu-ai .ai-history-row.active{background:#e7e7e9!important}
+.trantu-ai .ai-history-row .ai-history-item,
+.trantu-ai .ai-history-row button.ai-history-item{
+  display:block!important;width:100%!important;min-height:36px!important;
+  margin:0!important;padding:8px 10px!important;border:0!important;border-radius:8px!important;
+  background:transparent!important;background-image:none!important;color:#303030!important;
+  box-shadow:none!important;text-align:left!important;font-size:12px!important;font-weight:450!important;
+  line-height:1.4!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+}
+.trantu-ai .ai-history-row.active .ai-history-item{color:#171717!important;font-weight:600!important}
+.trantu-ai .ai-history-row:hover .ai-history-item{background:transparent!important}
+.trantu-ai .ai-history-actions{gap:2px!important}
+.trantu-ai .ai-history-actions button{width:27px!important;height:27px!important;padding:4px!important;border:0!important;border-radius:7px!important;background:transparent!important;background-image:none!important;color:#777!important;box-shadow:none!important}
+.trantu-ai .ai-history-actions button:hover{background:#ddd!important;color:#222!important}
+.trantu-ai .ai-side-footer{border-top:1px solid #e3e3e3!important}
+@media(max-width:650px){.trantu-ai .ai-sidebar{display:none!important}}
