@@ -10,6 +10,70 @@
   let conversations = loadStore();
   let activeId = null;
   let busy = false;
+  let historyConsented = false;
+  const notice = document.getElementById('ai-history-notice');
+  const consentButton = document.getElementById('ai-history-consent');
+  const sendServerHistory = async chat => {
+    if (!historyConsented || !chat || !chat.messages.length) return;
+    const response = await fetch('/api/ai/history', {
+      method: 'POST', credentials: 'same-origin',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({id: chat.id, title: chat.title || 'Cuộc trò chuyện mới', messages: chat.messages})
+    });
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      throw new Error(data.error || 'Không lưu được lịch sử trò chuyện.');
+    }
+  };
+  async function initializeServerHistory() {
+    try {
+      const response = await fetch('/api/ai/history', {credentials: 'same-origin', cache: 'no-store'});
+      if (!response.ok) throw new Error('Không tải được trạng thái lưu lịch sử.');
+      const data = await response.json();
+      historyConsented = !!data.consented;
+      if (historyConsented) {
+        notice.hidden = true;
+        const serverChats = Array.isArray(data.conversations) ? data.conversations : [];
+        const byId = new Map(conversations.map(chat => [chat.id, chat]));
+        serverChats.forEach(chat => byId.set(chat.id, chat));
+        conversations = [...byId.values()].sort((a,b) => (b.updated || '').toString().localeCompare((a.updated || '').toString())).slice(0,35);
+        conversations.forEach(chat => { if (chat.messages && chat.messages.length) sendServerHistory(chat).catch(() => {}); });
+        saveStore();
+        if (conversations.length) openChat(conversations[0].id);
+        else { activeId = null; renderHistory(); }
+      } else {
+        notice.hidden = false;
+        sendButton.disabled = true;
+        newChatButton.disabled = true;
+        input.disabled = true;
+        renderHistory();
+      }
+    } catch (error) {
+      notice.hidden = false;
+      sendButton.disabled = true;
+      newChatButton.disabled = true;
+      input.disabled = true;
+      notice.firstChild.textContent = 'Không thể xác minh trạng thái lưu lịch sử. Hãy tải lại trang để thử lại. ';
+    }
+  }
+  consentButton.addEventListener('click', async () => {
+    consentButton.disabled = true;
+    try {
+      const response = await fetch('/api/ai/history/consent', {method:'POST', credentials:'same-origin'});
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'Không lưu được xác nhận.');
+      historyConsented = true;
+      notice.hidden = true;
+      sendButton.disabled = false;
+      newChatButton.disabled = false;
+      input.disabled = false;
+      await initializeServerHistory();
+      input.focus();
+    } catch (error) {
+      consentButton.disabled = false;
+      alert(error.message);
+    }
+  });
 
   function loadStore() {
     try {
@@ -169,6 +233,7 @@
     if (chat.messages.length === 1) chat.title = value.length > 34 ? value.slice(0, 34) + '…' : value;
     chat.updated = Date.now();
     saveStore();
+    if (historyConsented) sendServerHistory(chat).catch(error => console.warn(error));
     renderHistory();
     renderMessages();
     input.value = '';
@@ -186,6 +251,7 @@
         chat.messages.push({role: 'assistant', content: 'Đã tạo ảnh theo mô tả của bạn.'});
         chat.updated = Date.now();
         saveStore();
+        if (historyConsented) sendServerHistory(chat).catch(error => console.warn(error));
         renderHistory();
         return;
       }
@@ -201,6 +267,7 @@
       chat.messages.push({role: 'assistant', content: data.reply});
       chat.updated = Date.now();
       saveStore();
+      if (historyConsented) await sendServerHistory(chat);
       renderMessages();
       renderHistory();
     } catch (error) {
@@ -279,11 +346,7 @@
       input.dispatchEvent(new Event('input'));
     });
   });
-  if (conversations.length) {
-    conversations.sort((a,b) => (b.updated || 0) - (a.updated || 0));
-    openChat(conversations[0].id);
-  } else {
-    activeId = null;
-    renderHistory();
-  }
+  activeId = null;
+  renderHistory();
+  initializeServerHistory();
 })();
