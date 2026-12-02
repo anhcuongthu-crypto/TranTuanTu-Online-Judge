@@ -420,7 +420,61 @@
   const imageButton = document.getElementById('ai-image-generate');
   const imagePanel = document.getElementById('ai-image-panel');
   const openImageButton = document.getElementById('ai-open-image');
-  function closeToolPanels() { imagePanel.hidden = true; }
+  const pptxPanel = document.getElementById('ai-pptx-panel');
+  const pptxOpenButton = document.getElementById('ai-open-pptx');
+  const pptxPrompt = document.getElementById('ai-pptx-prompt');
+  const pptxSlides = document.getElementById('ai-pptx-slides');
+  const pptxGenerate = document.getElementById('ai-pptx-generate');
+  const pptxStatus = document.getElementById('ai-pptx-status');
+  function closeToolPanels() { imagePanel.hidden = true; pptxPanel.hidden = true; }
+  pptxOpenButton.addEventListener('click', () => {
+    const show = pptxPanel.hidden;
+    closeToolPanels();
+    pptxPanel.hidden = !show;
+    if (show) pptxPrompt.focus();
+  });
+  pptxGenerate.addEventListener('click', async () => {
+    const prompt = pptxPrompt.value.trim();
+    if (!prompt) { pptxPrompt.focus(); return; }
+    if (busy) return;
+    const original = pptxGenerate.textContent;
+    pptxGenerate.disabled = true;
+    pptxGenerate.textContent = 'Đang thiết kế…';
+    pptxStatus.textContent = 'TranTu AI đang soạn nội dung và dựng các slide. Quá trình có thể mất khoảng một phút.';
+    pptxStatus.classList.remove('ai-error');
+    try {
+      const response = await fetch('/api/ai/presentation', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        credentials: 'same-origin',
+        body: JSON.stringify({prompt, slides: Number(pptxSlides.value || 10)})
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || 'Không tạo được PowerPoint.');
+      }
+      const blob = await response.blob();
+      const disposition = response.headers.get('Content-Disposition') || '';
+      const match = disposition.match(/filename="?([^";]+)"?/i);
+      const filename = match ? match[1] : 'TranTu_AI_Presentation.pptx';
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      pptxStatus.textContent = 'Đã tạo xong PowerPoint (' + Math.round(blob.size / 1024) + ' KB). File đã được tải xuống.';
+    } catch (error) {
+      pptxStatus.textContent = error.message || 'Có lỗi khi tạo PowerPoint.';
+      pptxStatus.classList.add('ai-error');
+    } finally {
+      pptxGenerate.disabled = false;
+      pptxGenerate.textContent = original;
+    }
+  });
+
   openImageButton.addEventListener('click', () => {
     const show = imagePanel.hidden;
     closeToolPanels();
