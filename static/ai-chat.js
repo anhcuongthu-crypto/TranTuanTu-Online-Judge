@@ -138,13 +138,44 @@
   function renderHistory() {
     historyEl.innerHTML = '';
     conversations.forEach(item => {
+      const wrap = document.createElement('div');
+      wrap.className = 'ai-history-row' + (item.id === activeId ? ' active' : '');
       const button = document.createElement('button');
       button.type = 'button';
-      button.className = 'ai-history-item' + (item.id === activeId ? ' active' : '');
+      button.className = 'ai-history-item';
       button.textContent = item.title || 'Cuộc trò chuyện mới';
       button.title = button.textContent;
       button.addEventListener('click', () => openChat(item.id));
-      historyEl.appendChild(button);
+      const actions = document.createElement('div');
+      actions.className = 'ai-history-actions';
+      const rename = document.createElement('button');
+      rename.type = 'button'; rename.title = 'Đổi tên'; rename.textContent = '✎';
+      rename.addEventListener('click', async event => {
+        event.stopPropagation();
+        const title = window.prompt('Đặt tên cuộc trò chuyện:', item.title || '');
+        if (title === null || !title.trim()) return;
+        item.title = title.trim().slice(0, 80);
+        item.updated = Date.now();
+        saveStore(); renderHistory();
+        try { await sendServerHistory(item); } catch (error) { alert(error.message); }
+      });
+      const remove = document.createElement('button');
+      remove.type = 'button'; remove.title = 'Xóa cuộc trò chuyện'; remove.textContent = '×';
+      remove.addEventListener('click', async event => {
+        event.stopPropagation();
+        if (!window.confirm('Xóa cuộc trò chuyện này? Không thể hoàn tác.')) return;
+        try {
+          const response = await fetch('/api/ai/history/' + encodeURIComponent(item.id), {method:'DELETE', credentials:'same-origin'});
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(data.error || 'Không xóa được cuộc trò chuyện.');
+          conversations = conversations.filter(chat => chat.id !== item.id);
+          if (activeId === item.id) activeId = conversations[0] ? conversations[0].id : null;
+          saveStore(); renderHistory(); renderMessages();
+        } catch (error) { alert(error.message); }
+      });
+      actions.append(rename, remove);
+      wrap.append(button, actions);
+      historyEl.appendChild(wrap);
     });
   }
   function typesetMath() {
@@ -178,7 +209,44 @@
     const text = document.createElement('div');
     text.className = 'ai-message-content';
     text.innerHTML = markdown(content);
-    body.append(name, text);
+    const actions = document.createElement('div');
+    actions.className = 'ai-message-actions';
+    const copy = document.createElement('button');
+    copy.type = 'button'; copy.textContent = 'Sao chép'; copy.title = 'Sao chép nội dung';
+    copy.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(content); copy.textContent = 'Đã sao chép'; }
+      catch (_) { copy.textContent = 'Không sao chép được'; }
+      setTimeout(() => { copy.textContent = 'Sao chép'; }, 1400);
+    });
+    actions.appendChild(copy);
+    const chat = current();
+    const messageIndex = chat ? chat.messages.findIndex(message => message.role === role && message.content === content) : -1;
+    if (role === 'user') {
+      const edit = document.createElement('button');
+      edit.type = 'button'; edit.textContent = 'Chỉnh sửa';
+      edit.addEventListener('click', () => {
+        const target = current();
+        if (!target || messageIndex < 0) return;
+        target.messages = target.messages.slice(0, messageIndex);
+        saveStore(); renderMessages(); renderHistory();
+        input.value = content;
+        input.focus(); input.dispatchEvent(new Event('input'));
+      });
+      actions.appendChild(edit);
+    } else if (role === 'assistant' && chat && messageIndex === chat.messages.length - 1) {
+      const retry = document.createElement('button');
+      retry.type = 'button'; retry.textContent = 'Tạo lại';
+      retry.addEventListener('click', () => {
+        const target = current();
+        if (!target || busy) return;
+        target.messages.pop();
+        const lastUser = [...target.messages].reverse().find(message => message.role === 'user');
+        saveStore(); renderMessages();
+        if (lastUser) sendMessage(lastUser.content);
+      });
+      actions.appendChild(retry);
+    }
+    body.append(name, text, actions);
     row.append(avatar, body);
     messagesEl.appendChild(row);
   }
