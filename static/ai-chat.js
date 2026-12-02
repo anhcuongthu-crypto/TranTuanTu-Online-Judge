@@ -11,6 +11,38 @@
   let activeId = null;
   let busy = false;
   let historyConsented = false;
+  let pendingImage = null;
+  let pendingImageName = '';
+  let webSearchEnabled = false;
+  const uploadTrigger = document.getElementById('ai-upload-trigger');
+  const uploadInput = document.getElementById('ai-upload-image');
+  const webSearchButton = document.getElementById('ai-web-search');
+  uploadTrigger.addEventListener('click', () => uploadInput.click());
+  uploadInput.addEventListener('change', () => {
+    const file = uploadInput.files && uploadInput.files[0];
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+      alert('Chỉ hỗ trợ ảnh JPG, PNG hoặc WEBP tối đa 5 MB.');
+      uploadInput.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      pendingImage = String(reader.result || '');
+      pendingImageName = file.name;
+      uploadTrigger.textContent = '▧ ' + file.name + ' (đã chọn)';
+      input.placeholder = 'Nhập câu hỏi về ảnh hoặc nhấn Gửi để AI tự phân tích...';
+      input.focus();
+    };
+    reader.onerror = () => alert('Không đọc được tệp ảnh. Hãy thử lại.');
+    reader.readAsDataURL(file);
+  });
+  webSearchButton.addEventListener('click', () => {
+    webSearchEnabled = !webSearchEnabled;
+    webSearchButton.setAttribute('aria-pressed', String(webSearchEnabled));
+    webSearchButton.textContent = webSearchEnabled ? '⌕ Tìm dẫn chứng: Bật' : '⌕ Tìm dẫn chứng: Tắt';
+    webSearchButton.classList.toggle('active', webSearchEnabled);
+  });
   const notice = document.getElementById('ai-history-notice');
   const consentButton = document.getElementById('ai-history-consent');
   const sendServerHistory = async chat => {
@@ -184,6 +216,18 @@
     input.disabled = value;
     sendButton.innerHTML = value ? '<span class="ai-typing">···</span>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
   }
+  function addImageAttachmentPreview(dataUrl, filename) {
+    const userBodies = messagesEl.querySelectorAll('.ai-message.user .ai-message-body');
+    const lastUserMessage = userBodies[userBodies.length - 1];
+    if (!lastUserMessage || !dataUrl) return;
+    const image = document.createElement('img');
+    image.src = dataUrl;
+    image.alt = 'Ảnh đính kèm: ' + (filename || 'ảnh tải lên');
+    image.className = 'ai-upload-preview';
+    image.loading = 'lazy';
+    lastUserMessage.appendChild(image);
+  }
+
   function addGeneratedImage(dataUrl, prompt) {
     const row = document.createElement('article');
     row.className = 'ai-message assistant';
@@ -222,8 +266,9 @@
   }
 
   async function sendMessage(text) {
-    const value = text.trim();
-    if (!value || busy) return;
+    const imageForRequest = pendingImage;
+    const value = text.trim() || (imageForRequest ? 'Hãy phân tích nội dung trong ảnh này, đọc rõ đề bài và hướng dẫn tôi.' : '');
+    if ((!value && !imageForRequest) || busy) return;
     // Detect natural-language image requests typed directly into the main chat.
     const imageRequest = /^(?:hãy\s+)?(?:tạo|vẽ|generate)\s+(?:cho\s+tôi\s+)?(?:một\s+)?(?:bức\s+)?(?:ảnh|hình|image|picture)\b/i.test(value);
     if (!activeId || !current()) newChat();
@@ -235,6 +280,7 @@
     if (historyConsented) sendServerHistory(chat).catch(error => console.warn(error));
     renderHistory();
     renderMessages();
+    if (imageForRequest) addImageAttachmentPreview(imageForRequest, pendingImageName);
     input.value = '';
     input.style.height = 'auto';
     const typing = document.createElement('article');
@@ -244,7 +290,7 @@
     scrollBottom();
     setBusy(true);
     try {
-      if (imageRequest) {
+      if (imageRequest && !imageForRequest) {
         typing.remove();
         await generateImage(value.replace(/^(?:hãy\s+)?(?:tạo|vẽ|generate)\s+(?:cho\s+tôi\s+)?(?:một\s+)?(?:bức\s+)?(?:ảnh|hình|image|picture)\s*/i, '').trim() || value);
         chat.messages.push({role: 'assistant', content: 'Đã tạo ảnh theo mô tả của bạn.'});
@@ -258,16 +304,22 @@
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         credentials: 'same-origin',
-        body: JSON.stringify({messages: chat.messages})
+        body: JSON.stringify({messages: chat.messages, image: imageForRequest || null, web_search: webSearchEnabled})
       });
       const data = await response.json().catch(() => ({}));
       typing.remove();
       if (!response.ok) throw new Error(data.error || 'Không gửi được tin nhắn.');
       chat.messages.push({role: 'assistant', content: data.reply});
+      if (imageForRequest && pendingImage === imageForRequest) {
+        pendingImage = null; pendingImageName = ''; uploadInput.value = '';
+        uploadTrigger.textContent = '▧ Đọc ảnh';
+        input.placeholder = 'Nhắn tin cho TranTu AI...';
+      }
       chat.updated = Date.now();
       saveStore();
       if (historyConsented) await sendServerHistory(chat);
       renderMessages();
+      if (imageForRequest) addImageAttachmentPreview(imageForRequest, pendingImageName);
       renderHistory();
     } catch (error) {
       typing.remove();
