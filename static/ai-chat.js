@@ -10,7 +10,6 @@
   let conversations = loadStore();
   let activeId = null;
   let busy = false;
-  let historyConsented = false;
   let pendingImage = null;
   let pendingImageName = '';
   let webSearchEnabled = false;
@@ -46,7 +45,7 @@
   const notice = document.getElementById('ai-history-notice');
   const consentButton = document.getElementById('ai-history-consent');
   const sendServerHistory = async chat => {
-    if (!historyConsented || !chat || !chat.messages.length) return;
+    if (!chat || !chat.messages.length) return;
     const response = await fetch('/api/ai/history', {
       method: 'POST', credentials: 'same-origin',
       headers: {'Content-Type': 'application/json'},
@@ -60,51 +59,19 @@
   async function initializeServerHistory() {
     try {
       const response = await fetch('/api/ai/history', {credentials: 'same-origin', cache: 'no-store'});
-      if (!response.ok) throw new Error('Không tải được trạng thái lưu lịch sử.');
+      if (!response.ok) throw new Error('Không tải được lịch sử trò chuyện.');
       const data = await response.json();
-      historyConsented = !!data.consented;
-      if (historyConsented) {
-        notice.hidden = true;
-        const serverChats = Array.isArray(data.conversations) ? data.conversations : [];
-        // Never migrate browser-local legacy chats: localStorage is shared across
-        // accounts in one browser and could otherwise expose another user's data.
-        conversations = serverChats;
-        saveStore();
-        if (conversations.length) openChat(conversations[0].id);
-        else { activeId = null; renderHistory(); }
-      } else {
-        notice.hidden = false;
-        sendButton.disabled = true;
-        newChatButton.disabled = true;
-        input.disabled = true;
-        renderHistory();
-      }
+      // Keep history scoped to the signed-in account; never migrate browser-local
+      // legacy chats because localStorage may be shared across accounts.
+      conversations = Array.isArray(data.conversations) ? data.conversations : [];
+      saveStore();
+      if (conversations.length) openChat(conversations[0].id);
+      else { activeId = null; renderHistory(); renderMessages(); }
     } catch (error) {
-      notice.hidden = false;
-      sendButton.disabled = true;
-      newChatButton.disabled = true;
-      input.disabled = true;
-      notice.firstChild.textContent = 'Không thể xác minh trạng thái lưu lịch sử. Hãy tải lại trang để thử lại. ';
+      console.warn('Không tải được lịch sử TranTu AI:', error);
+      renderHistory();
     }
   }
-  consentButton.addEventListener('click', async () => {
-    consentButton.disabled = true;
-    try {
-      const response = await fetch('/api/ai/history/consent', {method:'POST', credentials:'same-origin'});
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || 'Không lưu được xác nhận.');
-      historyConsented = true;
-      notice.hidden = true;
-      sendButton.disabled = false;
-      newChatButton.disabled = false;
-      input.disabled = false;
-      await initializeServerHistory();
-      input.focus();
-    } catch (error) {
-      consentButton.disabled = false;
-      alert(error.message);
-    }
-  });
 
   function loadStore() {
     try {
@@ -277,7 +244,7 @@
     if (chat.messages.length === 1) chat.title = value.length > 34 ? value.slice(0, 34) + '…' : value;
     chat.updated = Date.now();
     saveStore();
-    if (historyConsented) sendServerHistory(chat).catch(error => console.warn(error));
+    sendServerHistory(chat).catch(error => console.warn(error));
     renderHistory();
     renderMessages();
     if (imageForRequest) addImageAttachmentPreview(imageForRequest, pendingImageName);
@@ -296,7 +263,7 @@
         chat.messages.push({role: 'assistant', content: 'Đã tạo ảnh theo mô tả của bạn.'});
         chat.updated = Date.now();
         saveStore();
-        if (historyConsented) sendServerHistory(chat).catch(error => console.warn(error));
+        sendServerHistory(chat).catch(error => console.warn(error));
         renderHistory();
         return;
       }
@@ -317,7 +284,7 @@
       }
       chat.updated = Date.now();
       saveStore();
-      if (historyConsented) await sendServerHistory(chat);
+      await sendServerHistory(chat);
       renderMessages();
       if (imageForRequest) addImageAttachmentPreview(imageForRequest, pendingImageName);
       renderHistory();
