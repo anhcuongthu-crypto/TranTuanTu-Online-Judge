@@ -42,8 +42,6 @@
     webSearchButton.textContent = webSearchEnabled ? '⌕ Tìm dẫn chứng: Bật' : '⌕ Tìm dẫn chứng: Tắt';
     webSearchButton.classList.toggle('active', webSearchEnabled);
   });
-  const notice = document.getElementById('ai-history-notice');
-  const consentButton = document.getElementById('ai-history-consent');
   const sendServerHistory = async chat => {
     if (!chat || !chat.messages.length) return;
     const response = await fetch('/api/ai/history', {
