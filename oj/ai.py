@@ -318,7 +318,7 @@ def register_ai_routes(app, current_user, connect, database_path):
         if image_data or web_search:
             # Gemini native generateContent supports image parts and Google Search grounding.
             gemini_model = os.getenv('GEMINI_SEARCH_MODEL', 'gemini-3.8-flash').strip() or 'gemini-3.8-flash'
-            fallback_model = os.getenv('GEMINI_SEARCH_FALLBACK_MODEL', 'gemini-3.6-flash').strip()
+            fallback_model = os.getenv('GEMINI_SEARCH_FALLBACK_MODEL', 'gemini-3.5-flash-lite').strip()
             contents = []
             for message in messages[1:]:
                 parts = [{'text': message['content']}]
@@ -336,14 +336,14 @@ def register_ai_routes(app, current_user, connect, database_path):
             if web_search:
                 gemini_body['tools'] = [{'googleSearch': {}}]
 
-            # A 503 is a temporary capacity issue. Retry briefly, then try a
-            # second Search-grounding-capable model before returning an error.
+            # Retry temporary overload/network failures, then use the lighter
+            # current Flash-Lite model as a fallback.
             models_to_try = [gemini_model]
             if fallback_model and fallback_model != gemini_model:
                 models_to_try.append(fallback_model)
             result = None
             used_model = gemini_model
-            last_503_detail = ''
+            last_failure = ''
             try:
                 for model_index, current_model in enumerate(models_to_try):
                     gemini_endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' + current_model + ':generateContent'
@@ -355,7 +355,7 @@ def register_ai_routes(app, current_user, connect, database_path):
                     )
                     for attempt in range(2):
                         try:
-                            with urllib.request.urlopen(gemini_req, timeout=75) as response:
+                            with urllib.request.urlopen(gemini_req, timeout=35) as response:
                                 result = json.loads(response.read().decode('utf-8'))
                             used_model = current_model
                             break
@@ -367,24 +367,33 @@ def register_ai_routes(app, current_user, connect, database_path):
                             except Exception:
                                 pass
                             if exc.code == 503:
-                                last_503_detail = detail
+                                last_failure = 'HTTP 503: ' + (detail[:160] or 'model overloaded')
                                 app.logger.warning('TranTu AI Gemini model %s overloaded (attempt %s)', current_model, attempt + 1)
                                 if attempt == 0:
                                     time.sleep(2)
                                     continue
                                 break
                             if exc.code == 429:
-                                return jsonify(error='Gemini đang giới hạn lượt gọi hoặc đã hết quota. Vui lòng kiểm tra hạn mức hoặc thử lại sau.'), 503
+                                last_failure = 'HTTP 429: quota/rate limit'
+                                app.logger.warning('TranTu AI Gemini model %s rate limited', current_model)
+                                break
                             app.logger.warning('TranTu AI Gemini multimodal/search returned HTTP %s', exc.code)
                             return jsonify(error='Gemini xử lý ảnh/tìm kiếm gặp lỗi. ' + (detail[:200] or 'Hãy kiểm tra cấu hình API.')), 502
+                        except (urllib.error.URLError, TimeoutError) as exc:
+                            last_failure = type(exc).__name__ + ': ' + str(getattr(exc, 'reason', exc))[:140]
+                            app.logger.warning('TranTu AI Gemini model %s connection failed (attempt %s): %s', current_model, attempt + 1, last_failure)
+                            if attempt == 0:
+                                time.sleep(1)
+                                continue
+                            break
                     if result is not None:
                         break
                     if model_index + 1 < len(models_to_try):
                         app.logger.info('Retrying TranTu AI with fallback Gemini model %s', models_to_try[model_index + 1])
 
                 if result is None:
-                    app.logger.warning('TranTu AI Gemini models temporarily unavailable')
-                    return jsonify(error='Gemini đang quá tải ở cả model chính và dự phòng. Hệ thống đã tự thử lại; bạn hãy đợi một chút rồi gửi lại. ' + (last_503_detail[:140] if last_503_detail else '')), 503
+                    app.logger.warning('TranTu AI Gemini models unavailable: %s', last_failure or 'unknown error')
+                    return jsonify(error='Gemini hiện chưa phản hồi ổn định ở model chính và dự phòng. Hãy đợi một chút rồi gửi lại. (' + (last_failure[:120] or 'temporary error') + ')'), 503
 
                 candidate = (result.get('candidates') or [{}])[0]
                 answer = ''.join(part.get('text', '') for part in (candidate.get('content') or {}).get('parts', []) if isinstance(part, dict))
