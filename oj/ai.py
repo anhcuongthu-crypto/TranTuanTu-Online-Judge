@@ -101,6 +101,18 @@ def register_ai_routes(app, current_user, connect, database_path):
                 db.execute('INSERT INTO ai_conversations (id, user_id, title, messages_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)', (conversation_id, user['id'], title[:160], payload, now, now))
         return jsonify(ok=True, id=conversation_id)
 
+    @app.delete('/api/ai/history/<conversation_id>')
+    def ai_history_delete(conversation_id):
+        user = current_user()
+        if not user:
+            return jsonify(error='Vui lòng đăng nhập.'), 401
+        with connect(database_path) as db:
+            cursor = db.execute(
+                'DELETE FROM ai_conversations WHERE id=? AND user_id=?',
+                (str(conversation_id)[:80], user['id'])
+            )
+        return jsonify(ok=True, deleted=bool(cursor.rowcount))
+
     @app.get('/ai')
     def ai_chat_page():
         if not current_user():
