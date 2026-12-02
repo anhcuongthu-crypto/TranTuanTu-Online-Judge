@@ -294,10 +294,15 @@ def register_ai_routes(app, current_user, connect, database_path):
             bucket.append(now)
             _RATE_BUCKETS[user_key] = bucket
         model = os.getenv('GEMINI_PRESENTATION_MODEL', 'gemini-3.5-flash-lite').strip() or 'gemini-3.5-flash-lite'
-        fallback_model = os.getenv('GEMINI_MODEL', 'gemini-3.5-flash-lite').strip() or 'gemini-3.5-flash-lite'
-        models_to_try = [model]
-        if fallback_model and fallback_model != model:
-            models_to_try.append(fallback_model)
+        fallback_models = [
+            os.getenv('GEMINI_PRESENTATION_FALLBACK_MODEL', 'gemini-3.5-flash').strip(),
+            os.getenv('GEMINI_MODEL', 'gemini-3.5-flash-lite').strip(),
+            'gemini-3.8-flash'
+        ]
+        models_to_try = []
+        for candidate_model in [model] + fallback_models:
+            if candidate_model and candidate_model not in models_to_try:
+                models_to_try.append(candidate_model)
         instruction = (
             'Bạn là chuyên gia thiết kế bài thuyết trình. Tạo nội dung PowerPoint bằng tiếng Việt. '
             'Trả về DUY NHẤT JSON hợp lệ theo cấu trúc '
