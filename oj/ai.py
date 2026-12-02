@@ -148,8 +148,8 @@ def register_ai_routes(app, current_user, connect, database_path):
             extracted = extracted.replace('\x00', '').strip()
             if not extracted:
                 return jsonify(error='Không trích xuất được văn bản. PDF dạng ảnh cần OCR, hiện chưa hỗ trợ.'), 422
-            if len(extracted) > 18000:
-                extracted = extracted[:18000] + '\n\n[Đã rút gọn: tài liệu vượt giới hạn 18.000 ký tự.]'
+            if len(extracted) > 9500:
+                extracted = extracted[:9500] + '\n\n[Đã rút gọn: tài liệu vượt giới hạn 9.500 ký tự.]'
             return jsonify(filename=filename[:180], text=extracted)
         except UnicodeDecodeError:
             return jsonify(error='Tệp TXT phải được mã hóa UTF-8.'), 400
