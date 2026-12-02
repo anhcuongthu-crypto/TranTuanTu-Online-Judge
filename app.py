@@ -1708,8 +1708,9 @@ Sitemap: https://trantuantu-online-judge.onrender.com/sitemap.xml
                 return jsonify(error='Cần đăng nhập.'), 401
 
             if scope == 'all':
-                # Danh sách chỉ gồm các bài mà người xem đã FULL đúng bài,
-                # đúng contest (hoặc cùng ngoài contest). Admin xem toàn bộ.
+                # Mọi tài khoản đã đăng nhập đều xem được danh sách bài nộp
+                # của tất cả học sinh đã được duyệt. Quyền xem mã nguồn vẫn
+                # được kiểm tra riêng: chính chủ, admin hoặc đã FULL bài đó.
                 sql = '''
                     SELECT s.id, s.user_id, u.username,
                            s.problem_id, s.language_id, s.verdict,
@@ -1728,19 +1729,6 @@ Sitemap: https://trantuantu-online-judge.onrender.com/sitemap.xml
                 else:
                     sql += ' AND s.contest_id = ?'
                     params.append(contest_id)
-
-                if not user['is_admin']:
-                    sql += '''
-                        AND EXISTS (
-                            SELECT 1 FROM submissions mine
-                            WHERE mine.user_id = ?
-                              AND mine.problem_id = s.problem_id
-                              AND mine.max_score > 0
-                              AND mine.score >= mine.max_score
-                              AND mine.contest_id IS s.contest_id
-                        )
-                    '''
-                    params.append(user['id'])
             else:
                 sql = '''
                     SELECT s.id, s.user_id, ? AS username,
