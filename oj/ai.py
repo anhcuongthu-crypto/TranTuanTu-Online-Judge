@@ -10,7 +10,7 @@ import uuid
 import urllib.error
 import urllib.request
 
-from flask import jsonify, redirect, render_template, request, url_for
+from flask import jsonify, redirect, render_template, request, url_for, send_file
 
 
 _RATE_LOCK = threading.Lock()
@@ -261,6 +261,90 @@ def register_ai_routes(app, current_user, connect, database_path):
         except Exception:
             app.logger.exception('TranTu AI image request failed')
             return jsonify(error='Có lỗi máy chủ khi tạo ảnh.'), 500
+
+
+
+    @app.post('/api/ai/presentation')
+    def ai_presentation_api():
+        user = current_user()
+        if not user:
+            return jsonify(error='Vui lòng đăng nhập để tạo PowerPoint.'), 401
+        payload = request.get_json(silent=True) or {}
+        prompt = payload.get('prompt', '')
+        if not isinstance(prompt, str) or not prompt.strip():
+            return jsonify(error='Hãy nhập chủ đề hoặc yêu cầu cho bài PowerPoint.'), 400
+        prompt = prompt.strip()
+        if len(prompt) > 3000:
+            return jsonify(error='Yêu cầu tạo PowerPoint tối đa 3.000 ký tự.'), 413
+        try:
+            slide_count = int(payload.get('slides', 10))
+        except (TypeError, ValueError):
+            return jsonify(error='Số slide không hợp lệ.'), 400
+        if slide_count < 4 or slide_count > 20:
+            return jsonify(error='PowerPoint hỗ trợ từ 4 đến 20 slide.'), 400
+        api_key = os.getenv('GEMINI_API_KEY', '').strip()
+        if not api_key:
+            return jsonify(error='Cần cấu hình GEMINI_API_KEY trên Render để tạo PowerPoint.'), 503
+        now = time.monotonic()
+        user_key = 'pptx:' + str(user.get('id', 'anonymous'))
+        with _RATE_LOCK:
+            bucket = [stamp for stamp in _RATE_BUCKETS.get(user_key, []) if now - stamp < 300]
+            if len(bucket) >= 2:
+                return jsonify(error='Bạn đã tạo 2 PowerPoint trong 5 phút. Hãy đợi một chút rồi thử lại.'), 429
+            bucket.append(now)
+            _RATE_BUCKETS[user_key] = bucket
+        model = os.getenv('GEMINI_PRESENTATION_MODEL', 'gemini-2.5-flash').strip() or 'gemini-2.5-flash'
+        instruction = (
+            'Bạn là chuyên gia thiết kế bài thuyết trình. Tạo nội dung PowerPoint bằng tiếng Việt. '
+            'Trả về DUY NHẤT JSON hợp lệ theo cấu trúc '
+            '{"title":"...","subtitle":"...","slides":[{"title":"...","subtitle":"...","bullets":["..."]}]}. '
+            f'Cần đúng {slide_count} slide trong mảng slides. Slide đầu là mở đầu, các slide giữa '
+            'trình bày logic, slide cuối tổng kết. Mỗi slide có 3-5 gạch đầu dòng ngắn, rõ, cụ thể; '
+            'không lặp ý, không viết đoạn văn dài. Phù hợp lứa tuổi/đối tượng được nêu. '
+            'Không bịa số liệu, trích dẫn hoặc nguồn. Yêu cầu: ' + prompt
+        )
+        endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent'
+        body = json.dumps({
+            'contents': [{'role': 'user', 'parts': [{'text': instruction}]}],
+            'generationConfig': {'temperature': 0.55, 'maxOutputTokens': 7000, 'responseMimeType': 'application/json'}
+        }).encode('utf-8')
+        req = urllib.request.Request(endpoint, data=body, headers={
+            'x-goog-api-key': api_key, 'Content-Type': 'application/json', 'Accept': 'application/json'
+        }, method='POST')
+        try:
+            with urllib.request.urlopen(req, timeout=90) as response:
+                result = json.loads(response.read().decode('utf-8'))
+            candidate = (result.get('candidates') or [{}])[0]
+            raw = ''.join(part.get('text', '') for part in (candidate.get('content') or {}).get('parts', []) if isinstance(part, dict)).strip()
+            data = json.loads(raw)
+            if not isinstance(data.get('slides'), list) or len(data['slides']) < 3:
+                raise ValueError('Invalid slide structure')
+            from .presentation import build_presentation
+            output = build_presentation(data, slide_limit=slide_count)
+            filename = 'TranTu_AI_Presentation_' + time.strftime('%Y%m%d_%H%M%S') + '.pptx'
+            return send_file(output, mimetype='application/vnd.openxmlformats-officedocument.presentationml.presentation', as_attachment=True, download_name=filename)
+        except urllib.error.HTTPError as exc:
+            detail = ''
+            try:
+                error_data = json.loads(exc.read().decode('utf-8'))
+                detail = (error_data.get('error') or {}).get('message', '')
+            except Exception:
+                pass
+            app.logger.warning('TranTu AI PowerPoint Gemini returned HTTP %s', exc.code)
+            if exc.code == 429:
+                return jsonify(error='Gemini đã giới hạn lượt gọi hoặc hết quota. Hãy thử lại sau.'), 503
+            return jsonify(error='Gemini chưa tạo được nội dung slide. ' + (detail[:180] or 'Vui lòng thử lại.')), 502
+        except (urllib.error.URLError, TimeoutError):
+            return jsonify(error='Không kết nối được Gemini khi tạo PowerPoint.'), 502
+        except (ImportError, ModuleNotFoundError):
+            app.logger.exception('python-pptx is not installed')
+            return jsonify(error='Máy chủ chưa cài python-pptx. Hãy đợi Render cài dependency và deploy.'), 503
+        except (KeyError, ValueError, json.JSONDecodeError):
+            app.logger.exception('Invalid Gemini PowerPoint response')
+            return jsonify(error='AI trả về cấu trúc slide không hợp lệ. Hãy thử yêu cầu ngắn và rõ hơn.'), 502
+        except Exception:
+            app.logger.exception('TranTu AI PowerPoint generation failed')
+            return jsonify(error='Có lỗi máy chủ khi dựng file PowerPoint.'), 500
 
 
     @app.get('/api/ai/status')
