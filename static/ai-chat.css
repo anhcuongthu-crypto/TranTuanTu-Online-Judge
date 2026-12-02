@@ -208,3 +208,9 @@ body:has(.trantu-ai) .trantu-ai .ai-composer{
     padding:0!important;overflow:hidden!important;
   }
 }
+
+/* TranTu AI vision and grounded-search controls */
+.trantu-ai .ai-composer-bottom #ai-web-search{width:auto;height:auto;display:inline-flex;align-items:center;gap:5px;padding:7px 11px;border:1px solid #d6dbe1;border-radius:18px;background:#fff;color:#555;font-size:11px;font-weight:600;white-space:nowrap}
+.trantu-ai .ai-composer-bottom #ai-web-search.active{background:#e8f3ff;border-color:#7aaee8;color:#145da0}
+.trantu-ai .ai-message .ai-upload-preview{display:block;max-width:min(360px,100%);max-height:300px;object-fit:contain;margin-top:10px;border:1px solid #e2e8f0;border-radius:12px}
+@media(max-width:520px){.trantu-ai .ai-composer-bottom{gap:8px;flex-wrap:wrap}.trantu-ai .ai-composer-bottom #ai-web-search{order:2}}
