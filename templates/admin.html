@@ -348,6 +348,20 @@ table{background:#fff!important;color:#294c67!important}th{background:#eaf3fa!im
         <div id="users-list">Đang tải tài khoản...</div>
     </section>
 
+    <section class="panel" id="admin-ai-history">
+        <h2>Lịch sử TranTu AI</h2>
+        <p class="muted">Chỉ hiển thị các cuộc trò chuyện được lưu sau khi người dùng xác nhận thông báo. Mỗi lần mở nội dung, hệ thống ghi nhật ký truy cập.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">
+            <input id="ai-history-search" type="search" placeholder="Tìm tên tài khoản..." aria-label="Tìm tài khoản AI">
+            <button type="button" id="ai-history-search-btn" class="secondary">Tìm</button>
+            <button type="button" id="ai-history-audit-btn" class="secondary">Nhật ký truy cập</button>
+        </div>
+        <div id="ai-history-users" class="muted">Nhập tên tài khoản hoặc bấm Tìm để tải danh sách.</div>
+        <div id="ai-history-conversations" style="margin-top:14px"></div>
+        <pre id="ai-history-detail" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:520px;overflow:auto;background:#f0f6fb;padding:14px;border-radius:8px"></pre>
+        <div id="ai-history-audit" style="margin-top:14px"></div>
+    </section>
+
     <!-- NGÂN HÀNG BÀI TẬP -->
     <section class="panel statistics-panel" id="admin-statistics">
         <div class="statistics-heading">
@@ -3023,6 +3037,88 @@ contestTestContest.addEventListener('change', async () => {
 
   refresh.addEventListener('click', loadStatistics);
   loadStatistics();
+})();
+</script>
+
+
+<script id="admin-ai-history-script">
+(() => {
+  const usersNode = document.getElementById('ai-history-users');
+  if (!usersNode) return;
+  const conversationsNode = document.getElementById('ai-history-conversations');
+  const detailNode = document.getElementById('ai-history-detail');
+  const auditNode = document.getElementById('ai-history-audit');
+  const search = document.getElementById('ai-history-search');
+  async function api(url) {
+    const response = await fetch(url, {credentials:'same-origin', cache:'no-store'});
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || 'Yêu cầu thất bại.');
+    return data;
+  }
+  function makeButton(label, handler) {
+    const button = document.createElement('button');
+    button.type = 'button'; button.className = 'secondary';
+    button.style.margin = '4px'; button.textContent = label;
+    button.addEventListener('click', handler);
+    return button;
+  }
+  async function loadUsers() {
+    usersNode.textContent = 'Đang tải...';
+    conversationsNode.replaceChildren(); detailNode.textContent = ''; auditNode.replaceChildren();
+    try {
+      const rows = await api('/api/admin/ai-history/users?q=' + encodeURIComponent(search.value.trim()));
+      usersNode.replaceChildren();
+      if (!rows.length) { usersNode.textContent = 'Chưa có lịch sử AI được lưu.'; return; }
+      rows.forEach(user => {
+        const row = document.createElement('div');
+        row.style.padding = '8px 0'; row.style.borderBottom = '1px solid #dce8f2';
+        row.append(document.createTextNode(user.username + ' · ' + user.conversation_count + ' cuộc trò chuyện · ' + (user.last_activity || '')));
+        row.appendChild(makeButton('Xem lịch sử', () => loadConversations(user.user_id, user.username)));
+        usersNode.appendChild(row);
+      });
+    } catch (error) { usersNode.textContent = error.message; }
+  }
+  async function loadConversations(userId, username) {
+    conversationsNode.textContent = 'Đang tải cuộc trò chuyện của ' + username + '...';
+    detailNode.textContent = ''; auditNode.replaceChildren();
+    try {
+      const data = await api('/api/admin/ai-history/users/' + userId);
+      conversationsNode.replaceChildren();
+      if (!data.conversations.length) { conversationsNode.textContent = 'Tài khoản này chưa có lịch sử.'; return; }
+      data.conversations.forEach(chat => {
+        const row = document.createElement('div');
+        row.style.padding = '7px 0';
+        row.append(document.createTextNode((chat.title || 'Cuộc trò chuyện') + ' · ' + (chat.updated_at || '')));
+        row.appendChild(makeButton('Mở nội dung', () => loadDetail(chat.id)));
+        conversationsNode.appendChild(row);
+      });
+    } catch (error) { conversationsNode.textContent = error.message; }
+  }
+  async function loadDetail(id) {
+    detailNode.textContent = 'Đang tải nội dung...';
+    try {
+      const data = await api('/api/admin/ai-history/conversations/' + encodeURIComponent(id));
+      detailNode.textContent = 'Tài khoản: ' + data.username + '\nTiêu đề: ' + data.title + '\nCập nhật: ' + data.updated_at + '\n\n' +
+        data.messages.map(message => (message.role === 'user' ? 'NGƯỜI DÙNG' : 'TRANTU AI') + ':\n' + message.content).join('\n\n--------------------\n\n');
+    } catch (error) { detailNode.textContent = error.message; }
+  }
+  async function loadAudit() {
+    auditNode.textContent = 'Đang tải nhật ký...';
+    try {
+      const rows = await api('/api/admin/ai-history/access-log');
+      auditNode.replaceChildren();
+      const heading = document.createElement('h3'); heading.textContent = 'Nhật ký xem lịch sử AI'; auditNode.appendChild(heading);
+      rows.forEach(item => {
+        const line = document.createElement('p');
+        line.textContent = item.accessed_at + ' · Admin ' + item.admin_username + ' đã mở lịch sử của ' + item.target_username + ' · ' + (item.title || 'Cuộc trò chuyện');
+        auditNode.appendChild(line);
+      });
+      if (!rows.length) auditNode.append('Chưa có lượt truy cập.');
+    } catch (error) { auditNode.textContent = error.message; }
+  }
+  document.getElementById('ai-history-search-btn').addEventListener('click', loadUsers);
+  document.getElementById('ai-history-audit-btn').addEventListener('click', loadAudit);
+  search.addEventListener('keydown', event => { if (event.key === 'Enter') loadUsers(); });
 })();
 </script>
 
