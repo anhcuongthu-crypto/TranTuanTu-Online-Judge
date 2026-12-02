@@ -318,6 +318,7 @@ def register_ai_routes(app, current_user, connect, database_path):
         if image_data or web_search:
             # Gemini native generateContent supports image parts and Google Search grounding.
             gemini_model = os.getenv('GEMINI_SEARCH_MODEL', 'gemini-3.8-flash').strip() or 'gemini-3.8-flash'
+            fallback_model = os.getenv('GEMINI_SEARCH_FALLBACK_MODEL', 'gemini-3.6-flash').strip()
             contents = []
             for message in messages[1:]:
                 parts = [{'text': message['content']}]
@@ -334,16 +335,57 @@ def register_ai_routes(app, current_user, connect, database_path):
             }
             if web_search:
                 gemini_body['tools'] = [{'googleSearch': {}}]
-            gemini_endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' + gemini_model + ':generateContent'
-            gemini_req = urllib.request.Request(
-                gemini_endpoint,
-                data=json.dumps(gemini_body).encode('utf-8'),
-                headers={'x-goog-api-key': api_key, 'Content-Type': 'application/json', 'Accept': 'application/json'},
-                method='POST'
-            )
+
+            # A 503 is a temporary capacity issue. Retry briefly, then try a
+            # second Search-grounding-capable model before returning an error.
+            models_to_try = [gemini_model]
+            if fallback_model and fallback_model != gemini_model:
+                models_to_try.append(fallback_model)
+            result = None
+            used_model = gemini_model
+            last_503_detail = ''
             try:
-                with urllib.request.urlopen(gemini_req, timeout=75) as response:
-                    result = json.loads(response.read().decode('utf-8'))
+                for model_index, current_model in enumerate(models_to_try):
+                    gemini_endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' + current_model + ':generateContent'
+                    gemini_req = urllib.request.Request(
+                        gemini_endpoint,
+                        data=json.dumps(gemini_body).encode('utf-8'),
+                        headers={'x-goog-api-key': api_key, 'Content-Type': 'application/json', 'Accept': 'application/json'},
+                        method='POST'
+                    )
+                    for attempt in range(2):
+                        try:
+                            with urllib.request.urlopen(gemini_req, timeout=75) as response:
+                                result = json.loads(response.read().decode('utf-8'))
+                            used_model = current_model
+                            break
+                        except urllib.error.HTTPError as exc:
+                            detail = ''
+                            try:
+                                error_data = json.loads(exc.read().decode('utf-8'))
+                                detail = (error_data.get('error') or {}).get('message', '')
+                            except Exception:
+                                pass
+                            if exc.code == 503:
+                                last_503_detail = detail
+                                app.logger.warning('TranTu AI Gemini model %s overloaded (attempt %s)', current_model, attempt + 1)
+                                if attempt == 0:
+                                    time.sleep(2)
+                                    continue
+                                break
+                            if exc.code == 429:
+                                return jsonify(error='Gemini đang giới hạn lượt gọi hoặc đã hết quota. Vui lòng kiểm tra hạn mức hoặc thử lại sau.'), 503
+                            app.logger.warning('TranTu AI Gemini multimodal/search returned HTTP %s', exc.code)
+                            return jsonify(error='Gemini xử lý ảnh/tìm kiếm gặp lỗi. ' + (detail[:200] or 'Hãy kiểm tra cấu hình API.')), 502
+                    if result is not None:
+                        break
+                    if model_index + 1 < len(models_to_try):
+                        app.logger.info('Retrying TranTu AI with fallback Gemini model %s', models_to_try[model_index + 1])
+
+                if result is None:
+                    app.logger.warning('TranTu AI Gemini models temporarily unavailable')
+                    return jsonify(error='Gemini đang quá tải ở cả model chính và dự phòng. Hệ thống đã tự thử lại; bạn hãy đợi một chút rồi gửi lại. ' + (last_503_detail[:140] if last_503_detail else '')), 503
+
                 candidate = (result.get('candidates') or [{}])[0]
                 answer = ''.join(part.get('text', '') for part in (candidate.get('content') or {}).get('parts', []) if isinstance(part, dict))
                 if not answer.strip():
@@ -360,18 +402,7 @@ def register_ai_routes(app, current_user, connect, database_path):
                         f'{index}. [{item["title"]}]({item["url"]})'
                         for index, item in enumerate(sources, 1)
                     )
-                return jsonify(reply=answer.strip(), model=gemini_model, sources=sources, web_search=web_search)
-            except urllib.error.HTTPError as exc:
-                detail = ''
-                try:
-                    error_data = json.loads(exc.read().decode('utf-8'))
-                    detail = (error_data.get('error') or {}).get('message', '')
-                except Exception:
-                    pass
-                app.logger.warning('TranTu AI Gemini multimodal/search returned HTTP %s', exc.code)
-                if exc.code == 429:
-                    return jsonify(error='Gemini đang giới hạn lượt gọi hoặc đã hết quota. Vui lòng thử lại sau.'), 503
-                return jsonify(error='Gemini xử lý ảnh/tìm kiếm gặp lỗi. ' + (detail[:200] or 'Hãy kiểm tra GEMINI_API_KEY và thử lại.')), 502
+                return jsonify(reply=answer.strip(), model=used_model, sources=sources, web_search=web_search)
             except (urllib.error.URLError, TimeoutError):
                 return jsonify(error='Không kết nối được Gemini. Vui lòng thử lại sau.'), 502
             except (KeyError, ValueError, json.JSONDecodeError):
