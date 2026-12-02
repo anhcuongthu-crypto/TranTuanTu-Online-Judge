@@ -117,7 +117,7 @@ def register_ai_routes(app, current_user, connect, database_path):
         if not uploaded or not uploaded.filename:
             return jsonify(error='Chưa chọn tài liệu.'), 400
 
-        filename = uploaded.filename.rsplit('/', 1)[-1].rsplit('\\\\', 1)[-1]
+        filename = uploaded.filename.rsplit('/', 1)[-1].rsplit('\\', 1)[-1]
         extension = filename.rsplit('.', 1)[-1].lower() if '.' in filename else ''
         if extension not in ('pdf', 'docx', 'txt'):
             return jsonify(error='Chỉ hỗ trợ PDF, DOCX và TXT.'), 400
@@ -135,21 +135,21 @@ def register_ai_routes(app, current_user, connect, database_path):
                 reader = PdfReader(io.BytesIO(raw), strict=False)
                 if len(reader.pages) > 80:
                     return jsonify(error='PDF tối đa 80 trang.'), 413
-                extracted = '\\n'.join(page.extract_text() or '' for page in reader.pages)
+                extracted = '\n'.join(page.extract_text() or '' for page in reader.pages)
             else:
                 import io
                 from docx import Document
                 document = Document(io.BytesIO(raw))
-                extracted = '\\n'.join(paragraph.text for paragraph in document.paragraphs)
+                extracted = '\n'.join(paragraph.text for paragraph in document.paragraphs)
                 for table in document.tables:
                     for row in table.rows:
-                        extracted += '\\n' + ' | '.join(cell.text for cell in row.cells)
+                        extracted += '\n' + ' | '.join(cell.text for cell in row.cells)
 
-            extracted = extracted.replace('\\x00', '').strip()
+            extracted = extracted.replace('\x00', '').strip()
             if not extracted:
                 return jsonify(error='Không trích xuất được văn bản. PDF dạng ảnh cần OCR, hiện chưa hỗ trợ.'), 422
             if len(extracted) > 18000:
-                extracted = extracted[:18000] + '\\n\\n[Đã rút gọn: tài liệu vượt giới hạn 18.000 ký tự.]'
+                extracted = extracted[:18000] + '\n\n[Đã rút gọn: tài liệu vượt giới hạn 18.000 ký tự.]'
             return jsonify(filename=filename[:180], text=extracted)
         except UnicodeDecodeError:
             return jsonify(error='Tệp TXT phải được mã hóa UTF-8.'), 400
