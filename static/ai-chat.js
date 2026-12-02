@@ -52,7 +52,8 @@
       documentTrigger.disabled = false;
     }
   });
-  const webSearchButton = document.getElementById('ai-web-search');\n  const modeSelect = document.getElementById('ai-mode');
+  const webSearchButton = document.getElementById('ai-web-search');
+  const modeSelect = document.getElementById('ai-mode');
   uploadTrigger.addEventListener('click', () => uploadInput.click());
   uploadInput.addEventListener('change', () => {
     const file = uploadInput.files && uploadInput.files[0];
@@ -273,7 +274,7 @@
     const documentNameForRequest = pendingDocumentName;
     const baseValue = text.trim() || (imageForRequest ? 'Hãy phân tích nội dung trong ảnh này, đọc rõ đề bài và hướng dẫn tôi.' : (documentForRequest ? 'Hãy phân tích tài liệu tôi gửi.' : ''));
     const value = documentForRequest
-      ? baseValue + '\\n\\n[Tài liệu: ' + documentNameForRequest + ']\\n' + documentForRequest
+      ? baseValue + '\n\n[Tài liệu: ' + documentNameForRequest + ']\n' + documentForRequest
       : baseValue;
     if ((!value && !imageForRequest) || busy) return;
     // Detect natural-language image requests typed directly into the main chat.
