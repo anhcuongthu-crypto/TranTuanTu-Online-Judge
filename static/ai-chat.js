@@ -191,11 +191,11 @@
     const hasMessages = !!(chat && chat.messages.length);
     welcome.hidden = hasMessages;
     if (!hasMessages) return;
-    chat.messages.forEach(message => addMessage(message.role, message.content));
+    chat.messages.forEach((message, index) => addMessage(message.role, message.content, index));
     typesetMath();
     scrollBottom();
   }
-  function addMessage(role, content) {
+  function addMessage(role, content, messageIndex) {
     const row = document.createElement('article');
     row.className = 'ai-message ' + role;
     const avatar = document.createElement('div');
@@ -220,29 +220,31 @@
     });
     actions.appendChild(copy);
     const chat = current();
-    const messageIndex = chat ? chat.messages.findIndex(message => message.role === role && message.content === content) : -1;
+    const safeMessageIndex = Number.isInteger(messageIndex) ? messageIndex : -1;
     if (role === 'user') {
       const edit = document.createElement('button');
       edit.type = 'button'; edit.textContent = 'Chỉnh sửa';
       edit.addEventListener('click', () => {
         const target = current();
-        if (!target || messageIndex < 0) return;
-        target.messages = target.messages.slice(0, messageIndex);
+        if (!target || safeMessageIndex < 0) return;
+        target.messages = target.messages.slice(0, safeMessageIndex);
         saveStore(); renderMessages(); renderHistory();
         input.value = content;
         input.focus(); input.dispatchEvent(new Event('input'));
       });
       actions.appendChild(edit);
-    } else if (role === 'assistant' && chat && messageIndex === chat.messages.length - 1) {
+    } else if (role === 'assistant' && chat && safeMessageIndex === chat.messages.length - 1) {
       const retry = document.createElement('button');
       retry.type = 'button'; retry.textContent = 'Tạo lại';
       retry.addEventListener('click', () => {
         const target = current();
         if (!target || busy) return;
         target.messages.pop();
-        const lastUser = [...target.messages].reverse().find(message => message.role === 'user');
+        const lastUser = target.messages[target.messages.length - 1];
+        if (!lastUser || lastUser.role !== 'user') return;
+        target.messages.pop();
         saveStore(); renderMessages();
-        if (lastUser) sendMessage(lastUser.content);
+        sendMessage(lastUser.content);
       });
       actions.appendChild(retry);
     }
