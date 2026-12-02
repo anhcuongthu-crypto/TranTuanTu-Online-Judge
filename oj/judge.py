@@ -63,7 +63,20 @@ class Judge0:
 
     def _get_error_text(self, response):
         try:
-            return response.text[:3000]
+            # Include the final URL and redirect chain so production logs can
+            # distinguish a Judge0 redirect from a stale endpoint configuration.
+            redirect_chain = []
+            for item in getattr(response, 'history', []) or []:
+                location = item.headers.get('Location', '')
+                redirect_chain.append(
+                    f"{item.status_code} -> {location or item.url}"
+                )
+            final_url = getattr(response, 'url', 'unknown')
+            diagnostic = (
+                f"URL cuối: {final_url}; "
+                f"redirect: {' | '.join(redirect_chain) or 'none'}; "
+            )
+            return diagnostic + response.text[:3000]
         except Exception:
             return 'Không đọc được nội dung lỗi từ Judge0.'
 
