@@ -217,7 +217,8 @@
     sendButton.innerHTML = value ? '<span class="ai-typing">···</span>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
   }
   function addImageAttachmentPreview(dataUrl, filename) {
-    const lastUserMessage = messagesEl.querySelector('.ai-message.user:last-of-type .ai-message-body');
+    const userBodies = messagesEl.querySelectorAll('.ai-message.user .ai-message-body');
+    const lastUserMessage = userBodies[userBodies.length - 1];
     if (!lastUserMessage || !dataUrl) return;
     const image = document.createElement('img');
     image.src = dataUrl;
