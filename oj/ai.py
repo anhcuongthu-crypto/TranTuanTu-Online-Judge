@@ -295,9 +295,10 @@ def register_ai_routes(app, current_user, connect, database_path):
             _RATE_BUCKETS[user_key] = bucket
         model = os.getenv('GEMINI_PRESENTATION_MODEL', 'gemini-3.5-flash-lite').strip() or 'gemini-3.5-flash-lite'
         fallback_models = [
-            os.getenv('GEMINI_PRESENTATION_FALLBACK_MODEL', 'gemini-3.5-flash').strip(),
+            os.getenv('GEMINI_PRESENTATION_FALLBACK_MODEL', 'gemini-3.1-flash-lite').strip(),
             os.getenv('GEMINI_MODEL', 'gemini-3.5-flash-lite').strip(),
-            'gemini-3.8-flash'
+            'gemini-3.6-flash',
+            'gemma-4-31b-it'
         ]
         models_to_try = []
         for candidate_model in [model] + fallback_models:
