@@ -273,6 +273,28 @@ def register_ai_routes(app, current_user, connect, database_path):
         if not isinstance(raw_messages, list) or not raw_messages:
             return jsonify(error='Hãy nhập nội dung trước khi gửi.'), 400
 
+        payload = request.get_json(silent=True) or {}
+        raw_messages = payload.get('messages')
+        if not isinstance(raw_messages, list) or not raw_messages:
+            return jsonify(error='Hãy nhập nội dung trước khi gửi.'), 400
+
+        image_data = payload.get('image')
+        image_mime = ''
+        image_b64 = ''
+        if image_data:
+            if not isinstance(image_data, str) or len(image_data) > 7_000_000 or not image_data.startswith('data:image/'):
+                return jsonify(error='Ảnh không hợp lệ hoặc vượt quá dung lượng cho phép (5 MB).'), 413
+            try:
+                header, image_b64 = image_data.split(',', 1)
+                image_mime = header[5:].split(';', 1)[0].lower()
+                import base64
+                decoded_image = base64.b64decode(image_b64, validate=True)
+                if image_mime not in ('image/jpeg', 'image/png', 'image/webp') or not decoded_image or len(decoded_image) > 5 * 1024 * 1024:
+                    raise ValueError('unsupported image')
+            except Exception:
+                return jsonify(error='Chỉ hỗ trợ ảnh JPG, PNG hoặc WEBP tối đa 5 MB.'), 400
+
+        web_search = bool(payload.get('web_search'))
         messages = [{'role': 'system', 'content': SYSTEM_PROMPT}]
         total_chars = 0
         for item in raw_messages[-18:]:
@@ -294,6 +316,72 @@ def register_ai_routes(app, current_user, connect, database_path):
             return jsonify(error='Cuộc trò chuyện quá dài. Hãy tạo cuộc trò chuyện mới.'), 413
         if len(messages) < 2 or messages[-1]['role'] != 'user':
             return jsonify(error='Tin nhắn cuối cùng phải là câu hỏi của bạn.'), 400
+
+        if (image_data or web_search) and provider != 'gemini':
+            return jsonify(error='Đọc ảnh và tìm dẫn chứng hiện cần cấu hình AI_PROVIDER=gemini cùng GEMINI_API_KEY trên Render.'), 503
+
+        if image_data or web_search:
+            # Gemini native generateContent supports image parts and Google Search grounding.
+            gemini_model = os.getenv('GEMINI_SEARCH_MODEL', 'gemini-2.5-flash').strip() or 'gemini-2.5-flash'
+            contents = []
+            for message in messages[1:]:
+                parts = [{'text': message['content']}]
+                if image_data and message is messages[-1]:
+                    parts.append({'inline_data': {'mime_type': image_mime, 'data': image_b64}})
+                contents.append({
+                    'role': 'user' if message['role'] == 'user' else 'model',
+                    'parts': parts
+                })
+            gemini_body = {
+                'system_instruction': {'parts': [{'text': SYSTEM_PROMPT}]},
+                'contents': contents,
+                'generation_config': {'temperature': 0.35, 'max_output_tokens': 2200}
+            }
+            if web_search:
+                gemini_body['tools'] = [{'google_search': {}}]
+            gemini_endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' + gemini_model + ':generateContent'
+            gemini_req = urllib.request.Request(
+                gemini_endpoint,
+                data=json.dumps(gemini_body).encode('utf-8'),
+                headers={'x-goog-api-key': api_key, 'Content-Type': 'application/json', 'Accept': 'application/json'},
+                method='POST'
+            )
+            try:
+                with urllib.request.urlopen(gemini_req, timeout=75) as response:
+                    result = json.loads(response.read().decode('utf-8'))
+                candidate = (result.get('candidates') or [{}])[0]
+                answer = ''.join(part.get('text', '') for part in (candidate.get('content') or {}).get('parts', []) if isinstance(part, dict))
+                if not answer.strip():
+                    raise ValueError('Empty Gemini response')
+                sources = []
+                grounding = candidate.get('groundingMetadata') or candidate.get('grounding_metadata') or {}
+                for chunk in grounding.get('groundingChunks', grounding.get('grounding_chunks', [])) or []:
+                    web = chunk.get('web') or {}
+                    uri, title = web.get('uri'), web.get('title')
+                    if uri and uri.startswith('https://') and uri not in [item['url'] for item in sources]:
+                        sources.append({'title': (title or uri)[:180], 'url': uri})
+                if web_search and sources:
+                    answer += '\\n\\n**Nguồn tham khảo:**\\n' + '\\n'.join(
+                        f'{index}. [{item["title"]}]({item["url"]})'
+                        for index, item in enumerate(sources, 1)
+                    )
+                return jsonify(reply=answer.strip(), model=gemini_model, sources=sources, web_search=web_search)
+            except urllib.error.HTTPError as exc:
+                detail = ''
+                try:
+                    error_data = json.loads(exc.read().decode('utf-8'))
+                    detail = (error_data.get('error') or {}).get('message', '')
+                except Exception:
+                    pass
+                app.logger.warning('TranTu AI Gemini multimodal/search returned HTTP %s', exc.code)
+                if exc.code == 429:
+                    return jsonify(error='Gemini đang giới hạn lượt gọi hoặc đã hết quota. Vui lòng thử lại sau.'), 503
+                return jsonify(error='Gemini xử lý ảnh/tìm kiếm gặp lỗi. ' + (detail[:200] or 'Hãy kiểm tra GEMINI_API_KEY và thử lại.')), 502
+            except (urllib.error.URLError, TimeoutError):
+                return jsonify(error='Không kết nối được Gemini. Vui lòng thử lại sau.'), 502
+            except (KeyError, ValueError, json.JSONDecodeError):
+                app.logger.exception('Invalid Gemini multimodal/search response')
+                return jsonify(error='Gemini trả về dữ liệu không hợp lệ. Vui lòng thử lại.'), 502
 
         endpoint = base_url + '/chat/completions'
         body = json.dumps({
