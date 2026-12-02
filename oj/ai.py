@@ -488,7 +488,7 @@ def register_ai_routes(app, current_user, connect, database_path):
             )
         latest_lower = latest_user_text.lower()
         exam_terms = ('đề thi', 'đề hsg', 'đề tin', 'đề khảo sát', 'đề tuyển sinh', 'đề học sinh giỏi')
-        search_terms = ('trích', 'tìm', 'tìm kiếm', 'kiếm', 'lấy', 'xin', 'tổng hợp', 'đưa', 'tải', 'download', 'nguồn', 'file pdf', 'pdf')
+        search_terms = ('trích', 'tìm', 'tìm kiếm', 'tra cứu', 'truy cập', 'kiếm', 'lấy', 'xin', 'tổng hợp', 'đưa', 'tải', 'download', 'nguồn', 'file pdf', 'pdf')
         asks_official_exam_search = (
             any(term in latest_lower for term in exam_terms)
             and any(term in latest_lower for term in search_terms)
