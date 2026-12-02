@@ -421,7 +421,7 @@ def create_app(test_config=None):
             'PROBLEM_TRANSLATIONS_PATH',
             str(Path(__file__).parent / 'data' / 'problem_translations.en.json')
         ),
-        JUDGE0_URL='https://ce.judge0.com',
+        JUDGE0_URL=os.getenv('JUDGE0_URL', 'https://ce.judge0.com').rstrip('/'),
         JUDGE0_API_KEY=os.getenv('JUDGE0_API_KEY', ''),
         ADMIN_USERNAME=os.getenv('ADMIN_USERNAME', 'admin'),
         ADMIN_PASSWORD=os.getenv('ADMIN_PASSWORD', ''),
