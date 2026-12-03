@@ -724,23 +724,35 @@ def register_ai_routes(app, current_user, connect, database_path):
                         groq_base = os.getenv(
                             'GROQ_BASE_URL', 'https://api.groq.com/openai/v1'
                         ).strip().rstrip('/')
-                        groq_model = os.getenv(
-                            'GROQ_MODEL', 'llama-3.3-70b-versatile'
-                        ).strip() or 'llama-3.3-70b-versatile'
+                        groq_model = (
+                            os.getenv('GROQ_SEARCH_MODEL', 'openai/gpt-oss-20b').strip()
+                            if web_search else
+                            os.getenv('GROQ_MODEL', 'llama-3.3-70b-versatile').strip()
+                        ) or ('openai/gpt-oss-20b' if web_search else 'llama-3.3-70b-versatile')
                         fallback_messages = [dict(message) for message in messages]
-                        if web_search:
+                        if web_search and asks_official_exam_search:
                             fallback_messages[0]['content'] += (
-                                '\n\nLƯU Ý VỀ KHẢ NĂNG: Google Search hiện không khả dụng do Gemini '
-                                'bị giới hạn quota. Không được giả vờ đã tìm kiếm web, không bịa nguồn hoặc '
-                                'đường dẫn. Hãy trả lời dựa trên kiến thức sẵn có và nói rõ rằng chưa thể '
-                                'xác minh thông tin mới trên web.'
+                                '\n\nKHI TRA CỨU ĐỀ THI ĐỊA PHƯƠNG: dùng browser search để tìm đúng năm, '
+                                'cấp học, môn và kỳ thi. Ưu tiên website cơ quan giáo dục, trường học hoặc '
+                                'nguồn đăng tải đề gốc; xác minh tiêu đề và địa phương. Nêu rõ điều chưa '
+                                'xác minh; không tự dựng đề hoặc bịa URL.'
                             )
-                        groq_body = json.dumps({
+                        groq_payload = {
                             'model': groq_model,
                             'messages': fallback_messages,
                             'temperature': 0.35,
-                            'max_tokens': 2200
-                        }).encode('utf-8')
+                            'max_completion_tokens': 2200 if web_search else None
+                        }
+                        if web_search:
+                            groq_payload.update({
+                                'reasoning_effort': 'low',
+                                'tool_choice': 'required',
+                                'tools': [{'type': 'browser_search'}]
+                            })
+                        else:
+                            groq_payload['max_tokens'] = 2200
+                            groq_payload.pop('max_completion_tokens', None)
+                        groq_body = json.dumps(groq_payload).encode('utf-8')
                         groq_req = urllib.request.Request(
                             groq_base + '/chat/completions',
                             data=groq_body,
@@ -762,15 +774,15 @@ def register_ai_routes(app, current_user, connect, database_path):
                                 )
                             if isinstance(fallback_answer, str) and fallback_answer.strip():
                                 notice = (
-                                    '*(Gemini đang quá tải/hết quota; câu trả lời được chuyển sang Groq. '
-                                    + ('Yêu cầu tìm kiếm web chưa được thực hiện.\n\n' if web_search else '')
+                                    '*(Gemini đang quá tải/hết quota; câu trả lời được chuyển sang Groq'
+                                    + (' với Browser Search.' if web_search else '.')
                                     + ')*\n\n'
                                 )
                                 return jsonify(
                                     reply=notice + fallback_answer.strip(),
                                     model='Groq/' + groq_model,
                                     sources=[],
-                                    web_search=False,
+                                    web_search=web_search,
                                     mode=mode,
                                     fallback=True
                                 )
@@ -842,6 +854,17 @@ def register_ai_routes(app, current_user, connect, database_path):
             'temperature': 0.35,
             'max_tokens': 2200
         }
+        if provider == 'groq' and web_search and not image_data:
+            # Groq's browser_search is available on GPT-OSS models.
+            model = os.getenv('GROQ_SEARCH_MODEL', 'openai/gpt-oss-20b').strip() or 'openai/gpt-oss-20b'
+            body_data.update({
+                'model': model,
+                'reasoning_effort': 'low',
+                'max_completion_tokens': 2200,
+                'tool_choice': 'required',
+                'tools': [{'type': 'browser_search'}]
+            })
+            body_data.pop('max_tokens', None)
         if provider == 'openai' and web_search and not image_data:
             body_data['web_search_options'] = {}
         body = json.dumps(body_data).encode('utf-8')
