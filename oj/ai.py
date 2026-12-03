@@ -717,8 +717,7 @@ def register_ai_routes(app, current_user, connect, database_path):
                     app.logger.warning('TranTu AI Gemini models unavailable: %s', last_failure or 'unknown error')
 
                     # Gemini quota/overload fallback for text-only requests.
-                    # Groq cannot replace image understanding or Google Search grounding,
-                    # so never silently pretend those capabilities were used.
+                    # Groq browser_search can replace web lookup, but not image understanding.
                     groq_key = os.getenv('GROQ_API_KEY', '').strip()
                     if not image_data and groq_key:
                         groq_base = os.getenv(
@@ -739,19 +738,20 @@ def register_ai_routes(app, current_user, connect, database_path):
                             )
                         groq_payload = {
                             'model': groq_model,
-                            'messages': fallback_messages,
-                            'temperature': 0.35,
-                            'max_completion_tokens': 2200 if web_search else None
+                            'messages': fallback_messages
                         }
                         if web_search:
                             groq_payload.update({
+                                'max_completion_tokens': 2200,
                                 'reasoning_effort': 'low',
                                 'tool_choice': 'required',
                                 'tools': [{'type': 'browser_search'}]
                             })
                         else:
-                            groq_payload['max_tokens'] = 2200
-                            groq_payload.pop('max_completion_tokens', None)
+                            groq_payload.update({
+                                'temperature': 0.35,
+                                'max_tokens': 2200
+                            })
                         groq_body = json.dumps(groq_payload).encode('utf-8')
                         groq_req = urllib.request.Request(
                             groq_base + '/chat/completions',
@@ -795,7 +795,7 @@ def register_ai_routes(app, current_user, connect, database_path):
                         ), 503
                     if web_search:
                         return jsonify(
-                            error='Gemini đang bị giới hạn quota; Groq dự phòng cũng không hỗ trợ Google Search trong cấu hình hiện tại. Bạn có thể tắt tìm kiếm web để tiếp tục chat.'
+                            error='Gemini đang bị giới hạn quota và Groq Browser Search chưa khả dụng. Hãy kiểm tra GROQ_API_KEY, quyền truy cập model GROQ_SEARCH_MODEL và thử lại.'
                         ), 503
                     return jsonify(
                         error='Gemini đang bị giới hạn quota và Groq dự phòng hiện không khả dụng. Vui lòng thử lại sau.'
@@ -865,6 +865,7 @@ def register_ai_routes(app, current_user, connect, database_path):
                 'tools': [{'type': 'browser_search'}]
             })
             body_data.pop('max_tokens', None)
+            body_data.pop('temperature', None)
         if provider == 'openai' and web_search and not image_data:
             body_data['web_search_options'] = {}
         body = json.dumps(body_data).encode('utf-8')
