@@ -715,7 +715,79 @@ def register_ai_routes(app, current_user, connect, database_path):
 
                 if result is None:
                     app.logger.warning('TranTu AI Gemini models unavailable: %s', last_failure or 'unknown error')
-                    return jsonify(error='Gemini hiện chưa phản hồi ổn định ở model chính và dự phòng. Hãy đợi một chút rồi gửi lại. (' + (last_failure[:120] or 'temporary error') + ')'), 503
+
+                    # Gemini quota/overload fallback for text-only requests.
+                    # Groq cannot replace image understanding or Google Search grounding,
+                    # so never silently pretend those capabilities were used.
+                    groq_key = os.getenv('GROQ_API_KEY', '').strip()
+                    if not image_data and groq_key:
+                        groq_base = os.getenv(
+                            'GROQ_BASE_URL', 'https://api.groq.com/openai/v1'
+                        ).strip().rstrip('/')
+                        groq_model = os.getenv(
+                            'GROQ_MODEL', 'llama-3.3-70b-versatile'
+                        ).strip() or 'llama-3.3-70b-versatile'
+                        fallback_messages = [dict(message) for message in messages]
+                        if web_search:
+                            fallback_messages[0]['content'] += (
+                                '\\n\\nLƯU Ý VỀ KHẢ NĂNG: Google Search hiện không khả dụng do Gemini '
+                                'bị giới hạn quota. Không được giả vờ đã tìm kiếm web, không bịa nguồn hoặc '
+                                'đường dẫn. Hãy trả lời dựa trên kiến thức sẵn có và nói rõ rằng chưa thể '
+                                'xác minh thông tin mới trên web.'
+                            )
+                        groq_body = json.dumps({
+                            'model': groq_model,
+                            'messages': fallback_messages,
+                            'temperature': 0.35,
+                            'max_tokens': 2200
+                        }).encode('utf-8')
+                        groq_req = urllib.request.Request(
+                            groq_base + '/chat/completions',
+                            data=groq_body,
+                            headers={
+                                'Authorization': 'Bearer ' + groq_key,
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json'
+                            },
+                            method='POST'
+                        )
+                        try:
+                            with urllib.request.urlopen(groq_req, timeout=55) as response:
+                                groq_result = json.loads(response.read().decode('utf-8'))
+                            fallback_answer = groq_result['choices'][0]['message']['content']
+                            if isinstance(fallback_answer, list):
+                                fallback_answer = ''.join(
+                                    part.get('text', '') for part in fallback_answer
+                                    if isinstance(part, dict)
+                                )
+                            if isinstance(fallback_answer, str) and fallback_answer.strip():
+                                notice = (
+                                    '*(Gemini đang quá tải/hết quota; câu trả lời được chuyển sang Groq. '
+                                    + ('Yêu cầu tìm kiếm web chưa được thực hiện.\\n\\n' if web_search else '')
+                                    + ')*\\n\\n'
+                                )
+                                return jsonify(
+                                    reply=notice + fallback_answer.strip(),
+                                    model='Groq/' + groq_model,
+                                    sources=[],
+                                    web_search=False,
+                                    mode=mode,
+                                    fallback=True
+                                )
+                        except Exception:
+                            app.logger.exception('TranTu AI Groq fallback after Gemini failure failed')
+
+                    if image_data:
+                        return jsonify(
+                            error='Gemini đang bị giới hạn quota và không thể xử lý ảnh lúc này. Hãy thử lại sau hoặc gửi ảnh khi Gemini hoạt động trở lại.'
+                        ), 503
+                    if web_search:
+                        return jsonify(
+                            error='Gemini đang bị giới hạn quota; Groq dự phòng cũng không hỗ trợ Google Search trong cấu hình hiện tại. Bạn có thể tắt tìm kiếm web để tiếp tục chat.'
+                        ), 503
+                    return jsonify(
+                        error='Gemini đang bị giới hạn quota và Groq dự phòng hiện không khả dụng. Vui lòng thử lại sau.'
+                    ), 503
 
                 candidate = (result.get('candidates') or [{}])[0]
                 answer = ''.join(part.get('text', '') for part in (candidate.get('content') or {}).get('parts', []) if isinstance(part, dict))
