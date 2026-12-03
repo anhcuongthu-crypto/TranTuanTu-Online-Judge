@@ -643,7 +643,7 @@ def register_ai_routes(app, current_user, connect, database_path):
                     'parts': parts
                 })
             search_guidance = (
-                '\\n\\nKHI TÌM ĐỀ THI THANH HÓA: dùng Google Search để tìm đúng năm, cấp học, môn và kỳ thi nếu người dùng nêu. '
+                '\n\nKHI TÌM ĐỀ THI THANH HÓA: dùng Google Search để tìm đúng năm, cấp học, môn và kỳ thi nếu người dùng nêu. '
                 'Ưu tiên website cơ quan giáo dục, trường học hoặc nguồn đăng tải đề gốc; kiểm tra tiêu đề, địa phương, năm và đơn vị ra đề. '
                 'Nêu rõ phần nào xác minh được, gắn đường dẫn nguồn trực tiếp tìm được. Không tự dựng đề rồi nói là đề thật; '
                 'nếu chỉ tìm thấy trang giới thiệu hoặc không truy cập được PDF thì nói rõ và đưa link nguồn để người dùng mở. '
@@ -730,7 +730,7 @@ def register_ai_routes(app, current_user, connect, database_path):
                         fallback_messages = [dict(message) for message in messages]
                         if web_search:
                             fallback_messages[0]['content'] += (
-                                '\\n\\nLƯU Ý VỀ KHẢ NĂNG: Google Search hiện không khả dụng do Gemini '
+                                '\n\nLƯU Ý VỀ KHẢ NĂNG: Google Search hiện không khả dụng do Gemini '
                                 'bị giới hạn quota. Không được giả vờ đã tìm kiếm web, không bịa nguồn hoặc '
                                 'đường dẫn. Hãy trả lời dựa trên kiến thức sẵn có và nói rõ rằng chưa thể '
                                 'xác minh thông tin mới trên web.'
@@ -763,8 +763,8 @@ def register_ai_routes(app, current_user, connect, database_path):
                             if isinstance(fallback_answer, str) and fallback_answer.strip():
                                 notice = (
                                     '*(Gemini đang quá tải/hết quota; câu trả lời được chuyển sang Groq. '
-                                    + ('Yêu cầu tìm kiếm web chưa được thực hiện.\\n\\n' if web_search else '')
-                                    + ')*\\n\\n'
+                                    + ('Yêu cầu tìm kiếm web chưa được thực hiện.\n\n' if web_search else '')
+                                    + ')*\n\n'
                                 )
                                 return jsonify(
                                     reply=notice + fallback_answer.strip(),
@@ -815,7 +815,7 @@ def register_ai_routes(app, current_user, connect, database_path):
         endpoint = base_url + '/chat/completions'
         if provider == 'openai' and web_search and not image_data:
             messages[0]['content'] += (
-                '\\n\\nKHI TÌM KIẾM WEB: hãy tra cứu thông tin mới từ các nguồn đáng tin cậy, ưu tiên nguồn chính thức. '
+                '\n\nKHI TÌM KIẾM WEB: hãy tra cứu thông tin mới từ các nguồn đáng tin cậy, ưu tiên nguồn chính thức. '
                 'Với đề thi địa phương, xác minh tỉnh/thành, năm, cấp học, môn và đơn vị ra đề; cung cấp link nguồn trực tiếp và link PDF nếu có. '
                 'Không tự dựng đề rồi nói là đề thật; nếu không tìm thấy bản gốc thì nói rõ.'
             )
