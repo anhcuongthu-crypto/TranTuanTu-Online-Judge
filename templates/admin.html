@@ -657,6 +657,19 @@ ion>
     placeholder="Nhập tên tác giả (có thể để trống)"
 >
 
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
+    <div>
+        <label for="problem-time-limit">Time Limit (giây)</label>
+        <input id="problem-time-limit" type="number" min="0.1" max="30" step="0.1" value="1" required>
+        <small class="muted">Giới hạn thời gian chạy cho mỗi test.</small>
+    </div>
+    <div>
+        <label for="problem-memory-limit">Memory Limit (KB)</label>
+        <input id="problem-memory-limit" type="number" min="2048" step="1024" value="256000" required>
+        <small class="muted">Giới hạn bộ nhớ cho mỗi test.</small>
+    </div>
+</div>
+
 <label for="problem-exam-set">Phân loại hiển thị</label>
 <select id="problem-exam-set">
     <option value="">Bài luyện tập thông thường</option>
@@ -727,6 +740,8 @@ ion>
         const constraintsEditor =
             document.getElementById('subtask-constraints');
         const authorInput = document.getElementById('problem-author');
+        const timeLimitInput = document.getElementById('problem-time-limit');
+        const memoryLimitInput = document.getElementById('problem-memory-limit');
         const examSetSelect = document.getElementById('problem-exam-set');
         const examSetNameInput = document.getElementById('problem-exam-set-name');
         const adminProblemSearch = document.getElementById('admin-problem-search');
@@ -815,6 +830,8 @@ ion>
     editor.value = '';
     constraintsEditor.value = '';
     authorInput.value = '';
+    timeLimitInput.value = '1';
+    memoryLimitInput.value = '256000';
     examSetSelect.value = '';
     examSetNameInput.value = '';
     examSetNameInput.hidden = true;
@@ -1063,6 +1080,8 @@ ion>
         editingId = String(problem.id);
 
         editor.value = JSON.stringify(problem, null, 2);
+        timeLimitInput.value = Number(problem.time_limit || 1);
+        memoryLimitInput.value = Number(problem.memory_limit || 256000);
         examSetSelect.value = String(problem.exam_set || '').trim() ? 'custom' : '';
         examSetNameInput.value = problem.exam_set || '';
         examSetNameInput.hidden = examSetSelect.value !== 'custom';
@@ -1235,6 +1254,17 @@ ion>
                 return;
             }
             problem.author = authorInput.value.trim();
+
+            const timeLimit = Number(timeLimitInput.value);
+            const memoryLimit = Number(memoryLimitInput.value);
+            if (!Number.isFinite(timeLimit) || timeLimit < 0.1 || timeLimit > 30 ||
+                !Number.isFinite(memoryLimit) || memoryLimit < 2048) {
+                showMessage('Time Limit phải từ 0.1 đến 30 giây; Memory Limit phải từ 2048 KB trở lên.', true);
+                return;
+            }
+            problem.time_limit = timeLimit;
+            problem.memory_limit = Math.floor(memoryLimit);
+
             if (examSetSelect.value === 'custom') {
                 const examName = examSetNameInput.value.trim();
                 if (!examName) {
