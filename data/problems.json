@@ -1,1 +1,92 @@
-[]
+[
+  {
+    "id": "bn_hsg9_26_a",
+    "title": "TỔNG ƯỚC",
+    "statement": "Cho ba số nguyên dương a, b, c. Gọi T(n) là tổng tất cả các ước nguyên dương của n. Hãy tính giá trị lớn nhất trong ba số T(a), T(b), T(c).",
+    "input_format": "Một dòng gồm ba số nguyên dương a, b, c.",
+    "output_format": "In ra một số nguyên là max(T(a), T(b), T(c)).",
+    "constraints": "1 <= a, b, c <= 10^12.",
+    "sample_input": "8 13 10",
+    "sample_output": "18",
+    "total_score": 10,
+    "time_limit": 1,
+    "memory_limit": 1024000,
+    "use_freopen": false,
+    "input_file": "",
+    "output_file": "",
+    "subtasks": [
+      {
+        "id": "1",
+        "name": "Subtask 1",
+        "score": 4,
+        "constraints": "1 <= a, b, c <= 10^6",
+        "tests": [
+          {
+            "input": "1 1 1\n",
+            "output": "1\n"
+          },
+          {
+            "input": "2 3 5\n",
+            "output": "6\n"
+          },
+          {
+            "input": "8 13 10\n",
+            "output": "18\n"
+          },
+          {
+            "input": "4 8 16\n",
+            "output": "31\n"
+          },
+          {
+            "input": "12 36 100\n",
+            "output": "217\n"
+          },
+          {
+            "input": "999983 999979 1000000\n",
+            "output": "2480437\n"
+          }
+        ]
+      },
+      {
+        "id": "2",
+        "name": "Subtask 2",
+        "score": 3,
+        "constraints": "1 <= a, b, c <= 10^9",
+        "tests": [
+          {
+            "input": "1000000007 999999937 999999929\n",
+            "output": "1000000008\n"
+          },
+          {
+            "input": "720720 831600 982800\n",
+            "output": "4305280\n"
+          },
+          {
+            "input": "999999937 999999929 999999893\n",
+            "output": "999999938\n"
+          }
+        ]
+      },
+      {
+        "id": "3",
+        "name": "Subtask 3",
+        "score": 3,
+        "constraints": "1 <= a, b, c <= 10^12",
+        "tests": [
+          {
+            "input": "1000000000000 549755813888 847288609443\n",
+            "output": "2499694822171\n"
+          },
+          {
+            "input": "999999999989 999999999967 9999999967\n",
+            "output": "1000030351600\n"
+          },
+          {
+            "input": "999999999999 999999999998 999999999997\n",
+            "output": "2063316971520\n"
+          }
+        ]
+      }
+    ]
+  }
+]
