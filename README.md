@@ -54,3 +54,17 @@ The application supports SQLite for local development/tests and PostgreSQL for a
 
 The schema initializer creates missing tables and adds known missing columns in place. It does not drop tables or delete account/contest rows. The existing application data in a SQLite file is **not automatically copied** into PostgreSQL just by setting `DATABASE_URL`; back up and migrate any records that exist only in the old SQLite database before switching storage. Never commit the database URL, password, or API tokens to this repository.
 
+
+## Chấm điểm theo kiểu VNOI / Codeforces
+
+Mỗi bài hỗ trợ `time_limit` (giây) và `memory_limit` (KB); các giới hạn này được gửi tới Judge0 cho từng test. Judge0 chịu trách nhiệm cô lập tiến trình và áp dụng giới hạn tài nguyên, vì vậy cần cấu hình một instance Judge0 có sandbox hoạt động đúng.
+
+Mặc định, TranTu OJ giữ cách tính điểm tương thích cũ: điểm được chia theo từng test trong subtask. Để chấm kiểu VNOI (chỉ nhận điểm subtask khi **tất cả** test trong subtask đều AC), thêm trường sau vào object bài trong `data/problems.json` hoặc dữ liệu bài do admin quản lý:
+
+```json
+{
+  "scoring_mode": "subtask"
+}
+```
+
+Giá trị `"test"` hoặc bỏ trường này sẽ giữ cách chấm từng test. Test ẩn vẫn được giữ ở phía server; API bài tập công khai chỉ trả metadata subtask, không trả nội dung input/output của test.

@@ -340,11 +340,14 @@ def _build_progress_details(problem, results):
     total = 0
     offset = 0
 
+    scoring_mode = str(problem.get('scoring_mode', 'test')).lower()
+
     for st in problem.get('subtasks', []):
         tests = st.get('tests', [])
         test_scores = _get_test_scores(st)
         sub_details = []
         subtask_score = 0.0
+        all_accepted = True
         total += len(tests)
 
         for index, test in enumerate(tests):
@@ -356,6 +359,8 @@ def _build_progress_details(problem, results):
 
             max_test_score = test_scores[index]
             earned = max_test_score if status == 'Accepted' else 0.0
+            if status != 'Accepted':
+                all_accepted = False
             subtask_score += earned
             message = (
                 result.get('compile_output')
@@ -373,12 +378,18 @@ def _build_progress_details(problem, results):
                 'message': str(message)[:1000]
             })
 
-        score += subtask_score
+        awarded_score = (
+            sum(test_scores)
+            if scoring_mode == 'subtask' and all_accepted
+            else (0.0 if scoring_mode == 'subtask' else subtask_score)
+        )
+        score += awarded_score
         details.append({
             'subtask': st.get('id'),
             'name': st.get('name', ''),
-            'score': subtask_score,
+            'score': awarded_score,
             'max_score': sum(test_scores),
+            'passed': all_accepted,
             'tests': sub_details
         })
         offset += len(tests)
@@ -557,6 +568,7 @@ def _run_job(
             tests = st.get('tests', [])
             sub_details = []
             subtask_score = 0
+            all_accepted = True
 
             for i, test in enumerate(tests):
                 result_index = first + i
@@ -577,6 +589,7 @@ def _run_job(
                     subtask_score += earned
                 else:
                     earned = 0
+                    all_accepted = False
 
                 if _is_compile_error(status):
                     compile_error = True
@@ -600,12 +613,19 @@ def _run_job(
                     'message': str(message)[:1000]
                 })
 
-            score += subtask_score
+            scoring_mode = str(problem.get('scoring_mode', 'test')).lower()
+            awarded_score = (
+                sum(test_scores)
+                if scoring_mode == 'subtask' and all_accepted
+                else (0.0 if scoring_mode == 'subtask' else subtask_score)
+            )
+            score += awarded_score
             details.append({
                 'subtask': st.get('id'),
                 'name': st.get('name', ''),
-                'score': subtask_score,
+                'score': awarded_score,
                 'max_score': sum(test_scores),
+                'passed': all_accepted,
                 'tests': sub_details
             })
 
