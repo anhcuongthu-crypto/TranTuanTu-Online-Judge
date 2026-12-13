@@ -184,10 +184,10 @@
             <select id="filter-category" aria-label="Lọc theo chủ đề">
                 <option value="" data-i18n="problemset_all_topics">Tất cả chủ đề</option>
             </select>
-            <select id="filter-difficulty" aria-label="Lọc theo độ khó">
+            <select id="filter-difficulty" aria-label="Lọc theo độ khó" style="display:none!important">
                 <option value="" data-i18n="problemset_all_difficulties">Mọi độ khó</option>
             </select>
-            <select id="filter-tag" aria-label="Lọc theo nhãn kỹ thuật">
+            <select id="filter-tag" aria-label="Lọc theo nhãn kỹ thuật" style="display:none!important">
                 <option value="">Tất cả tag</option>
             </select>
             <select id="filter-status" aria-label="Lọc theo trạng thái">
@@ -278,29 +278,10 @@
 @media(max-width:560px){.problemset-saved-filter{font-size:12px}.problem-save-btn{width:30px;height:30px}}
 </style>
 
-<style id="trantu-clueoj-search-only">
-/* Ẩn bộ lọc độ khó và kỹ thuật; giữ phần tử để bộ lọc JS hiện tại không lỗi */
-.problemset-filters #filter-difficulty,
-.problemset-filters #filter-tag{
-  display:none!important;
-}
-.problemset-filters{
-  gap:9px!important;
-}
-.problemset-filter-title{
-  font-size:19px!important;
-}
-.problemset-search input{
-  min-height:42px!important;
-  font-size:14px!important;
-}
-@media(max-width:900px){
-  .problemset-filters{
-    grid-template-columns:1fr!important;
-  }
-}
-</style>
 
+<style id="trantu-clueoj-search-only">
+.problemset-filters #filter-difficulty,.problemset-filters #filter-tag{display:none!important}
+</style>
 {% endblock %}
 
 
