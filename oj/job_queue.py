@@ -340,7 +340,7 @@ def _build_progress_details(problem, results):
     total = 0
     offset = 0
 
-    scoring_mode = str(problem.get('scoring_mode', 'test')).lower()
+    scoring_mode = str(problem.get('scoring_mode', 'subtask')).lower()
 
     for st in problem.get('subtasks', []):
         tests = st.get('tests', [])
@@ -613,7 +613,7 @@ def _run_job(
                     'message': str(message)[:1000]
                 })
 
-            scoring_mode = str(problem.get('scoring_mode', 'test')).lower()
+            scoring_mode = str(problem.get('scoring_mode', 'subtask')).lower()
             awarded_score = (
                 sum(test_scores)
                 if scoring_mode == 'subtask' and all_accepted
