@@ -1253,4 +1253,53 @@ const response = await fetch(
 @media(max-width:1050px){.submissions-page .submissions-layout{grid-template-columns:minmax(0,1fr) 360px!important;gap:18px!important}.submissions-page .donut-chart{width:245px!important;height:245px!important}}
 @media(max-width:760px){.clue-submission-tabs{margin-bottom:16px;overflow-x:auto}.submissions-page{padding:12px 10px 30px!important}.submissions-page .submissions-layout{grid-template-columns:1fr!important}.submissions-page .submission-sidebar{grid-template-columns:1fr!important;gap:16px!important}.submissions-page .donut-chart{width:260px!important;height:260px!important}}
 </style>
+
+<style id="trantu-clueoj-final-polish">
+/* Final ClueOJ-inspired refinement — submissions page only */
+.clue-submission-tabs{
+  max-width:1500px!important;margin:0 auto!important;padding:0 30px!important;
+  background:#fff!important;border-bottom:1px solid #cfd8df!important;
+}
+.clue-submission-tabs a{font-family:Arial,sans-serif!important;font-size:15px!important;padding:11px 18px!important}
+.clue-submission-tabs a.active{font-weight:600!important;border-color:#cfd8df!important;border-bottom-color:#fff!important}
+.submissions-page{font-family:Arial,Helvetica,sans-serif!important;background:transparent!important}
+.submissions-page .submissions-header{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  gap:14px!important;margin:0 0 18px!important;padding:0 0 13px!important;
+  border-bottom:1px solid #e1e7ec!important;
+}
+.submissions-page .submissions-header h1{font-size:23px!important;font-weight:500!important;letter-spacing:0!important;color:#263f55!important}
+.submissions-page .submissions-header .eyebrow{font-size:10px!important;letter-spacing:1.2px!important}
+.submissions-page .submissions-header .muted{font-size:13px!important}
+.submissions-page #refresh-btn{padding:8px 13px!important;border:1px solid #cbd8e2!important;border-radius:4px!important;background:#f7fafc!important;color:#315b7e!important;font-size:13px!important;white-space:nowrap!important}
+.submissions-page .submission-list-heading h2{font-size:19px!important;font-weight:500!important}
+.submissions-page .submission-list-card,.submissions-page .side-panel{border-radius:3px!important;border-color:#cfd8df!important}
+.submissions-page .submission-list-table tbody tr.submission-row{grid-template-columns:104px minmax(0,1fr) 142px!important;min-height:78px!important}
+.submissions-page .submission-list-table tbody tr.submission-row td{border-right:1px solid #e0e5e9!important}
+.submissions-page .submission-list-table tbody tr.submission-row .submission-time-cell{border-right:0!important}
+.submissions-page .submission-info-cell .problem-link{font-size:15px!important;color:#3675a5!important}
+.submissions-page .submission-meta{font-size:12px!important;color:#7b8995!important}
+.submissions-page .score-cell strong{font-size:15px!important}
+.submissions-page .side-panel h2{font-size:18px!important;font-weight:500!important;background:#193b58!important}
+.submissions-page .side-panel-content input:focus,.submissions-page .side-panel-content select:focus{
+  outline:2px solid rgba(40,121,189,.16)!important;border-color:#6d9fc5!important;
+}
+.submissions-page .filter-submit{background:#08758b!important}
+.submissions-page .stats-content{background:#fff!important}
+.submissions-page .stat-legend{line-height:1.7!important}
+.submissions-page .accepted-rate{font-size:13px!important}
+.submissions-page .list-footer{border-top:1px solid #e5eaee!important;background:#fbfcfd!important}
+.submissions-page .pagination-tools select{height:29px!important}
+.submissions-page .page-button:hover:not(:disabled){background:#edf5fa!important}
+.submissions-page .detail-panel{border-top:1px solid #dce4ea!important}
+.submissions-page .detail-subtask{border-radius:3px!important}
+@media(max-width:760px){
+ .clue-submission-tabs{padding:0 10px!important}
+ .submissions-page .submissions-header{display:flex!important;align-items:flex-start!important}
+ .submissions-page .submissions-header h1{font-size:20px!important}
+ .submissions-page .submission-list-table tbody tr.submission-row{grid-template-columns:76px minmax(0,1fr)!important}
+ .submissions-page .submission-list-table tbody tr.submission-row .submission-time-cell{grid-column:2!important}
+}
+</style>
+
 {% endblock %}
