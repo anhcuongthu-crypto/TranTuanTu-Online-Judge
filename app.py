@@ -637,6 +637,9 @@ def create_app(test_config=None):
         nonlocal problems_cache
         with problems_cache_lock:
             problems_cache = data
+
+    def published_problems():
+        return [p for p in problems() if p.get('published', True) is not False]
         # ==================== INTERNAL PROBLEM TRANSLATIONS ====================
     # Translations are authored and version-controlled with the problem bank.
     # No third-party translation service or outbound HTTP request is used.
@@ -813,7 +816,7 @@ def create_app(test_config=None):
         item['is_visible'] = bool(item['is_visible'])
         item['problem_ids'] = [r['problem_id'] for r in ids]
 
-        bank = {str(p['id']): p for p in problems()}
+        bank = {str(p['id']): p for p in published_problems()}
         custom = {
             str(p['problem_id']): dict(p)
             for p in custom_rows
@@ -923,7 +926,7 @@ Sitemap: https://trantuantu-online-judge.onrender.com/sitemap.xml
             'https://trantuantu-online-judge.onrender.com/leaderboard',
         ]
 
-        for p in problems():
+        for p in published_problems():
             pid = quote(str(p['id']), safe='')
             urls.append(
                 'https://trantuantu-online-judge.onrender.com/problems/' + pid
@@ -1161,7 +1164,7 @@ Sitemap: https://trantuantu-online-judge.onrender.com/sitemap.xml
 
     @app.get('/problems/<pid>')
     def problem_page(pid):
-        p = next((x for x in problems() if str(x['id']) == pid), None)
+        p = next((x for x in published_problems() if str(x['id']) == pid), None)
         if p:
             return render_template('problem.html', problem=p)
         return render_template('not_found.html'), 404
@@ -1219,7 +1222,7 @@ Sitemap: https://trantuantu-online-judge.onrender.com/sitemap.xml
                         p['subtasks'] = []
         else:
             p = next(
-                (x for x in problems() if str(x.get('id')) == str(pid)),
+                (x for x in published_problems() if str(x.get('id')) == str(pid)),
                 None
             )
 
@@ -1252,7 +1255,7 @@ Sitemap: https://trantuantu-online-judge.onrender.com/sitemap.xml
                 'subtasks_count': len(p.get('subtasks', [])),
                 'time_limit': p.get('time_limit', 1)
             }
-            for p in problems()
+            for p in published_problems()
         ])
         # Danh sách ít thay đổi: cho trình duyệt dùng cache ngắn để mở lại nhanh.
         response.headers['Cache-Control'] = (
@@ -1263,7 +1266,7 @@ Sitemap: https://trantuantu-online-judge.onrender.com/sitemap.xml
     @app.get('/api/problems/<pid>')
     def api_problem(pid):
         p = next(
-            (x for x in problems() if str(x.get('id')) == pid),
+            (x for x in published_problems() if str(x.get('id')) == pid),
             None
         )
         if not p:
@@ -1320,7 +1323,7 @@ Sitemap: https://trantuantu-online-judge.onrender.com/sitemap.xml
             p.setdefault('created_by', 'Admin')
         else:
             p = next(
-                (x for x in problems() if str(x.get('id')) == str(pid)),
+                (x for x in published_problems() if str(x.get('id')) == str(pid)),
                 None
             )
             if not p:
@@ -4089,6 +4092,7 @@ Sitemap: https://trantuantu-online-judge.onrender.com/sitemap.xml
             old = problems(refresh=True)
             if not d.get('id') or any(p['id'] == d['id'] for p in old):
                 return jsonify(error='ID thiếu hoặc đã tồn tại.'), 400
+            d['published'] = False
             set_freopen_settings(d)
             validate_problem(d)
             old.append(d)
@@ -4116,6 +4120,7 @@ Sitemap: https://trantuantu-online-judge.onrender.com/sitemap.xml
                 return jsonify(error='Không tìm thấy bài.'), 404
 
             d['id'] = pid
+            d['published'] = bool(d.get('published', old[idx].get('published', True)))
             d['author'] = str(
                 d.get('author', old[idx].get('author', ''))
             ).strip()
@@ -4132,6 +4137,25 @@ Sitemap: https://trantuantu-online-judge.onrender.com/sitemap.xml
 
         except Exception as e:
             return jsonify(error=str(e)), 400
+    @app.post('/api/admin/problems/<pid>/publish')
+    def admin_publish_problem(pid):
+        if not admin_required():
+            return jsonify(error='Chỉ admin.'), 403
+        try:
+            old = problems(refresh=True)
+            idx = next((i for i, p in enumerate(old) if str(p.get('id')) == str(pid)), None)
+            if idx is None:
+                return jsonify(error='Không tìm thấy bài.'), 404
+            candidate = dict(old[idx])
+            candidate['published'] = True
+            validate_problem(candidate)
+            old[idx] = candidate
+            save_problems(old, app.config['PROBLEMS_PATH'])
+            update_problems_cache(old)
+            return jsonify(ok=True, id=pid, published=True)
+        except Exception as e:
+            return jsonify(error=str(e)), 400
+
     @app.delete('/api/admin/problems/<pid>')
     def admin_delete_problem(pid):
         if not admin_required():
