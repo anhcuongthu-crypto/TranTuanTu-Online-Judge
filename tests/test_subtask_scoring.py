@@ -45,11 +45,21 @@ def test_vnoi_subtask_awards_full_score_when_all_tests_pass():
     assert details[0]["passed"] is True
 
 
-def test_legacy_test_scoring_remains_the_default():
+def test_legacy_test_scoring_can_be_selected_explicitly():
     details, score, _, _ = _build_progress_details(
-        _problem(None),
+        _problem("test"),
         [{"status": "Accepted"}, {"status": "Wrong Answer"}],
     )
 
     assert score == 5
     assert details[0]["score"] == 5
+
+
+def test_vnoi_subtask_scoring_is_the_default():
+    details, score, _, _ = _build_progress_details(
+        _problem(None),
+        [{"status": "Accepted"}, {"status": "Wrong Answer"}],
+    )
+
+    assert score == 0
+    assert details[0]["passed"] is False
