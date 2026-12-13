@@ -324,6 +324,32 @@ def validate_problem(p):
         if not math.isfinite(score) or score <= 0:
             raise ValueError('Điểm subtask phải là số dương hữu hạn.')
 
+        # Mỗi subtask có thể ghi time_limit (giây) và
+        # memory_limit (KB) riêng. Nếu bỏ trống, dùng giới hạn cấp bài
+        # để tương thích các bài cũ.
+        try:
+            subtask_time = float(
+                subtask.get('time_limit', p.get('time_limit', 1))
+            )
+            subtask_memory = float(
+                subtask.get('memory_limit', p.get('memory_limit', 256000))
+            )
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise ValueError('Time/Memory Limit của subtask không hợp lệ.') from exc
+
+        if (
+            not math.isfinite(subtask_time)
+            or subtask_time < 0.1
+            or subtask_time > 30
+        ):
+            raise ValueError('Time Limit mỗi subtask phải từ 0.1 đến 30 giây.')
+
+        if (
+            not math.isfinite(subtask_memory)
+            or subtask_memory < 2048
+        ):
+            raise ValueError('Memory Limit mỗi subtask phải từ 2048 KB trở lên.')
+
         tests = subtask.get('tests')
         if not isinstance(tests, list) or not tests:
             raise ValueError('Mỗi subtask cần ít nhất một test.')
