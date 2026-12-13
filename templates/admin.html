@@ -3091,7 +3091,7 @@ contestTestContest.addEventListener('change', async () => {
     <label for="sm-new-sample-input">Input mẫu</label><textarea id="sm-new-sample-input" rows="2"></textarea>
     <label for="sm-new-sample-output">Output mẫu</label><textarea id="sm-new-sample-output" rows="2"></textarea>
     <label for="sm-new-tests">Test Subtask 1 (JSON array)</label><textarea id="sm-new-tests" rows="7" spellcheck="false" style="font-family:monospace" placeholder='[{"input":"5\\n","output":"5\\n"}]'>[{"input":"","output":""}]</textarea>
-    <div class="toolbar"><button type="button" id="sm-create" class="success">Tạo bài và lưu lên GitHub</button><button type="button" id="sm-new-cancel" class="secondary">Đóng</button></div>
+    <div class="toolbar"><button type="button" id="sm-create" class="success" onclick='document.getElementById("sm-create-message").textContent="Đã nhận cú nhấn từ trình duyệt; đang xử lý..."'>Tạo bài và lưu lên GitHub</button><button type="button" id="sm-new-cancel" class="secondary">Đóng</button></div>
     <div id="sm-create-message" class="message" aria-live="polite"></div>
   </div>
   </details>
@@ -3136,12 +3136,12 @@ contestTestContest.addEventListener('change', async () => {
   }
   // Gắn sự kiện tạo bài ngay sau khi DOM đã có đủ phần tử.
   const createButton = $('sm-create');
+  const btn = createButton;
   if (!createButton) {
     console.error('Không tìm thấy nút sm-create');
   } else {
     createButton.addEventListener('click', async (event) => {
       event.preventDefault();
-      const btn = createButton;
       try {
         sayCreate('Đang kiểm tra dữ liệu...');
         let tests;
