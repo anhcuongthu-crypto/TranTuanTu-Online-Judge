@@ -3245,12 +3245,25 @@ window.smCreateProblem = async function () {
     renderFields();
   }
   async function load(){
+    problemSelect.disabled=true;
+    problemSelect.replaceChildren(new Option('Đang kết nối máy chủ...',''));
+    say('Đang tải danh sách bài tập...');
     try{
-      bank=await request('/api/admin/problems');
+      const data=await request('/api/admin/problems');
+      if(!Array.isArray(data)) throw new Error('Máy chủ trả về dữ liệu không đúng định dạng.');
+      bank=data;
       problemSelect.replaceChildren(new Option('— Chọn bài tập —',''));
-      bank.forEach(p=>problemSelect.add(new Option(p.id+' — '+p.title,p.id)));
-      say('Đã tải '+bank.length+' bài tập.');
-    }catch(e){say('Không tải được danh sách bài: '+e.message,true);}
+      bank.forEach(p=>problemSelect.add(new Option((p.id||'')+' — '+(p.title||'Chưa có tên'),String(p.id))));
+      problemSelect.disabled=false;
+      say('Đã tải '+bank.length+' bài tập. Chọn một bài để quản lý Subtask.');
+    }catch(e){
+      bank=[];
+      problemSelect.replaceChildren(new Option('Lỗi tải danh sách: '+(e.message||'Không rõ lỗi'),''));
+      say('Không tải được danh sách bài: '+(e.message||'Không rõ lỗi')+'. Hãy tải lại trang hoặc đăng nhập lại tài khoản quản trị.',true);
+      console.error('Không tải được /api/admin/problems:',e);
+    }finally{
+      problemSelect.disabled=false;
+    }
   }
   problemSelect.addEventListener('change',()=>{
     const p=bank.find(x=>String(x.id)===problemSelect.value);
