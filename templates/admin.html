@@ -3092,6 +3092,7 @@ contestTestContest.addEventListener('change', async () => {
     <label for="sm-new-sample-output">Output mẫu</label><textarea id="sm-new-sample-output" rows="2"></textarea>
     <label for="sm-new-tests">Test Subtask 1 (JSON array)</label><textarea id="sm-new-tests" rows="7" spellcheck="false" style="font-family:monospace" placeholder='[{"input":"5\\n","output":"5\\n"}]'>[{"input":"","output":""}]</textarea>
     <div class="toolbar"><button type="button" id="sm-create" class="success">Tạo bài và lưu lên GitHub</button><button type="button" id="sm-new-cancel" class="secondary">Đóng</button></div>
+    <div id="sm-create-message" class="message" aria-live="polite"></div>
   </div>
   </details>
   <label for="sm-problem">Bài tập</label>
@@ -3123,8 +3124,10 @@ contestTestContest.addEventListener('change', async () => {
   const problemSelect=$('sm-problem'), subtaskSelect=$('sm-subtask');
   const fields={name:$('sm-name'),score:$('sm-score'),time:$('sm-time'),memory:$('sm-memory'),constraints:$('sm-constraints'),tests:$('sm-tests'),total:$('sm-total-score')};
   const message=$('sm-message');
+  const createMessage=$('sm-create-message');
   let bank=[], current=null;
   function say(text,error=false){message.textContent=text;message.className='message '+(error?'error-message':'success-message');}
+  function sayCreate(text,error=false){createMessage.textContent=text;createMessage.className='message '+(error?'error-message':'success-message');}
   async function request(url,options={}) {
     const res=await fetch(url,{...options,headers:{...(options.body?{'Content-Type':'application/json'}:{}),...(options.headers||{})}});
     const raw=await res.text(); let data={}; try{data=raw?JSON.parse(raw):{};}catch{data={message:raw};}
@@ -3205,12 +3208,12 @@ contestTestContest.addEventListener('change', async () => {
   $('sm-create').addEventListener('click',async()=>{
     const btn=$('sm-create');
     let tests;
-    try{tests=JSON.parse($('sm-new-tests').value);}catch(e){say('JSON test không hợp lệ: '+e.message,true);return;}
+    try{tests=JSON.parse($('sm-new-tests').value);}catch(e){sayCreate('JSON test không hợp lệ: '+e.message,true);return;}
     const id=$('sm-new-id').value.trim(), title=$('sm-new-title').value.trim(), statement=$('sm-new-statement').value.trim();
     const total=Number($('sm-new-total').value), time=Number($('sm-new-time').value), memory=Number($('sm-new-memory').value);
-    if(!id||!title||!statement){say('Cần nhập mã bài, tên bài và đề bài.',true);return;}
-    if(!Number.isFinite(total)||total<=0||!Number.isFinite(time)||time<0.1||time>30||!Number.isFinite(memory)||memory<2048){say('Kiểm tra tổng điểm, Time Limit và Memory Limit.',true);return;}
-    if(!Array.isArray(tests)||!tests.length||tests.some(t=>!t||typeof t.input!=='string'||typeof t.output!=='string')){say('Test phải là mảng JSON, mỗi test có input và output dạng chuỗi.',true);return;}
+    if(!id||!title||!statement){sayCreate('Cần nhập mã bài, tên bài và đề bài.',true);return;}
+    if(!Number.isFinite(total)||total<=0||!Number.isFinite(time)||time<0.1||time>30||!Number.isFinite(memory)||memory<2048){sayCreate('Kiểm tra tổng điểm, Time Limit và Memory Limit.',true);return;}
+    if(!Array.isArray(tests)||!tests.length||tests.some(t=>!t||typeof t.input!=='string'||typeof t.output!=='string')){sayCreate('Test phải là mảng JSON, mỗi test có input và output dạng chuỗi.',true);return;}
     const problem={
       id,title,statement,
       input_format:$('sm-new-input-format').value,
@@ -3229,8 +3232,8 @@ contestTestContest.addEventListener('change', async () => {
       current=JSON.parse(JSON.stringify(bank.find(p=>String(p.id)===id)||problem));
       renderSubtasks(0);
       $('sm-create-details').open=false;
-      say('Đã tạo bài '+title+' cùng Subtask 1 và bộ test. Tiếp tục thêm Subtask ngay tại đây.');
-    }catch(e){say('Tạo bài thất bại: '+e.message,true);}
+      sayCreate('Đã tạo bài '+title+' cùng Subtask 1 và bộ test.');
+    }catch(e){sayCreate('Tạo bài thất bại: '+e.message,true);}
     finally{btn.disabled=false;btn.textContent='Tạo bài và lưu lên GitHub';}
   });
   load();
