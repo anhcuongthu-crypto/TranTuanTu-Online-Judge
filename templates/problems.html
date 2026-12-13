@@ -184,12 +184,6 @@
             <select id="filter-category" aria-label="Lọc theo chủ đề">
                 <option value="" data-i18n="problemset_all_topics">Tất cả chủ đề</option>
             </select>
-            <select id="filter-difficulty" aria-label="Lọc theo độ khó" style="display:none!important">
-                <option value="" data-i18n="problemset_all_difficulties">Mọi độ khó</option>
-            </select>
-            <select id="filter-tag" aria-label="Lọc theo nhãn kỹ thuật" style="display:none!important">
-                <option value="">Tất cả tag</option>
-            </select>
             <select id="filter-status" aria-label="Lọc theo trạng thái">
                 <option value="" data-i18n="problemset_all_statuses">Mọi trạng thái</option>
                 <option value="solved" data-i18n="problemset_solved">Đã FULL</option>
@@ -197,14 +191,6 @@
                 <option value="attempted" data-i18n="problemset_attempted">Đã nộp, chưa có điểm</option>
                 <option value="unsolved" data-i18n="problemset_unsolved">Chưa nộp</option>
             </select>
-            <label class="problemset-saved-filter">
-                <input type="checkbox" id="filter-saved">
-                <span>★ Chỉ hiển thị bài đã lưu</span>
-            </label>
-            <label class="problemset-saved-filter">
-                <input type="checkbox" id="filter-recent">
-                <span>◷ Chỉ hiển thị bài vừa xem</span>
-            </label>
             <button type="button" class="button button-ghost" id="clear-recent-problems" title="Xóa danh sách bài đã xem gần đây">Xóa lịch sử đã xem</button>
             <button type="button" class="button button-ghost" id="reset-problem-filters" data-i18n="common_clear_filters">Xóa lọc</button>
             <button type="button" class="button button-primary" id="random-problem" data-i18n="problemset_random">Bài ngẫu nhiên ↗</button>
