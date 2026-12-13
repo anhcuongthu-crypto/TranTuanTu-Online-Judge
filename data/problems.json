@@ -5,7 +5,7 @@
     "statement": "Cho ba số nguyên dương a, b, c.\n\nGọi Ta, Tb, Tc lần lượt là tổng các ước số dương của a, b, c.\n\nYêu cầu: Tìm giá trị lớn nhất trong ba tổng Ta, Tb, Tc.",
     "input_format": "Một dòng chứa ba số nguyên dương a, b, c.",
     "output_format": "In ra một số nguyên duy nhất là giá trị lớn nhất tìm được.",
-    "total_score": 4.2,
+    "total_score": 6,
     "time_limit": 1,
     "memory_limit": 256000,
     "sample_input": "8 13 10\n",
@@ -18,7 +18,7 @@
         "id": "1",
         "name": "Subtask 1",
         "score": 4.2,
-        "constraints": "",
+        "constraints": "1 <= a,b,c <= 1000000",
         "time_limit": 1,
         "memory_limit": 256000,
         "tests": [
@@ -81,6 +81,56 @@
           {
             "input": "1000000 1 2",
             "output": "2480437"
+          }
+        ]
+      },
+      {
+        "id": "2",
+        "name": "Subtask 2",
+        "score": 1.8,
+        "constraints": "1 <= a,b,c <= 1000000000000",
+        "time_limit": 1,
+        "memory_limit": 256000,
+        "tests": [
+          {
+            "input": "1000000000000 999999999989 999999999999",
+            "output": "2499694822171"
+          },
+          {
+            "input": "549755813888 847288609443 61917364224",
+            "output": "1270932914164"
+          },
+          {
+            "input": "720720 963460800 9999999967",
+            "output": "9999999968"
+          },
+          {
+            "input": "999999999937 999999999967 999999999997",
+            "output": "1000181592576"
+          },
+          {
+            "input": "999999999989 999999999937 999999999967",
+            "output": "1000030351600"
+          },
+          {
+            "input": "999999999999 999999999998 999999999997",
+            "output": "2063316971520"
+          },
+          {
+            "input": "83160 166320 720720",
+            "output": "3249792"
+          },
+          {
+            "input": "999999999990 999999999900 999998000001",
+            "output": "3516105954816"
+          },
+          {
+            "input": "1 2 1000000000000",
+            "output": "2499694822171"
+          },
+          {
+            "input": "999999999999 999999999990 999999999989",
+            "output": "2600125164000"
           }
         ]
       }
