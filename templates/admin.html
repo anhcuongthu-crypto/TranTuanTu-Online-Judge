@@ -3091,7 +3091,7 @@ contestTestContest.addEventListener('change', async () => {
     <label for="sm-new-sample-input">Input mẫu</label><textarea id="sm-new-sample-input" rows="2"></textarea>
     <label for="sm-new-sample-output">Output mẫu</label><textarea id="sm-new-sample-output" rows="2"></textarea>
     <label for="sm-new-tests">Test Subtask 1 (JSON array)</label><textarea id="sm-new-tests" rows="7" spellcheck="false" style="font-family:monospace" placeholder='[{"input":"5\\n","output":"5\\n"}]'>[{"input":"","output":""}]</textarea>
-    <div class="toolbar"><button type="button" id="sm-create" class="success" onclick='document.getElementById("sm-create-message").textContent="Đã nhận cú nhấn từ trình duyệt; đang xử lý..."'>Tạo bài và lưu lên GitHub</button><button type="button" id="sm-new-cancel" class="secondary">Đóng</button></div>
+    <div class="toolbar"><button type="button" id="sm-create" class="success" onclick="window.smCreateProblem ? window.smCreateProblem() : (document.getElementById('sm-create-message').textContent='Hàm tạo bài chưa được nạp; hãy tải lại trang (Ctrl+F5).')">Tạo bài và lưu lên GitHub</button><button type="button" id="sm-new-cancel" class="secondary">Đóng</button></div>
     <div id="sm-create-message" class="message" aria-live="polite"></div>
   </div>
   </details>
@@ -3134,62 +3134,44 @@ contestTestContest.addEventListener('change', async () => {
     if(!res.ok) throw new Error(data.error||data.message||('HTTP '+res.status));
     return data;
   }
-  // Gắn sự kiện tạo bài ngay sau khi DOM đã có đủ phần tử.
-  const createButton = $('sm-create');
-  const btn = createButton;
-  if (!createButton) {
-    console.error('Không tìm thấy nút sm-create');
-  } else {
-    createButton.addEventListener('click', async (event) => {
-      event.preventDefault();
-      try {
-        sayCreate('Đang kiểm tra dữ liệu...');
-        let tests;
-        try { tests = JSON.parse($('sm-new-tests').value); }
-        catch (e) { throw new Error('JSON test không hợp lệ: ' + e.message); }
-
-        const id = $('sm-new-id').value.trim();
-        const title = $('sm-new-title').value.trim();
-        const statement = $('sm-new-statement').value.trim();
-        const total = Number($('sm-new-total').value);
-        const time = Number($('sm-new-time').value);
-        const memory = Number($('sm-new-memory').value);
-
-        if (!id || !title || !statement) throw new Error('Cần nhập mã bài, tên bài và đề bài.');
-        if (!Number.isFinite(total) || total <= 0 || !Number.isFinite(time) || time < 0.1 || time > 30 || !Number.isFinite(memory) || memory < 2048)
-          throw new Error('Kiểm tra tổng điểm, Time Limit và Memory Limit.');
-        if (!Array.isArray(tests) || !tests.length || tests.some(t => !t || typeof t.input !== 'string' || typeof t.output !== 'string'))
-          throw new Error('Test phải là mảng JSON, mỗi test có input và output dạng chuỗi.');
-
-        const problem = {
-          id, title, statement,
-          input_format: $('sm-new-input-format').value,
-          output_format: $('sm-new-output-format').value,
-          total_score: total, time_limit: time, memory_limit: memory,
-          sample_input: $('sm-new-sample-input').value,
-          sample_output: $('sm-new-sample-output').value,
-          use_freopen: false, input_file: '', output_file: '',
-          subtasks: [{id:'1', name:'Subtask 1', score:total, constraints:'', time_limit:time, memory_limit:memory, tests}]
-        };
-
-        btn.disabled = true;
-        btn.textContent = 'Đang tạo...';
-        await request('/api/admin/problems', {method:'POST', body:JSON.stringify(problem)});
-        await load();
-        problemSelect.value = id;
-        current = JSON.parse(JSON.stringify(bank.find(p => String(p.id) === id) || problem));
-        renderSubtasks(0);
-        $('sm-create-details').open = false;
-        sayCreate('Đã tạo bài ' + title + ' cùng Subtask 1 và bộ test.');
-      } catch (e) {
-        console.error('Lỗi tạo bài:', e);
-        sayCreate('Tạo bài thất bại: ' + (e?.message || e), true);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Tạo bài và lưu lên GitHub';
-      }
-    });
-  }
+  // Hàm tạo bài được gọi trực tiếp từ onclick của nút.
+  window.smCreateProblem = async function(){
+    const btn = $('sm-create');
+    const out = $('sm-create-message');
+    const show = (msg, bad=false) => { out.textContent=msg; out.className='message '+(bad?'error-message':'success-message'); };
+    try {
+      show('Đang kiểm tra dữ liệu...');
+      let tests;
+      try { tests = JSON.parse($('sm-new-tests').value); }
+      catch(e) { throw new Error('JSON test không hợp lệ: '+e.message); }
+      const id=$('sm-new-id').value.trim(), title=$('sm-new-title').value.trim(), statement=$('sm-new-statement').value.trim();
+      const total=Number($('sm-new-total').value), time=Number($('sm-new-time').value), memory=Number($('sm-new-memory').value);
+      if(!id||!title||!statement) throw new Error('Cần nhập mã bài, tên bài và đề bài.');
+      if(!Number.isFinite(total)||total<=0||!Number.isFinite(time)||time<0.1||time>30||!Number.isFinite(memory)||memory<2048) throw new Error('Kiểm tra tổng điểm, Time Limit và Memory Limit.');
+      if(!Array.isArray(tests)||!tests.length||tests.some(t=>!t||typeof t.input!=='string'||typeof t.output!=='string')) throw new Error('Test phải là mảng JSON, mỗi test có input và output dạng chuỗi.');
+      const problem={
+        id,title,statement,
+        input_format:$('sm-new-input-format').value,
+        output_format:$('sm-new-output-format').value,
+        total_score:total,time_limit:time,memory_limit:memory,
+        sample_input:$('sm-new-sample-input').value,
+        sample_output:$('sm-new-sample-output').value,
+        use_freopen:false,input_file:'',output_file:'',
+        subtasks:[{id:'1',name:'Subtask 1',score:total,constraints:'',time_limit:time,memory_limit:memory,tests}]
+      };
+      btn.disabled=true; btn.textContent='Đang tạo...';
+      const res=await fetch('/api/admin/problems',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(problem)});
+      const raw=await res.text(); let data={}; try{data=raw?JSON.parse(raw):{};}catch{data={message:raw};}
+      if(!res.ok) throw new Error(data.error||data.message||('HTTP '+res.status));
+      show('Đã tạo bài '+title+' thành công. Đang tải lại danh sách...');
+      location.reload();
+    } catch(e) {
+      console.error('Lỗi tạo bài:',e);
+      show('Tạo bài thất bại: '+(e?.message||e),true);
+    } finally {
+      btn.disabled=false; btn.textContent='Tạo bài và lưu lên GitHub';
+    }
+  };
   function selected(){return current?.subtasks?.[Number(subtaskSelect.value)]||null;}
   function renderFields(){
     const s=selected(); const disabled=!s;
