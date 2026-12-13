@@ -3091,7 +3091,7 @@ contestTestContest.addEventListener('change', async () => {
     <label for="sm-new-sample-input">Input mẫu</label><textarea id="sm-new-sample-input" rows="2"></textarea>
     <label for="sm-new-sample-output">Output mẫu</label><textarea id="sm-new-sample-output" rows="2"></textarea>
     <label for="sm-new-tests">Test Subtask 1 (JSON array)</label><textarea id="sm-new-tests" rows="7" spellcheck="false" style="font-family:monospace" placeholder='[{"input":"5\\n","output":"5\\n"}]'>[{"input":"","output":""}]</textarea>
-    <div class="toolbar"><button type="button" id="sm-create" class="success" onclick="window.smCreateProblem ? window.smCreateProblem() : (document.getElementById('sm-create-message').textContent='Hàm tạo bài chưa được nạp; hãy tải lại trang (Ctrl+F5).')">Tạo bài và lưu lên GitHub</button><button type="button" id="sm-new-cancel" class="secondary">Đóng</button></div>
+    <div class="toolbar"><button type="button" id="sm-create" class="success" onclick="window.smCreateProblem ? window.smCreateProblem() : (document.getElementById('sm-create-message').textContent='Hàm tạo bài chưa được nạp; hãy tải lại trang (Ctrl+F5).')">Tạo bản nháp</button><button type="button" id="sm-new-cancel" class="secondary">Đóng</button></div>
     <div id="sm-create-message" class="message" aria-live="polite"></div>
   </div>
   </details>
@@ -3115,6 +3115,7 @@ contestTestContest.addEventListener('change', async () => {
     <button type="button" id="sm-add" class="secondary">＋ Thêm Subtask</button>
     <button type="button" id="sm-delete" class="danger">Xóa Subtask này</button>
     <button type="button" id="sm-save" class="success">Lưu cấu hình Subtask lên GitHub</button>
+    <button type="button" id="sm-publish" class="success">Hoàn tất và xuất bản</button>
   </div>
   <div id="sm-message" class="message" aria-live="polite"></div>
 </section>
@@ -3162,7 +3163,7 @@ window.smCreateProblem = async function () {
     console.error('Lỗi tạo bài:',e);
     show('Tạo bài thất bại: '+(e.message||e),true);
   } finally {
-    button.disabled=false; button.textContent='Tạo bài và lưu lên GitHub';
+    button.disabled=false; button.textContent='Tạo bản nháp';
   }
 };
 </script>
@@ -3217,7 +3218,7 @@ window.smCreateProblem = async function () {
       console.error('Lỗi tạo bài:',e);
       show('Tạo bài thất bại: '+(e?.message||e),true);
     } finally {
-      btn.disabled=false; btn.textContent='Tạo bài và lưu lên GitHub';
+      btn.disabled=false; btn.textContent='Tạo bản nháp';
     }
   };
   function selected(){return current?.subtasks?.[Number(subtaskSelect.value)]||null;}
@@ -3225,6 +3226,7 @@ window.smCreateProblem = async function () {
     const s=selected(); const disabled=!s;
     Object.values(fields).forEach(x=>x.disabled=disabled);
     $('sm-save').disabled=disabled; $('sm-delete').disabled=disabled;
+    $('sm-publish').disabled=disabled || current?.published === true;
     if(!s)return;
     fields.name.value=s.name||'';
     fields.score.value=s.score??'';
@@ -3286,9 +3288,32 @@ window.smCreateProblem = async function () {
       await request('/api/admin/problems/'+encodeURIComponent(current.id),{method:'PUT',body:JSON.stringify(current)});
       const index=bank.findIndex(p=>String(p.id)===String(current.id)); if(index>=0)bank[index]=JSON.parse(JSON.stringify(current));
       renderSubtasks(Number(subtaskSelect.value));
-      say('Đã lưu cấu hình Subtask của '+current.title+' lên GitHub thành công.');
+      say('Đã lưu cấu hình Subtask của '+current.title+' lên GitHub thành công. Bài vẫn ở trạng thái nháp.');
     }catch(e){say('Lưu thất bại: '+e.message,true);}
     finally{$('sm-save').disabled=false;}
+  });
+  $('sm-publish').addEventListener('click',async()=>{
+    if(!current){say('Hãy chọn bài tập trước.',true);return;}
+    const s=selected();
+    if(s){
+      s.name=fields.name.value.trim(); s.score=Number(fields.score.value);
+      s.time_limit=Number(fields.time.value); s.memory_limit=Number(fields.memory.value);
+      s.constraints=fields.constraints.value.trim();
+      current.total_score=Number(fields.total.value);
+      try{s.tests=JSON.parse(fields.tests.value);}catch(e){say('JSON test không hợp lệ: '+e.message,true);return;}
+    }
+    if(!current.subtasks?.length){say('Bài phải có ít nhất một Subtask.',true);return;}
+    const sum=current.subtasks.reduce((n,x)=>n+Number(x.score||0),0);
+    if(Math.abs(sum-Number(current.total_score))>1e-9){say('Tổng điểm các Subtask phải bằng tổng điểm toàn bài.',true);return;}
+    try{
+      $('sm-publish').disabled=true;
+      await request('/api/admin/problems/'+encodeURIComponent(current.id),{method:'PUT',body:JSON.stringify(current)});
+      await request('/api/admin/problems/'+encodeURIComponent(current.id)+'/publish',{method:'POST'});
+      current.published=true;
+      say('Đã xuất bản '+current.title+'. Bài hiện đã xuất hiện trên web.');
+      await load(); problemSelect.value=current.id; renderSubtasks(Number(subtaskSelect.value));
+    }catch(e){say('Xuất bản thất bại: '+e.message,true);}
+    finally{$('sm-publish').disabled=!!current?.published;}
   });
   $('sm-new-cancel').addEventListener('click',()=>{ $('sm-create-details').open=false; });
 
