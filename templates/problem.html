@@ -616,8 +616,8 @@
         explanation: {{ problem.explanation|default('', true)|tojson }},
         author: {{ problem.author|default('Chưa cập nhật', true)|tojson }},
         created_by: {{ problem.created_by|default('Admin', true)|tojson }},
-        category: {{ problem.category|tojson }},
-        difficulty: {{ problem.difficulty|tojson }},
+        category: {{ problem.category|default('Chưa phân loại', true)|tojson }},
+        difficulty: {{ problem.difficulty|default('Trung bình', true)|tojson }},
         total_score: {{ problem.total_score|tojson }}
     };
 
