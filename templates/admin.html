@@ -557,6 +557,10 @@ ion>
         placeholder="1 <= n <= 100&#10;1 <= n <= 1000000"></textarea>
 
     <label for="customProblemSubtasks">Subtasks và test (JSON)</label>
+    <p class="muted">Mỗi subtask có thể đặt riêng <code>constraints</code>,
+    <code>time_limit</code> (giây), <code>memory_limit</code> (KB),
+    <code>score</code> và <code>tests</code>. Giới hạn không khai báo sẽ
+    dùng Time/Memory Limit chung của bài.</p>
     <label for="contestSampleInput">Input mẫu</label>
     <textarea id="contestSampleInput"
           placeholder="Nhập input mẫu..."
@@ -684,6 +688,11 @@ ion>
 
             <p class="muted">
                 Dán toàn bộ JSON của một bài tập vào ô dưới đây.
+                Trong từng object của mảng <code>subtasks</code>, có thể đặt
+                <code>constraints</code>, <code>time_limit</code> (giây),
+                <code>memory_limit</code> (KB), <code>score</code> và <code>tests</code>
+                riêng. Nếu không khai báo time/memory ở subtask thì hệ thống dùng
+                giới hạn cấp bài để tương thích dữ liệu cũ.
             </p>
 
             <textarea
