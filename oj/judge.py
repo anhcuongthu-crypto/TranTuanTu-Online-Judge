@@ -46,8 +46,10 @@ class Judge0:
             'language_id': language_id,
             'stdin': stdin,
             'cpu_time_limit': time_limit,
+            # Keep wall time close to the configured CPU limit.
+            # The old 2-second floor let very small limits run far too long.
             'wall_time_limit': min(
-                30.0, max(2.0, time_limit * 3)
+                30.0, max(time_limit + 0.5, time_limit * 2)
             ),
             'memory_limit': effective_memory
         }
