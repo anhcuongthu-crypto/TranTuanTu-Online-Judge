@@ -6,7 +6,7 @@
     "memory_limit": 256000,
     "output_file": "",
     "output_format": "In ra một số nguyên duy nhất là giá trị lớn nhất tìm được.",
-    "published": false,
+    "published": true,
     "sample_input": "8 13 10\n",
     "sample_output": "18",
     "statement": "Cho ba số nguyên dương a, b, c.\n\nGọi Ta, Tb, Tc lần lượt là tổng các ước số dương của a, b, c.\n\nYêu cầu: Tìm giá trị lớn nhất trong ba tổng Ta, Tb, Tc.",
