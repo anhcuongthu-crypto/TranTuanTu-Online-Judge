@@ -3284,7 +3284,7 @@ window.smCreateProblem = async function () {
     if(!current){say('Hãy chọn bài tập trước.',true);return;}
     const n=current.subtasks.length+1;
     current.subtasks.push({id:String(n),name:'Subtask '+n,score:1,constraints:'',time_limit:current.time_limit||1,memory_limit:current.memory_limit||256000,tests:[{input:'',output:''}]});
-    renderSubtasks(n-1); say('Đã thêm Subtask '+n. Hãy nhập ràng buộc, điểm và test trước khi lưu.');
+    renderSubtasks(n-1); say('Đã thêm Subtask '+n+'. Hãy nhập ràng buộc, điểm và test trước khi lưu.');
   });
   $('sm-delete').addEventListener('click',()=>{
     const i=Number(subtaskSelect.value);
