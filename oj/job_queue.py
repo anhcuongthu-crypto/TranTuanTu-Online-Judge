@@ -525,11 +525,19 @@ def _run_job(
                 for _ in flat_tests
             ]
         else:
+            # Chấm riêng từng subtask để áp dụng đúng Time Limit và
+            # Memory Limit của subtask đó. Giới hạn cấp bài vẫn là mặc định
+            # cho các bài cũ chưa khai báo giới hạn riêng.
+            results = [None] * len(flat_tests)
             last_progress = {'completed': -1}
 
-            def save_progress(snapshot):
+            def save_progress(snapshot, offset):
+                for local_index, item in enumerate(snapshot):
+                    if offset + local_index < len(results):
+                        results[offset + local_index] = item
+
                 progress_details, progress_score, completed, total = (
-                    _build_progress_details(problem, snapshot)
+                    _build_progress_details(problem, results)
                 )
                 if completed <= last_progress['completed']:
                     return
@@ -552,16 +560,35 @@ def _run_job(
                     flush=True
                 )
 
-            results = _run_batch_with_retry(
-                judge,
-                code_to_run,
-                language,
-                flat_tests,
-                problem.get('time_limit', 1),
-                problem.get('memory_limit', 256000),
-                max_attempts=1,
-                progress_callback=save_progress
-            )
+            for st, first, last, test_scores in subtask_ranges:
+                subtask_tests = [
+                    {
+                        'input': test['input'],
+                        'output': test['output']
+                    }
+                    for test in st.get('tests', [])
+                ]
+
+                def subtask_progress(snapshot, offset=first):
+                    save_progress(snapshot, offset)
+
+                subtask_results = _run_batch_with_retry(
+                    judge,
+                    code_to_run,
+                    language,
+                    subtask_tests,
+                    st.get('time_limit', problem.get('time_limit', 1)),
+                    st.get('memory_limit', problem.get('memory_limit', 256000)),
+                    max_attempts=1,
+                    progress_callback=subtask_progress
+                )
+
+                for local_index, item in enumerate(subtask_results):
+                    if first + local_index < len(results):
+                        results[first + local_index] = item
+
+                # Lưu tiến độ sau khi hoàn tất mỗi subtask.
+                save_progress(subtask_results, first)
 
         for st, first, last, test_scores in subtask_ranges:
             subtask_started = time.perf_counter()
