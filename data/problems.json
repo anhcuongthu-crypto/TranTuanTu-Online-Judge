@@ -1,49 +1,5 @@
 [
   {
-    "title": "Kiểm tra số chẵn lẻ số lớn",
-    "id": "kiem-tra-chan-le-32bit",
-    "category": "Cơ bản",
-    "difficulty": "Trung bình",
-    "statement": "Nhập vào một số nguyên n. Hãy kiểm tra xem n là số chẵn hay số lẻ. In ra CHAN nếu là số chẵn và LE nếu là số lẻ.\n\nYêu cầu: Sử dụng kiểu dữ liệu số nguyên 64-bit (kiểu `long long` trong C++).",
-    "input_format": "Một dòng chứa số nguyên n (-10^18 <= n <= 10^18).",
-    "output_format": "In ra CHAN hoặc LE.",
-    "sample_input": "1000000000000000000",
-    "sample_output": "CHAN",
-    "explanation": "",
-    "time_limit": 1,
-    "memory_limit": 256000,
-    "total_score": 100,
-    "subtasks": [
-      {
-        "id": "sub1",
-        "name": "Subtask 1",
-        "score": 100,
-        "constraints": "-10^18 <= n <= 10^18",
-        "tests": [
-          {
-            "input": "4",
-            "output": "CHAN"
-          },
-          {
-            "input": "-999999999999999999\n",
-            "output": "LE\n"
-          },
-          {
-            "input": "0\n",
-            "output": "CHAN\n"
-          }
-        ]
-      }
-    ],
-    "tags": [
-      "Chẵn lẻ",
-      "Điều kiện"
-    ],
-    "use_freopen": false,
-    "input_file": "",
-    "output_file": ""
-  },
-  {
     "title": "Tổng số thí sinh thi Tmath",
     "id": "tong-thi-sinh-18-10-32bit",
     "category": "Cơ bản",
