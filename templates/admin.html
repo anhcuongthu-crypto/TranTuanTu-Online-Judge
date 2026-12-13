@@ -3333,6 +3333,72 @@ window.smCreateProblem = async function () {
   load();
 })();
 </script>
+<script>
+/* Fallback độc lập: bảo đảm hai danh sách Bài tập/Subtask vẫn hoạt động
+   nếu script quản lý chính gặp lỗi khởi tạo. */
+(() => {
+  const problem = document.getElementById('sm-problem');
+  const subtask = document.getElementById('sm-subtask');
+  const status = document.getElementById('sm-message');
+  if (!problem || !subtask) return;
+  let items = [];
+  const showError = message => {
+    if (status) {
+      status.textContent = message;
+      status.className = 'message error-message';
+    }
+  };
+  const loadFallback = async () => {
+    problem.disabled = true;
+    problem.replaceChildren(new Option('Đang tải danh sách bài tập...', ''));
+    try {
+      const response = await fetch('/api/admin/problems?_=' + Date.now(), {
+        method: 'GET',
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Accept': 'application/json' }
+      });
+      const raw = await response.text();
+      let data;
+      try { data = raw ? JSON.parse(raw) : []; }
+      catch (_) { throw new Error('Máy chủ không trả về JSON hợp lệ (HTTP ' + response.status + ').'); }
+      if (!response.ok) throw new Error((data && (data.error || data.message)) || ('HTTP ' + response.status));
+      if (!Array.isArray(data)) throw new Error('Dữ liệu danh sách bài không đúng định dạng.');
+      items = data;
+      problem.replaceChildren(new Option('— Chọn bài tập —', ''));
+      items.forEach(item => {
+        problem.add(new Option((item.id || '') + ' — ' + (item.title || 'Chưa có tên'), String(item.id || '')));
+      });
+      problem.disabled = false;
+      if (status) {
+        status.textContent = 'Đã tải ' + items.length + ' bài tập. Chọn bài để hiện danh sách Subtask.';
+        status.className = 'message success-message';
+      }
+    } catch (error) {
+      problem.replaceChildren(new Option('Không tải được bài tập: ' + error.message, ''));
+      problem.disabled = false;
+      subtask.replaceChildren(new Option('Không có Subtask', ''));
+      subtask.disabled = true;
+      showError('Lỗi tải danh sách bài: ' + error.message + '. Kiểm tra đăng nhập admin rồi tải lại trang.');
+      console.error('Fallback tải bài tập thất bại:', error);
+    }
+  };
+  problem.addEventListener('change', () => {
+    const item = items.find(x => String(x.id) === problem.value);
+    subtask.replaceChildren();
+    if (!item || !Array.isArray(item.subtasks) || !item.subtasks.length) {
+      subtask.add(new Option(item ? 'Bài này chưa có Subtask' : 'Chọn bài trước', ''));
+      subtask.disabled = true;
+      return;
+    }
+    item.subtasks.forEach((st, index) => {
+      subtask.add(new Option((st.name || ('Subtask ' + (index + 1))) + ' — ' + (st.score ?? 0) + ' điểm', String(index)));
+    });
+    subtask.disabled = false;
+  });
+  loadFallback();
+})();
+</script>
 
 </body>
 </html>
