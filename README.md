@@ -59,7 +59,7 @@ The schema initializer creates missing tables and adds known missing columns in 
 
 Mỗi bài hỗ trợ `time_limit` (giây) và `memory_limit` (KB); các giới hạn này được gửi tới Judge0 cho từng test. Judge0 chịu trách nhiệm cô lập tiến trình và áp dụng giới hạn tài nguyên, vì vậy cần cấu hình một instance Judge0 có sandbox hoạt động đúng.
 
-Mặc định, TranTu OJ giữ cách tính điểm tương thích cũ: điểm được chia theo từng test trong subtask. Để chấm kiểu VNOI (chỉ nhận điểm subtask khi **tất cả** test trong subtask đều AC), thêm trường sau vào object bài trong `data/problems.json` hoặc dữ liệu bài do admin quản lý:
+Mặc định, TranTu OJ giữ cách tính điểm tương thích cũ: điểm được chia theo từng test trong subtask. TranTu OJ mặc định chấm kiểu VNOI (chỉ nhận điểm subtask khi **tất cả** test trong subtask đều AC). Có thể đặt rõ trường sau trong object bài ở `data/problems.json` hoặc dữ liệu bài do admin quản lý:
 
 ```json
 {
@@ -67,4 +67,4 @@ Mặc định, TranTu OJ giữ cách tính điểm tương thích cũ: điểm �
 }
 ```
 
-Giá trị `"test"` hoặc bỏ trường này sẽ giữ cách chấm từng test. Test ẩn vẫn được giữ ở phía server; API bài tập công khai chỉ trả metadata subtask, không trả nội dung input/output của test.
+Giá trị `"test"` sẽ bật cách chấm điểm riêng từng test. Bỏ trường này tương đương `"subtask"`. Test ẩn vẫn được giữ ở phía server; API bài tập công khai chỉ trả metadata subtask, không trả nội dung input/output của test.
