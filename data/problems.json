@@ -137,5 +137,73 @@
     "total_score": 6,
     "use_freopen": false,
     "author": ""
+  },
+  {
+    "id": "hsg_bn_26_b",
+    "title": "Nguyên tố",
+    "statement": "Số nguyên tố là số nguyên dương lớn hơn 1 và có đúng hai ước số dương là 1 và chính nó.\n\nMột số nguyên x được gọi là số nguyên tố đặc biệt nếu x là số nguyên tố và số viết ngược lại của x cũng là số nguyên tố.\n\nVí dụ: Số 13 là số nguyên tố đặc biệt vì 13 và 31 đều là số nguyên tố, số 23 không phải là số nguyên tố đặc biệt vì 23 là số nguyên tố nhưng 32 không phải là số nguyên tố.\n\nCho dãy số A có N phần tử nguyên A1, A2, ..., AN và một số nguyên dương Q.\n\nYêu cầu: Với mỗi cặp chỉ số L, R (1 ≤ L ≤ R ≤ N) trong Q truy vấn, đếm số lượng số nguyên tố đặc biệt trong đoạn con A[L], A[L+1], ..., A[R].",
+    "input_format": "Dòng 1: Ghi 2 số nguyên dương N, Q trong đó N là số phần tử của dãy số A và Q là số truy vấn (1 ≤ N ≤ 10^6; 1 ≤ Q ≤ 10^6).\n\nDòng 2: Ghi N số nguyên A1, A2, ..., AN (-10^7 ≤ Ai ≤ 10^7; i = 1, 2, ..., N).\n\nQ dòng tiếp theo, mỗi dòng ghi hai số nguyên dương L, R (1 ≤ L ≤ R ≤ N).\n\nLưu ý: Các số trên cùng một dòng cách nhau bởi dấu cách.",
+    "output_format": "Gồm Q dòng, mỗi dòng ghi kết quả tìm được tương ứng với một cặp chỉ số L, R trong dữ liệu vào.",
+    "total_score": 2.4,
+    "time_limit": 1,
+    "memory_limit": 256000,
+    "sample_input": "8 3\n8 3 25 7 -5 13 2 -20\n1 3\n2 6\n6 8\n",
+    "sample_output": "1\n3\n2\n",
+    "use_freopen": false,
+    "input_file": "",
+    "output_file": "",
+    "subtasks": [
+      {
+        "id": "1",
+        "name": "Subtask 1",
+        "score": 2.4,
+        "constraints": "",
+        "time_limit": 1,
+        "memory_limit": 256000,
+        "tests": [
+          {
+            "input": "5 1\n13 31 23 2 7\n1 5",
+            "output": "4"
+          },
+          {
+            "input": "8 1\n2 3 5 7 11 13 17 19\n1 8",
+            "output": "7"
+          },
+          {
+            "input": "10 1\n-13 -31 0 1 4 6 8 9 10 12\n1 10",
+            "output": "0"
+          },
+          {
+            "input": "10 1\n13 23 31 37 71 73 79 97 101 103\n1 10",
+            "output": "8"
+          },
+          {
+            "input": "6 1\n13 23 31 37 71 73\n2 5",
+            "output": "3"
+          },
+          {
+            "input": "12 1\n2 13 23 31 41 43 47 53 61 71 73 79\n3 10",
+            "output": "2"
+          },
+          {
+            "input": "10 1\n1000000 1000001 999983 1000003 999999 999961 999959 999953 999931 999917\n1 10",
+            "output": "2"
+          },
+          {
+            "input": "10 1\n13 13 13 31 31 23 23 2 2 7\n1 10",
+            "output": "8"
+          },
+          {
+            "input": "1 1\n13\n1 1",
+            "output": "1"
+          },
+          {
+            "input": "15 1\n-1 -2 -3 -13 1 2 3 5 7 11 13 17 31 71 73\n5 15",
+            "output": "10"
+          }
+        ]
+      }
+    ],
+    "published": false
   }
 ]
