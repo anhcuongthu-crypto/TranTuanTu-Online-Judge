@@ -3070,5 +3070,115 @@ contestTestContest.addEventListener('change', async () => {
 
 
 
+
+<section class="panel" id="subtask-manager-panel">
+  <h2>🧩 Quản lý Subtask trực tiếp</h2>
+  <p class="muted">Chọn bài, chọn Subtask rồi chỉnh ràng buộc, điểm, Time Limit và Memory Limit. Bộ test của từng Subtask được quản lý ở mục “Sửa test chấm bài bằng JSON” phía trên.</p>
+  <label for="sm-problem">Bài tập</label>
+  <select id="sm-problem"><option value="">Đang tải bài...</option></select>
+  <label for="sm-subtask">Subtask</label>
+  <select id="sm-subtask" disabled><option value="">Chọn bài trước</option></select>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px">
+    <div><label for="sm-name">Tên Subtask</label><input id="sm-name" type="text" placeholder="Subtask 1"></div>
+    <div><label for="sm-score">Điểm</label><input id="sm-score" type="number" min="0.01" step="0.01"></div>
+    <div><label for="sm-time">Time Limit (giây)</label><input id="sm-time" type="number" min="0.1" max="30" step="0.1"></div>
+    <div><label for="sm-memory">Memory Limit (KB)</label><input id="sm-memory" type="number" min="2048" step="1024"></div>
+  </div>
+  <label for="sm-constraints">Ràng buộc riêng</label>
+  <textarea id="sm-constraints" rows="3" placeholder="Ví dụ: 1 <= n <= 10^5"></textarea>
+  <label for="sm-total-score">Tổng điểm toàn bài</label>
+  <input id="sm-total-score" type="number" min="0.01" step="0.01">
+  <div class="toolbar">
+    <button type="button" id="sm-add" class="secondary">＋ Thêm Subtask</button>
+    <button type="button" id="sm-delete" class="danger">Xóa Subtask này</button>
+    <button type="button" id="sm-save" class="success">Lưu cấu hình Subtask lên GitHub</button>
+  </div>
+  <div id="sm-message" class="message" aria-live="polite"></div>
+</section>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const problemSelect=$('sm-problem'), subtaskSelect=$('sm-subtask');
+  const fields={name:$('sm-name'),score:$('sm-score'),time:$('sm-time'),memory:$('sm-memory'),constraints:$('sm-constraints'),total:$('sm-total-score')};
+  const message=$('sm-message');
+  let bank=[], current=null;
+  function say(text,error=false){message.textContent=text;message.className='message '+(error?'error-message':'success-message');}
+  async function request(url,options={}) {
+    const res=await fetch(url,{...options,headers:{...(options.body?{'Content-Type':'application/json'}:{}),...(options.headers||{})}});
+    const raw=await res.text(); let data={}; try{data=raw?JSON.parse(raw):{};}catch{data={message:raw};}
+    if(!res.ok) throw new Error(data.error||data.message||('HTTP '+res.status));
+    return data;
+  }
+  function selected(){return current?.subtasks?.[Number(subtaskSelect.value)]||null;}
+  function renderFields(){
+    const s=selected(); const disabled=!s;
+    Object.values(fields).forEach(x=>x.disabled=disabled);
+    $('sm-save').disabled=disabled; $('sm-delete').disabled=disabled;
+    if(!s)return;
+    fields.name.value=s.name||'';
+    fields.score.value=s.score??'';
+    fields.time.value=s.time_limit??current.time_limit??1;
+    fields.memory.value=s.memory_limit??current.memory_limit??256000;
+    fields.constraints.value=s.constraints||'';
+    fields.total.value=current.total_score??10;
+    say('');
+  }
+  function renderSubtasks(preferred=0){
+    subtaskSelect.replaceChildren();
+    (current?.subtasks||[]).forEach((s,i)=>subtaskSelect.add(new Option((s.name||('Subtask '+(i+1)))+' — '+(s.score??0)+' điểm',String(i))));
+    subtaskSelect.disabled=!(current?.subtasks?.length);
+    if(current?.subtasks?.length){subtaskSelect.value=String(Math.max(0,Math.min(preferred,current.subtasks.length-1)));}
+    renderFields();
+  }
+  async function load(){
+    try{
+      bank=await request('/api/admin/problems');
+      problemSelect.replaceChildren(new Option('— Chọn bài tập —',''));
+      bank.forEach(p=>problemSelect.add(new Option(p.id+' — '+p.title,p.id)));
+      say('Đã tải '+bank.length+' bài tập.');
+    }catch(e){say('Không tải được danh sách bài: '+e.message,true);}
+  }
+  problemSelect.addEventListener('change',()=>{
+    const p=bank.find(x=>String(x.id)===problemSelect.value);
+    current=p?JSON.parse(JSON.stringify(p)):null;
+    renderSubtasks(0);
+  });
+  subtaskSelect.addEventListener('change',renderFields);
+  $('sm-add').addEventListener('click',()=>{
+    if(!current){say('Hãy chọn bài tập trước.',true);return;}
+    const n=current.subtasks.length+1;
+    current.subtasks.push({id:String(n),name:'Subtask '+n,score:1,constraints:'',time_limit:current.time_limit||1,memory_limit:current.memory_limit||256000,tests:[{input:'',output:''}]});
+    renderSubtasks(n-1); say('Đã thêm Subtask '+n. Hãy nhập ràng buộc, điểm và test trước khi lưu.');
+  });
+  $('sm-delete').addEventListener('click',()=>{
+    const i=Number(subtaskSelect.value);
+    if(!current||!Number.isInteger(i)||!current.subtasks[i])return;
+    if(current.subtasks.length<=1){say('Bài phải có ít nhất một Subtask.',true);return;}
+    current.subtasks.splice(i,1);
+    current.subtasks.forEach((s,j)=>{s.id=String(j+1);});
+    renderSubtasks(Math.max(0,i-1)); say('Đã xóa Subtask khỏi bản nháp. Nhấn Lưu để áp dụng.');
+  });
+  $('sm-save').addEventListener('click',async()=>{
+    const s=selected(); if(!current||!s)return;
+    s.name=fields.name.value.trim();
+    s.score=Number(fields.score.value);
+    s.time_limit=Number(fields.time.value);
+    s.memory_limit=Number(fields.memory.value);
+    s.constraints=fields.constraints.value.trim();
+    current.total_score=Number(fields.total.value);
+    if(!s.name||!Number.isFinite(s.score)||s.score<=0||!Number.isFinite(s.time_limit)||s.time_limit<0.1||s.time_limit>30||!Number.isFinite(s.memory_limit)||s.memory_limit<2048||!Number.isFinite(current.total_score)||current.total_score<=0){say('Kiểm tra lại tên, điểm, Time Limit (0.1–30 giây), Memory Limit (từ 2048 KB) và tổng điểm.',true);return;}
+    try{
+      $('sm-save').disabled=true;
+      await request('/api/admin/problems/'+encodeURIComponent(current.id),{method:'PUT',body:JSON.stringify(current)});
+      const index=bank.findIndex(p=>String(p.id)===String(current.id)); if(index>=0)bank[index]=JSON.parse(JSON.stringify(current));
+      renderSubtasks(Number(subtaskSelect.value));
+      say('Đã lưu cấu hình Subtask của '+current.title+' lên GitHub thành công.');
+    }catch(e){say('Lưu thất bại: '+e.message,true);}
+    finally{$('sm-save').disabled=false;}
+  });
+  load();
+})();
+</script>
+
 </body>
 </html>
