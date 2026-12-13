@@ -1,26 +1,22 @@
 [
   {
     "id": "hsg_bn_26",
-    "title": "Tổng ước",
-    "statement": "Cho ba số nguyên dương a, b, c.\n\nGọi Ta, Tb, Tc lần lượt là tổng các ước số dương của a, b, c.\n\nYêu cầu: Tìm giá trị lớn nhất trong ba tổng Ta, Tb, Tc.",
+    "input_file": "",
     "input_format": "Một dòng chứa ba số nguyên dương a, b, c.",
-    "output_format": "In ra một số nguyên duy nhất là giá trị lớn nhất tìm được.",
-    "total_score": 6,
-    "time_limit": 1,
     "memory_limit": 256000,
+    "output_file": "",
+    "output_format": "In ra một số nguyên duy nhất là giá trị lớn nhất tìm được.",
+    "published": false,
     "sample_input": "8 13 10\n",
     "sample_output": "18",
-    "use_freopen": false,
-    "input_file": "",
-    "output_file": "",
+    "statement": "Cho ba số nguyên dương a, b, c.\n\nGọi Ta, Tb, Tc lần lượt là tổng các ước số dương của a, b, c.\n\nYêu cầu: Tìm giá trị lớn nhất trong ba tổng Ta, Tb, Tc.",
     "subtasks": [
       {
+        "constraints": "1 <= a,b,c <= 1000000",
         "id": "1",
+        "memory_limit": 256000,
         "name": "Subtask 1",
         "score": 4.2,
-        "constraints": "1 <= a,b,c <= 1000000",
-        "time_limit": 1,
-        "memory_limit": 256000,
         "tests": [
           {
             "input": "1 1 1",
@@ -82,15 +78,15 @@
             "input": "1000000 1 2",
             "output": "2480437"
           }
-        ]
+        ],
+        "time_limit": 1
       },
       {
+        "constraints": "1 <= a,b,c <= 1000000000000",
         "id": "2",
+        "memory_limit": 256000,
         "name": "Subtask 2",
         "score": 1.8,
-        "constraints": "1 <= a,b,c <= 1000000000000",
-        "time_limit": 1,
-        "memory_limit": 256000,
         "tests": [
           {
             "input": "1000000000000 999999999989 999999999999",
@@ -132,9 +128,14 @@
             "input": "999999999999 999999999990 999999999989",
             "output": "2600125164000"
           }
-        ]
+        ],
+        "time_limit": 1
       }
     ],
-    "published": false
+    "time_limit": 1,
+    "title": "Tổng ước",
+    "total_score": 6,
+    "use_freopen": false,
+    "author": ""
   }
 ]
