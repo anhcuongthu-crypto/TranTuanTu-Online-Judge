@@ -652,16 +652,8 @@ def _run_job(
         elif judge_error:
             verdict = 'Judge Unavailable'
 
-        elif score >= total_score:
-            verdict = 'Accepted'
-            score = total_score
-
-        elif score > 0:
-            verdict = 'Partially Accepted'
-
-        elif 'Wrong Answer' in statuses:
-            verdict = 'Wrong Answer'
-
+        # Report hard resource-limit failures before partial-score verdicts.
+        # A submission that times out on any test must not appear as PA/AC.
         elif 'Time Limit Exceeded' in statuses:
             verdict = 'Time Limit Exceeded'
 
@@ -673,6 +665,16 @@ def _run_job(
             for s in statuses
         ):
             verdict = 'Runtime Error'
+
+        elif score >= total_score:
+            verdict = 'Accepted'
+            score = total_score
+
+        elif score > 0:
+            verdict = 'Partially Accepted'
+
+        elif 'Wrong Answer' in statuses:
+            verdict = 'Wrong Answer'
 
         else:
             verdict = 'Wrong Answer'
