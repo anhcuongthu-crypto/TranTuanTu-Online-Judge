@@ -2390,10 +2390,7 @@ Sitemap: https://trantuantu-online-judge.onrender.com/sitemap.xml
                 item['highlight'] = '🚀 Đang chinh phục'
             else:
                 item['highlight'] = '🌱 Bắt đầu hành trình'
-            if float(item['score']).is_integer():
-                item['score'] = int(item['score'])
-            else:
-                item['score'] = round(item['score'], 2)
+            # Giữ nguyên điểm thực tế, không làm tròn khi trả API bảng xếp hạng.
 
         with leaderboard_cache_lock:
             leaderboard_cache['time'] = time.monotonic()
