@@ -56,6 +56,11 @@ class Judge0:
         if expected is not None:
             payload['expected_output'] = expected
 
+        # Keep Judge0's result panel clean: suppress compiler warnings for
+        # GNU C++ submissions while preserving real compilation errors.
+        if language_id == 54:
+            payload['compiler_options'] = '-w'
+
         # Do not inject AddressSanitizer into judged C++ submissions:
         # its runtime overhead can exceed small problem memory limits and
         # cause the sandbox to kill even trivial programs (NZEC / Killed).
