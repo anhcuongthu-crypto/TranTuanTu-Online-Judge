@@ -56,11 +56,6 @@ class Judge0:
         if expected is not None:
             payload['expected_output'] = expected
 
-        # Keep Judge0's result panel clean: suppress compiler warnings for
-        # GNU C++ submissions while preserving real compilation errors.
-        if language_id == 54:
-            payload['compiler_options'] = '-w'
-
         # Do not inject AddressSanitizer into judged C++ submissions:
         # its runtime overhead can exceed small problem memory limits and
         # cause the sandbox to kill even trivial programs (NZEC / Killed).
@@ -125,15 +120,20 @@ class Judge0:
                 data.get('status_id'), 'Unknown'
             )
 
+        compile_output = self._decode_field(data.get('compile_output'))
+        # Judge0-compatible providers may reject compiler_options entirely.
+        # Hide warning-only compiler output for successful/non-compile-error
+        # runs; keep the full diagnostics when compilation actually fails.
+        if status != 'Compilation Error':
+            compile_output = None
+
         return {
             'status': status,
             'time': data.get('time'),
             'memory': data.get('memory'),
             'stdout': self._decode_field(data.get('stdout')),
             'stderr': self._decode_field(data.get('stderr')),
-            'compile_output': self._decode_field(
-                data.get('compile_output')
-            ),
+            'compile_output': compile_output,
             'message': self._decode_field(data.get('message'))
         }
 
