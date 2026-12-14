@@ -184,13 +184,13 @@
     "sample_input": "8 3\n8 3 25 7 -5 13 2 -20\n1 3\n2 6\n6 8\n",
     "sample_output": "1\n3\n2",
     "time_limit": 1,
-    "total_score": 17,
+    "total_score": 6,
     "use_freopen": false,
     "subtasks": [
       {
         "id": "1",
         "name": "Subtask 1",
-        "score": 6.8,
+        "score": 2.4,
         "constraints": "Q = 1; N <= 1000",
         "time_limit": 1,
         "memory_limit": 256000,
@@ -240,7 +240,7 @@
       {
         "id": "2",
         "name": "Subtask 2",
-        "score": 5.1,
+        "score": 1.8,
         "constraints": "Q = 1; N <= 1000000; 1 <= Ai <= 1000000",
         "time_limit": 1,
         "memory_limit": 256000,
@@ -254,7 +254,7 @@
       {
         "id": "3",
         "name": "Subtask 3",
-        "score": 5.1,
+        "score": 1.8,
         "constraints": "N,Q <= 1000000; -10000000 <= Ai <= 10000000",
         "time_limit": 1,
         "memory_limit": 256000,
@@ -281,13 +281,13 @@
     "sample_input": "Caabalababa\n",
     "sample_output": "7",
     "time_limit": 1,
-    "total_score": 20,
+    "total_score": 4,
     "use_freopen": false,
     "subtasks": [
       {
         "id": "1",
         "name": "Subtask 1",
-        "score": 14,
+        "score": 2.8,
         "constraints": "|S| <= 500",
         "time_limit": 1,
         "memory_limit": 256000,
@@ -369,7 +369,7 @@
       {
         "id": "2",
         "name": "Subtask 2",
-        "score": 6,
+        "score": 1.2,
         "constraints": "|S| <= 10000",
         "time_limit": 1,
         "memory_limit": 256000,
@@ -432,13 +432,13 @@
     "sample_input": "6 3\n4 3 7 2 6 4\n",
     "sample_output": "3",
     "time_limit": 1,
-    "total_score": 20,
+    "total_score": 4,
     "use_freopen": false,
     "subtasks": [
       {
         "id": "1",
         "name": "Subtask 1",
-        "score": 12,
+        "score": 2.4,
         "constraints": "N <= 2000",
         "time_limit": 1,
         "memory_limit": 256000,
@@ -508,7 +508,7 @@
       {
         "id": "2",
         "name": "Subtask 2",
-        "score": 8,
+        "score": 1.6,
         "constraints": "N <= 1000000",
         "time_limit": 1,
         "memory_limit": 256000,
