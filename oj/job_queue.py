@@ -1,5 +1,6 @@
 
 import json
+import math
 import re
 import threading
 import time
@@ -129,6 +130,17 @@ def _get_test_scores(st):
     base = total / n
 
     return [base for _ in range(n)]
+
+
+def _get_subtask_max_score(st, test_scores):
+    """Return the configured subtask score, avoiding float-sum drift."""
+    try:
+        value = float(st.get('score'))
+        if math.isfinite(value):
+            return value
+    except (TypeError, ValueError, OverflowError):
+        pass
+    return math.fsum(test_scores)
 
 
 def _run_batch_with_retry(
@@ -337,7 +349,7 @@ def get_job(app, job_id, user_id):
 def _build_progress_details(problem, results):
     """Build a per-test snapshot without exposing test input or output."""
     details = []
-    score = 0.0
+    score_parts = []
     completed = 0
     total = 0
     offset = 0
@@ -380,23 +392,24 @@ def _build_progress_details(problem, results):
                 'message': str(message)[:1000]
             })
 
+        subtask_max_score = _get_subtask_max_score(st, test_scores)
         awarded_score = (
-            sum(test_scores)
+            subtask_max_score
             if scoring_mode == 'subtask' and all_accepted
             else (0.0 if scoring_mode == 'subtask' else subtask_score)
         )
-        score += awarded_score
+        score_parts.append(awarded_score)
         details.append({
             'subtask': st.get('id'),
             'name': st.get('name', ''),
             'score': awarded_score,
-            'max_score': sum(test_scores),
+            'max_score': subtask_max_score,
             'passed': all_accepted,
             'tests': sub_details
         })
         offset += len(tests)
 
-    return details, score, completed, total
+    return details, math.fsum(score_parts), completed, total
 
 
 def _save_result(
@@ -643,17 +656,18 @@ def _run_job(
                 })
 
             scoring_mode = str(problem.get('scoring_mode', 'subtask')).lower()
+            subtask_max_score = _get_subtask_max_score(st, test_scores)
             awarded_score = (
-                sum(test_scores)
+                subtask_max_score
                 if scoring_mode == 'subtask' and all_accepted
                 else (0.0 if scoring_mode == 'subtask' else subtask_score)
             )
-            score += awarded_score
+            score = math.fsum((score, awarded_score))
             details.append({
                 'subtask': st.get('id'),
                 'name': st.get('name', ''),
                 'score': awarded_score,
-                'max_score': sum(test_scores),
+                'max_score': subtask_max_score,
                 'passed': all_accepted,
                 'tests': sub_details
             })
