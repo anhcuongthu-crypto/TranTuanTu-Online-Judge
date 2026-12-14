@@ -355,8 +355,6 @@ function renderProblems(items) {
         ['id', 'Mã bài'],
         ['title', 'Bài tập'],
         ['category', 'Chủ đề'],
-        ['difficulty', 'Độ khó'],
-        ['tags', 'Kỹ thuật'],
         ['total_score', 'Điểm'],
         ['status', 'Trạng thái']
     ];
@@ -427,8 +425,6 @@ function renderProblems(items) {
                                 <td><a class="problem-id-link" href="/problems/${encodeURIComponent(p.id ?? '')}">${escapeHtml(p.id || '—')}</a></td>
                                 <td><a class="problem-title-link" href="/problems/${encodeURIComponent(p.id ?? '')}">${escapeHtml(p.title || 'Chưa có tiêu đề')}</a><small>${escapeHtml(p.short_description || '')}</small></td>
                                 <td><span class="problem-category-tag">${escapeHtml(p.category || 'Khác')}</span></td>
-                                <td>${escapeHtml(p.difficulty || '—')}</td>
-                                <td class="problem-tags-cell">${tags || '<span class="muted">—</span>'}</td>
                                 <td class="problem-points">${formatScore(p.total_score)}</td>
                                 <td>${status}</td>
                                 <td class="problem-save-cell"><button type="button" class="problem-save-btn ${savedProblemIds.has(String(p.id)) ? 'is-saved' : ''}" data-save-problem="${escapeHtml(p.id)}" aria-label="${savedProblemIds.has(String(p.id)) ? 'Bỏ lưu' : 'Lưu'} bài ${escapeHtml(p.id)}" aria-pressed="${savedProblemIds.has(String(p.id))}" title="${savedProblemIds.has(String(p.id)) ? 'Bỏ khỏi bài đã lưu' : 'Lưu để luyện lại'}">${savedProblemIds.has(String(p.id)) ? '★' : '☆'}</button></td>
