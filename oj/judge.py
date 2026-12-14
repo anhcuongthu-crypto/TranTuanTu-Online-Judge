@@ -54,7 +54,11 @@ class Judge0:
             'memory_limit': effective_memory
         }
         if expected is not None:
-            payload['expected_output'] = expected
+            expected_bytes = expected.encode('utf-8') if isinstance(expected, str) else bytes(expected)
+            # Provider limit: expected_output must be <=100 KB and contain no NUL.
+            # Oversized outputs are checked locally after execution.
+            if len(expected_bytes) <= 100 * 1024 and b'\\x00' not in expected_bytes:
+                payload['expected_output'] = expected
 
         # Do not inject AddressSanitizer into judged C++ submissions:
         # its runtime overhead can exceed small problem memory limits and
@@ -527,6 +531,37 @@ class Judge0:
                 'status': 'Judge Timeout',
                 'message': 'Judge0 không trả kết quả trong thời gian chờ cho phép.'
             }
+
+        if progress_callback:
+            try:
+                progress_callback(list(results))
+            except Exception as exc:
+                print('Judge progress callback error:', str(exc), flush=True)
+
+        # Locally compare outputs that the provider refuses to accept as
+        # expected_output (>100 KB or containing NUL characters).
+        for i, test in enumerate(tests):
+            expected = test.get('output')
+            if expected is None:
+                continue
+            expected_bytes = expected.encode('utf-8') if isinstance(expected, str) else bytes(expected)
+            if len(expected_bytes) <= 100 * 1024 and b'\\x00' not in expected_bytes:
+                continue
+
+            result = results[i] or {}
+            if result.get('status') != 'Accepted':
+                continue
+
+            actual = result.get('stdout') or ''
+            expected_text = expected if isinstance(expected, str) else expected.decode('utf-8', errors='replace')
+
+            def normalize_output(value):
+                value = value.replace('\\r\\n', '\\n').replace('\\r', '\\n')
+                return '\\n'.join(line.rstrip() for line in value.split('\\n')).rstrip()
+
+            if normalize_output(actual) != normalize_output(expected_text):
+                result['status'] = 'Wrong Answer'
+                result['message'] = 'Kết quả đầu ra không khớp đáp án chuẩn.'
 
         if progress_callback:
             try:
