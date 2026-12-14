@@ -156,6 +156,7 @@ def _run_batch_with_retry(
                     batch_tests,
                     time_limit,
                     memory_limit,
+                    max_wait_seconds=120,
                     progress_callback=progress_callback
                 )
             else:
@@ -164,7 +165,8 @@ def _run_batch_with_retry(
                     language,
                     batch_tests,
                     time_limit,
-                    memory_limit
+                    memory_limit,
+                    max_wait_seconds=120
                 )
 
             if not isinstance(results, list):
@@ -579,7 +581,7 @@ def _run_job(
                     subtask_tests,
                     st.get('time_limit', problem.get('time_limit', 1)),
                     st.get('memory_limit', problem.get('memory_limit', 256000)),
-                    max_attempts=1,
+                    max_attempts=3,
                     progress_callback=subtask_progress
                 )
 
