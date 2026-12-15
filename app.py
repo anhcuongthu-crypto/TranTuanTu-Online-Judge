@@ -1944,6 +1944,10 @@ Sitemap: https://trantuantu-online-judge.onrender.com/sitemap.xml
                     ), 403
 
         result = dict(row)
+        # Return points as floating-point numbers so decimal scores survive
+        # database adapters and JSON serialization unchanged.
+        result['score'] = float(result.get('score') or 0)
+        result['max_score'] = float(result.get('max_score') or 0)
         result['details'] = json.loads(
             result.pop('details_json') or '[]'
         )
