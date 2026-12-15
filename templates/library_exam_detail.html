@@ -60,7 +60,7 @@
   document.getElementById('le-problems').innerHTML=ps.length?ps.map(p=>{
    const pid=String(p.id),cap=Number(p.total_score)||0,score=Math.min(cap,scores[pid]||0),pct=cap?Math.min(100,score/cap*100):0;
    const edit=isAdmin?'<div class="le-score-edit"><label>Điểm tối đa <input type="number" min="0.01" step="0.01" value="'+cap+'" data-score-pid="'+esc(pid)+'"></label><button type="button" data-save-score="'+esc(pid)+'">Lưu điểm</button></div>':'';
-   return '<tr><td><a href="/library/'+id+'/problem/'+encodeURIComponent(pid)+'">'+esc(pid)+'</a></td><td><a href="/library/'+id+'/problem/'+encodeURIComponent(pid)+'">'+esc(p.title||p.name||pid)+'</a>'+edit+'</td><td><div class="le-progress"><span style="width:'+pct.toFixed(1)+'%"></span></div><b>'+score.toFixed(2)+'/'+cap.toFixed(2)+' · '+pct.toFixed(1)+'%</b></td></tr>';
+   return '<tr><td><a href="/library/'+id+'/problem/'+encodeURIComponent(pid)+'">'+esc(pid)+'</a></td><td><a href="/library/'+id+'/problem/'+encodeURIComponent(pid)+'">'+esc(p.title||p.name||pid)+'</a>'+edit+'</td><td><div class="le-progress"><span style="width:'+pct.toFixed(1)+'%"></span></div><b>'+String(score)+'/'+String(cap)+' · '+pct.toFixed(1)+'%</b></td></tr>';
   }).join(''):'<tr><td colspan="3" class="le-muted">Đề thi chưa có bài tập.</td></tr>';
   document.querySelectorAll('[data-save-score]').forEach(button=>button.addEventListener('click',async()=>{
    const pid=button.dataset.saveScore,input=document.querySelector('[data-score-pid="'+CSS.escape(pid)+'"]');
