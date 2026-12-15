@@ -431,6 +431,7 @@ ion>
     <div class="toolbar">
         <button type="button" id="load-library-json" class="secondary">Tải / làm mới JSON thư viện</button>
         <button type="button" id="copy-library-json" class="secondary">Sao chép JSON</button>
+        <button type="button" id="backup-library-github" class="success">☁ Cập nhật thư viện lên GitHub</button>
     </div>
     <div id="library-json-message" class="message" aria-live="polite"></div>
     <textarea id="library-json" rows="24" readonly spellcheck="false"
@@ -2910,6 +2911,30 @@ contestTestContest.addEventListener('change', async () => {
         }
     });
 
+    if (backup) backup.addEventListener('click', async () => {
+        if (!confirm('Sao lưu toàn bộ thư viện đề hiện tại lên GitHub?')) return;
+        backup.disabled = true;
+        backup.textContent = 'Đang sao lưu...';
+        show('Đang đóng gói đề, bài, test và tệp đính kèm...');
+        try {
+            const response = await fetch('/api/admin/library/backup', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({})
+            });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || 'Không sao lưu được thư viện.');
+            show('✓ ' + result.message + ' ' + result.contest_count +
+                ' đề, ' + result.media_count + ' tệp. File: ' + result.path);
+        } catch (error) {
+            show(error.message || 'Sao lưu thất bại.', true);
+        } finally {
+            backup.disabled = false;
+            backup.textContent = '☁ Cập nhật thư viện lên GitHub';
+        }
+    });
+
     copy.addEventListener('click', async () => {
         if (!view.value) {
             show('Hãy tải JSON trước khi sao chép.', true);
@@ -2933,6 +2958,7 @@ contestTestContest.addEventListener('change', async () => {
     if (!view) return;
     const load = document.getElementById('load-library-json');
     const copy = document.getElementById('copy-library-json');
+    const backup = document.getElementById('backup-library-github');
     const message = document.getElementById('library-json-message');
     const show = (text, error=false) => {
         message.textContent = text;
