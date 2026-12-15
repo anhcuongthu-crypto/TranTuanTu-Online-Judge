@@ -421,6 +421,17 @@ def _save_result(
     score,
     details
 ):
+    # Keep the persisted total exactly aligned with the per-subtask scores.
+    # Never coerce awarded points to integers or round decimal scores.
+    if isinstance(details, list):
+        score = math.fsum(
+            float(item.get('score') or 0)
+            for item in details
+            if isinstance(item, dict)
+        )
+    else:
+        score = float(score or 0)
+
     with connect(app.config['DATABASE_PATH']) as db:
         db.execute(
             '''UPDATE submissions
