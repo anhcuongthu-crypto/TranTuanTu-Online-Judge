@@ -512,9 +512,6 @@ ion>
     <label for="contestStart">Thời gian bắt đầu</label>
     <input id="contestStart" type="datetime-local">
 
-    <label for="contestEnd">Thời gian kết thúc</label>
-    <input id="contestEnd" type="datetime-local">
-
         <h3>Chọn bài từ ngân hàng đề</h3>
     <div id="contestProblems">Đang tải danh sách bài tập...</div>
 
@@ -2072,9 +2069,7 @@ async function editContestProblem(contestId, problemId) {
                     const times = document.createElement('p');
                     times.className = 'muted';
                     times.style.marginTop = '6px';
-                    times.textContent =
-                        `Bắt đầu: ${contest.start_time || 'Chưa rõ'} | ` +
-                        `Kết thúc: ${contest.end_time || 'Chưa rõ'}`;
+                    times.textContent = `Bắt đầu: ${contest.start_time || 'Chưa rõ'}`;
 
                     const visibility = document.createElement('p');
                     visibility.className = 'muted';
@@ -2109,13 +2104,6 @@ async function editContestProblem(contestId, problemId) {
                                     .replace(' ', 'T').slice(0, 16)
                             );
                             if (startTime === null) return;
-
-                            const endTime = prompt(
-                                'Thời gian kết thúc (YYYY-MM-DDTHH:MM):',
-                                String(contest.end_time || '')
-                                    .replace(' ', 'T').slice(0, 16)
-                            );
-                            if (endTime === null) return;
 
                             const visibleAnswer = prompt(
                                 'Hiển thị Contest? Nhập yes hoặc no:',
@@ -2157,7 +2145,6 @@ async function editContestProblem(contestId, problemId) {
                                             title: title.trim(),
                                             description: description.trim(),
                                             start_time: startTime,
-                                            end_time: endTime,
                                             is_visible: answer === 'yes'
                                         })
                                     }
@@ -2219,8 +2206,6 @@ async function editContestProblem(contestId, problemId) {
                 document.getElementById('contestDescription').value.trim();
             const startTime =
                 document.getElementById('contestStart').value;
-            const endTime =
-                document.getElementById('contestEnd').value;
             const isVisible =
                 document.getElementById('contestVisible').checked;
 
@@ -2230,22 +2215,6 @@ async function editContestProblem(contestId, problemId) {
 
             if (!title) {
                 showContestMessage('Hãy nhập tên Contest.', true);
-                return;
-            }
-
-            if (!startTime || !endTime) {
-                showContestMessage(
-                    'Hãy chọn thời gian bắt đầu và kết thúc.',
-                    true
-                );
-                return;
-            }
-
-            if (new Date(endTime) <= new Date(startTime)) {
-                showContestMessage(
-                    'Thời gian kết thúc phải sau thời gian bắt đầu.',
-                    true
-                );
                 return;
             }
 
@@ -2271,7 +2240,6 @@ async function editContestProblem(contestId, problemId) {
                         title: title,
                         description: description,
                         start_time: startTime,
-                        end_time: endTime,
                        is_visible: isVisible,
                         problem_ids: problemIds,
                         custom_problems: pendingCustomProblems
