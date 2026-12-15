@@ -645,18 +645,6 @@
           >
         </div>
 
-        <div>
-          <label for="contest-end" data-i18n="ct_end">
-            Thời gian kết thúc
-          </label>
-
-          <input
-            id="contest-end"
-            type="datetime-local"
-            name="end_time"
-            required
-          >
-        </div>
       </div>
 
       <label data-i18n="ct_choose_problems">Chọn bài thi</label>
@@ -710,7 +698,6 @@ const contestTranslations = {
     ct_description: "Mô tả",
     ct_description_placeholder: "Thông tin về cuộc thi",
     ct_start: "Thời gian bắt đầu",
-    ct_end: "Thời gian kết thúc",
     ct_choose_problems: "Chọn bài thi",
     ct_loading_problems: "Đang tải bài tập...",
     ct_public: "Hiển thị cuộc thi công khai",
@@ -720,14 +707,12 @@ const contestTranslations = {
     ct_ended_state: "Đã kết thúc",
     ct_no_description: "Chưa có mô tả.",
     ct_start_label: "📅 Bắt đầu:",
-    ct_end_label: "🏁 Kết thúc:",
     ct_view: "Xem cuộc thi →",
     ct_empty: "Chưa có cuộc thi nào.",
     ct_load_error: "Không tải được danh sách cuộc thi.",
     ct_problem_error: "Không tải được danh sách bài tập.",
     ct_no_problems: "Chưa có bài tập.",
     ct_choose_one: "Hãy chọn ít nhất một bài.",
-    ct_time_error: "Thời gian kết thúc phải sau thời gian bắt đầu.",
     ct_creating: "Đang tạo cuộc thi...",
     ct_create_failed: "Tạo cuộc thi thất bại.",
     ct_created: "Đã tạo cuộc thi",
@@ -867,11 +852,6 @@ async function loadContests() {
           ${escapeHTML(formatDate(c.start_time))}
         </p>
 
-        <p>
-          ${t("ct_end_label")}
-          ${escapeHTML(formatDate(c.end_time))}
-        </p>
-
         <div class="contest-card-foot">
           <span class="contest-muted">
             ${t("ct_id")} #${Number(c.id)}
@@ -943,19 +923,10 @@ $('createForm').addEventListener('submit', async e => {
     return;
   }
 
-  if (
-    new Date(fd.get('end_time')) <=
-    new Date(fd.get('start_time'))
-  ) {
-    $('message').textContent = t("ct_time_error");
-    return;
-  }
-
   const payload = {
     title: fd.get('title'),
     description: fd.get('description'),
     start_time: fd.get('start_time'),
-    end_time: fd.get('end_time'),
     problem_ids,
     is_visible: fd.has('is_visible')
   };
