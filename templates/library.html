@@ -1,35 +1,5 @@
 {% extends 'base.html' %}
-{% block title %}Thư viện đề thi — TranTu OJ<script id="el-library-github-backup">
-(() => {
-  const button=document.getElementById('el-backup-github');
-  if(!button)return;
-  const message=document.getElementById('el-backup-github-message');
-  button.addEventListener('click',async()=>{
-    if(!confirm('Sao lưu toàn bộ thư viện đề hiện tại lên GitHub? Dữ liệu GitHub sẽ được cập nhật theo database hiện tại.'))return;
-    button.disabled=true;
-    button.textContent='Đang sao lưu...';
-    message.textContent='Đang đóng gói đề, bài, test và tệp đính kèm...';
-    message.style.color='#176da5';
-    try{
-      const response=await fetch('/api/admin/library/backup',{
-        method:'POST',credentials:'same-origin',
-        headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({})
-      });
-      const result=await response.json();
-      if(!response.ok)throw Error(result.error||'Không sao lưu được thư viện.');
-      message.textContent='✓ '+result.message+' '+result.contest_count+' đề, '+result.media_count+' tệp. File: '+result.path;
-      message.style.color='#187044';
-    }catch(error){
-      message.textContent='✕ '+(error.message||'Sao lưu thất bại.');
-      message.style.color='#c43d4b';
-    }finally{
-      button.disabled=false;
-      button.textContent='☁ Cập nhật thư viện lên GitHub';
-    }
-  });
-})();
-</script>
+{% block title %}Thư viện đề thi — TranTu OJ
 
 {% endblock %}
 {% block meta_description %}Tra cứu đề thi Tin học, lọc theo danh mục, phạm vi, địa điểm và năm; theo dõi tiến độ làm bài.{% endblock %}
@@ -483,6 +453,42 @@
     render();
   }).catch(error=>{
     $('el-rows').innerHTML='<tr><td colspan="'+(IS_ADMIN?3:2)+'" class="el-empty">'+escape(error.message||'Không tải được thư viện đề thi.')+'</td></tr>';
+  });
+})();
+</script>
+
+<script id="el-library-github-backup">
+(() => {
+  const button = document.getElementById('el-backup-github');
+  if (!button || button.dataset.bound === '1') return;
+  const message = document.getElementById('el-backup-github-message');
+  if (!message) return;
+  button.dataset.bound = '1';
+  button.addEventListener('click', async () => {
+    if (!confirm('Sao lưu toàn bộ thư viện đề hiện tại lên GitHub? Dữ liệu GitHub sẽ được cập nhật theo database hiện tại.')) return;
+    button.disabled = true;
+    button.textContent = 'Đang sao lưu...';
+    message.textContent = 'Đang đóng gói đề, bài, test và tệp đính kèm...';
+    message.style.color = '#176da5';
+    try {
+      const response = await fetch('/api/admin/library/backup', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({})
+      });
+      const raw = await response.text();
+      let result = {};
+      try { result = raw ? JSON.parse(raw) : {}; } catch (_) { throw new Error('Máy chủ trả về dữ liệu không hợp lệ (HTTP ' + response.status + ').'); }
+      if (!response.ok) throw new Error(result.error || result.message || ('HTTP ' + response.status));
+      message.textContent = '✓ ' + (result.message || 'Sao lưu thành công.') + ' ' + (result.contest_count ?? 0) + ' đề, ' + (result.media_count ?? 0) + ' tệp. File: ' + (result.path || 'backups/library-backup.json');
+      message.style.color = '#187044';
+    } catch (error) {
+      message.textContent = '✕ ' + (error.message || 'Sao lưu thất bại.');
+      message.style.color = '#c43d4b';
+    } finally {
+      button.disabled = false;
+      button.textContent = '☁ Cập nhật thư viện lên GitHub';
+    }
   });
 })();
 </script>
