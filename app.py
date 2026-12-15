@@ -3357,7 +3357,14 @@ Sitemap: https://trantuantu-online-judge.onrender.com/sitemap.xml
                 'media': media
             }
             content = json.dumps(
-                backup, ensure_ascii=False, indent=2
+                backup,
+                ensure_ascii=False,
+                indent=2,
+                default=lambda value: (
+                    value.isoformat()
+                    if hasattr(value, 'isoformat')
+                    else str(value)
+                )
             )
             raw = content.encode('utf-8')
             if len(raw) > 60 * 1024 * 1024:
