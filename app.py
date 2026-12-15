@@ -3284,6 +3284,150 @@ Sitemap: https://trantuantu-online-judge.onrender.com/sitemap.xml
 
         return jsonify(contest)
 
+    @app.post('/api/admin/library/backup')
+    def admin_backup_library_to_github():
+        """Create a verified GitHub backup of the complete exam library."""
+        if not admin_required():
+            return jsonify(error='Chỉ admin.'), 403
+
+        try:
+            with connect(app.config['DATABASE_PATH']) as db:
+                contest_rows = db.execute(
+                    'SELECT id FROM contests ORDER BY id'
+                ).fetchall()
+                bank = {str(p['id']): p for p in problems()}
+                contests = []
+                referenced_media = set()
+
+                for contest_row in contest_rows:
+                    contest_id = int(contest_row['id'])
+                    contest = get_contest_data(
+                        contest_id, allow_hidden=True, db=db
+                    )
+                    if not contest:
+                        continue
+
+                    custom_rows = db.execute(
+                        '''SELECT problem_id, subtasks_json
+                           FROM contest_custom_problems
+                           WHERE contest_id=?''',
+                        (contest_id,)
+                    ).fetchall()
+                    custom_subtasks = {
+                        str(row['problem_id']): json.loads(
+                            row['subtasks_json'] or '[]'
+                        )
+                        for row in custom_rows
+                    }
+
+                    for problem in contest.get('problems', []):
+                        pid = str(problem.get('id'))
+                        if problem.get('is_custom'):
+                            source_subtasks = custom_subtasks.get(pid, [])
+                        else:
+                            source_subtasks = bank.get(pid, {}).get('subtasks', [])
+                        tests_by_id = {
+                            str(st.get('id')): st.get('tests', [])
+                            for st in source_subtasks
+                        }
+                        for subtask in problem.get('subtasks', []):
+                            subtask['tests'] = tests_by_id.get(
+                                str(subtask.get('id')), []
+                            )
+                        for attachment in problem.get('attachments', []):
+                            if isinstance(attachment, dict) and attachment.get('id'):
+                                referenced_media.add(str(attachment['id']))
+
+                    contests.append(contest)
+
+                media = []
+                if referenced_media:
+                    media_ids = sorted(referenced_media)
+                    placeholders = ','.join('?' for _ in media_ids)
+                    media_rows = db.execute(
+                        f'''SELECT id, filename, mime_type, content
+                            FROM contest_media
+                            WHERE id IN ({placeholders})
+                            ORDER BY id''',
+                        media_ids
+                    ).fetchall()
+                    for asset in media_rows:
+                        media.append({
+                            'id': asset['id'],
+                            'filename': asset['filename'],
+                            'mime_type': asset['mime_type'],
+                            'content_base64': base64.b64encode(
+                                bytes(asset['content'])
+                            ).decode('ascii')
+                        })
+
+            backup = {
+                'format': 'trantu-oj-library-backup',
+                'version': 1,
+                'created_at': datetime.now(timezone.utc).isoformat(),
+                'contest_count': len(contests),
+                'media_count': len(media),
+                'contests': contests,
+                'media': media
+            }
+            content = json.dumps(
+                backup, ensure_ascii=False, indent=2
+            )
+            raw = content.encode('utf-8')
+            if len(raw) > 60 * 1024 * 1024:
+                return jsonify(
+                    error='Bản sao lưu vượt 60 MB. Hãy giảm dung lượng tệp ảnh/PDF trước.'
+                ), 413
+
+            branch = (os.getenv('GITHUB_BRANCH') or 'main').strip()
+            path = '/contents/backups/library-backup.json'
+            sha = None
+            try:
+                current = github_request(
+                    path + '?ref=' + quote(branch, safe='')
+                )
+                sha = current.get('sha')
+            except RuntimeError as exc:
+                if '404' not in str(exc):
+                    raise
+
+            payload = {
+                'message': 'Backup exam library from TranTu Online Judge',
+                'content': base64.b64encode(raw).decode('ascii'),
+                'branch': branch
+            }
+            if sha:
+                payload['sha'] = sha
+
+            github_request(path, method='PUT', payload=payload)
+
+            saved = github_request(
+                path + '?ref=' + quote(branch, safe='')
+            )
+            saved_content = base64.b64decode(
+                saved.get('content', '')
+            ).decode('utf-8')
+            verified = json.loads(saved_content)
+            if (
+                verified.get('format') != 'trantu-oj-library-backup'
+                or len(verified.get('contests', [])) != len(contests)
+            ):
+                raise RuntimeError(
+                    'GitHub đã nhận tệp nhưng kiểm tra dữ liệu không khớp.'
+                )
+
+            return jsonify(
+                ok=True,
+                message='Đã sao lưu và xác minh thư viện trên GitHub.',
+                contest_count=len(contests),
+                media_count=len(media),
+                path='backups/library-backup.json',
+                commit_url=saved.get('html_url')
+            )
+        except Exception as exc:
+            app.logger.exception('Lỗi sao lưu thư viện lên GitHub')
+            return jsonify(error='Sao lưu thất bại: ' + str(exc)), 500
+
     @app.get('/api/admin/contests')
     def admin_list_contests():
         if not admin_required():
