@@ -441,7 +441,6 @@ const translations = {
         ended: "Đã kết thúc",
         unknown: "Chưa rõ",
         noDescription: "Không có mô tả.",
-        start: "Bắt đầu",
         problemCount: "Số bài",
         state: "Trạng thái",
         points: "điểm",
@@ -767,22 +766,7 @@ async function loadAdmin() {
 
 function updateContestCountdown() {
     const target = $("contest-countdown");
-    if (!target || !contestData) return;
-    const start = new Date(contestData.start_time).getTime();
-    if (!Number.isFinite(start)) {
-        target.textContent = 'Chưa có thời gian bắt đầu hợp lệ';
-        return;
-    }
-    const isUpcoming = Date.now() < start;
-    target.textContent = isUpcoming ? 'Cuộc thi chưa bắt đầu' : 'Cuộc thi đang diễn ra';
-    const nextState = isUpcoming ? 'upcoming' : 'running';
-    if (contestData.state !== nextState) {
-        contestData.state = nextState;
-        const button = $("submitButton");
-        if (button) button.disabled = isUpcoming;
-        const summary = document.querySelector('.contest-state-title');
-        if (summary) summary.textContent = isUpcoming ? 'Kỳ thi chưa bắt đầu.' : 'Kỳ thi đang diễn ra.';
-    }
+    if (target) target.textContent = 'Không giới hạn thời gian';
 }
 
 function renderContest() {
@@ -804,8 +788,7 @@ function renderContest() {
         </div>
         <div class="contest-state-summary">
             <div class="contest-state-title">${esc(data.state === 'upcoming' ? 'Kỳ thi chưa bắt đầu.' : 'Kỳ thi đang diễn ra.')}</div>
-            <strong>${esc(dateText(data.start_time))}</strong>
-            <div id="contest-countdown" class="contest-countdown" role="timer" aria-live="off"></div>
+            <div id="contest-countdown" class="contest-countdown">Không giới hạn thời gian</div>
             <div class="muted">${esc(data.description || t("noDescription"))}</div>
         </div>
     `;
@@ -814,7 +797,6 @@ function renderContest() {
     if (!contestCountdownTimer) contestCountdownTimer = setInterval(updateContestCountdown, 1000);
 
     $("contestInfo").innerHTML = `
-        <p><b>${t("start")}</b><br>${esc(dateText(data.start_time))}</p>
         <p><b>${t("problemCount")}</b><br>${problemList.length}</p>
         <p><b>${t("state")}</b><br>${esc(stateText(data.state))}</p>
     `;
