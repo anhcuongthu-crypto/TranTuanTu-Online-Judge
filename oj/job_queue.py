@@ -423,7 +423,7 @@ def _save_result(
 ):
     # Keep the persisted total exactly aligned with the per-subtask scores.
     # Never coerce awarded points to integers or round decimal scores.
-    if isinstance(details, list):
+    if isinstance(details, list) and details:
         score = math.fsum(
             float(item.get('score') or 0)
             for item in details
