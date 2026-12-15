@@ -16,7 +16,8 @@ The app reuses the current production backend at `https://trantuantu-online-judg
 Install Flutter (stable) and Xcode on a Mac, then:
 
 ```sh
-cd mobile/ios
+cd mobile/trantu_oj
+flutter create --platforms=ios .
 flutter pub get
 flutter run
 ```
