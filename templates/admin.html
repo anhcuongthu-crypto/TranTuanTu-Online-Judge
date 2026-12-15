@@ -2124,10 +2124,7 @@ async function editContestProblem(contestId, problemId) {
                             if (
                                 !title.trim() ||
                                 !startTime ||
-                                !endTime ||
-                                isNaN(new Date(startTime).getTime()) ||
-                                isNaN(new Date(endTime).getTime()) ||
-                                new Date(endTime) <= new Date(startTime)
+                                isNaN(new Date(startTime).getTime())
                             ) {
                                 showContestMessage(
                                     'Tên hoặc thời gian không hợp lệ.',
@@ -2253,7 +2250,6 @@ async function editContestProblem(contestId, problemId) {
                 document.getElementById('contestTitle').value = '';
                 document.getElementById('contestDescription').value = '';
                 document.getElementById('contestStart').value = '';
-                document.getElementById('contestEnd').value = '';
 
                 await loadContestList();
             } catch (error) {
@@ -2759,7 +2755,6 @@ contestTestContest.addEventListener('change', async () => {
 "Tên Contest": "Contest name",
 "Mô tả": "Description",
 "Thời gian bắt đầu": "Start time",
-"Thời gian kết thúc": "End time",
 "Chọn bài từ ngân hàng đề": "Choose problems from the problem bank",
 "Đang tải danh sách bài tập...": "Loading problems...",
 "Thêm bài riêng cho Contest": "Add a custom contest problem",
