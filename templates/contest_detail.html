@@ -955,7 +955,7 @@ function getSubtaskCondition(s) {
                                     ${esc(s.name || (t("subtask") + " " + (i + 1)))}
                                 </td>
                                 <td class="subtask-condition">${esc(condition)}</td>
-                                <td class="score">${Number(subtaskScore.toFixed(2))} ${t("points")}</td>
+                                <td class="score">${subtaskScore} ${t("points")}</td>
                             </tr>
                         `;
                     }).join('')}
