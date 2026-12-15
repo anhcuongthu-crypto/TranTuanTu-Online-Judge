@@ -1,0 +1,44 @@
+name: Build TranTu OJ iOS Simulator
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - ios-app
+    paths:
+      - "mobile/ios-wrapper/**"
+      - ".github/workflows/ios-simulator.yml"
+
+jobs:
+  build-ios:
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: mobile/ios-wrapper
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/ios-wrapper/package-lock.json
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Generate iOS project
+        run: npm run ios:add
+
+      - name: Build for iOS Simulator
+        run: |
+          xcodebuild \
+            -workspace ios/App/App.xcworkspace \
+            -scheme App \
+            -sdk iphonesimulator \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            build
