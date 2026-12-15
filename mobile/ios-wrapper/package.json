@@ -1,0 +1,19 @@
+{
+  "name": "trantu-oj-ios",
+  "version": "1.0.0",
+  "private": true,
+  "description": "iOS WebView wrapper for the existing TranTu OJ website",
+  "scripts": {
+    "build": "node scripts/prepare-web.js",
+    "ios:add": "npm run build && cap add ios",
+    "ios:sync": "npm run build && cap sync ios",
+    "ios:open": "cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^8.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.0.0",
+    "@capacitor/ios": "^8.0.0"
+  }
+}
