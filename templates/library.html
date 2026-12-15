@@ -376,7 +376,7 @@
       const place=c.host_location?' · Tổ chức tại: '+escape(c.host_location):'';
       let progressHtml='-';
       if(progressAvailable){
-        const score=pg.max?pg.score.toFixed(2)+'/'+pg.max.toFixed(0):'0/0';
+        const score=pg.max?String(pg.score)+'/'+String(pg.max):'0/0';
         progressHtml='<div class="el-progress-bar"><span style="width:'+pg.pct.toFixed(1)+'%"></span></div>'+
           '<div class="el-progress-label">'+score+($('el-compare').checked?' · '+pg.pct.toFixed(1)+'%':'')+'</div>';
       }
