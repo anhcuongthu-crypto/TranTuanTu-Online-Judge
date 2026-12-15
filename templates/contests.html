@@ -631,21 +631,6 @@
         data-i18n-placeholder="ct_description_placeholder"
       ></textarea>
 
-      <div class="contest-formgrid">
-        <div>
-          <label for="contest-start" data-i18n="ct_start">
-            Thời gian bắt đầu
-          </label>
-
-          <input
-            id="contest-start"
-            type="datetime-local"
-            name="start_time"
-            required
-          >
-        </div>
-
-      </div>
 
       <label data-i18n="ct_choose_problems">Chọn bài thi</label>
 
@@ -697,7 +682,6 @@ const contestTranslations = {
     ct_name_placeholder: "Ví dụ: HSG Tin học vòng 1",
     ct_description: "Mô tả",
     ct_description_placeholder: "Thông tin về cuộc thi",
-    ct_start: "Thời gian bắt đầu",
     ct_choose_problems: "Chọn bài thi",
     ct_loading_problems: "Đang tải bài tập...",
     ct_public: "Hiển thị cuộc thi công khai",
@@ -706,7 +690,6 @@ const contestTranslations = {
     ct_upcoming_state: "Sắp diễn ra",
     ct_ended_state: "Đã kết thúc",
     ct_no_description: "Chưa có mô tả.",
-    ct_start_label: "📅 Bắt đầu:",
     ct_view: "Xem cuộc thi →",
     ct_empty: "Chưa có cuộc thi nào.",
     ct_load_error: "Không tải được danh sách cuộc thi.",
@@ -735,7 +718,6 @@ const contestTranslations = {
     ct_name_placeholder: "Example: Informatics Olympiad - Round 1",
     ct_description: "Description",
     ct_description_placeholder: "Contest information",
-    ct_start: "Start time",
     ct_end: "End time",
     ct_choose_problems: "Choose problems",
     ct_loading_problems: "Loading problems...",
@@ -745,7 +727,6 @@ const contestTranslations = {
     ct_upcoming_state: "Upcoming",
     ct_ended_state: "Ended",
     ct_no_description: "No description available.",
-    ct_start_label: "📅 Starts:",
     ct_end_label: "🏁 Ends:",
     ct_view: "View contest →",
     ct_empty: "No contests yet.",
@@ -847,11 +828,6 @@ async function loadContests() {
           ${escapeHTML(c.description || t("ct_no_description"))}
         </p>
 
-        <p>
-          ${t("ct_start_label")}
-          ${escapeHTML(formatDate(c.start_time))}
-        </p>
-
         <div class="contest-card-foot">
           <span class="contest-muted">
             ${t("ct_id")} #${Number(c.id)}
@@ -926,7 +902,6 @@ $('createForm').addEventListener('submit', async e => {
   const payload = {
     title: fd.get('title'),
     description: fd.get('description'),
-    start_time: fd.get('start_time'),
     problem_ids,
     is_visible: fd.has('is_visible')
   };
