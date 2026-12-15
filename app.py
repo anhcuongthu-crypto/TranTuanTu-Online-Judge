@@ -3070,11 +3070,13 @@ Sitemap: https://trantuantu-online-judge.onrender.com/sitemap.xml
                     return jsonify(error='Không thể điều chỉnh thang điểm bài này.'), 400
                 ratio = new_score / old_score
                 for subtask in subtasks:
-                    subtask['score'] = round(float(subtask.get('score', 0)) * ratio, 8)
+                    subtask['score'] = float(subtask.get('score', 0)) * ratio
                 if subtasks:
                     # Bảo đảm tổng điểm subtask khớp tuyệt đối với điểm tối đa mới.
-                    subtasks[-1]['score'] = round(
-                        new_score - sum(float(s['score']) for s in subtasks[:-1]), 8
+                    subtasks[-1]['score'] = (
+                        new_score - math.fsum(
+                            float(s['score']) for s in subtasks[:-1]
+                        )
                     )
                 db.execute(
                     '''UPDATE contest_custom_problems
