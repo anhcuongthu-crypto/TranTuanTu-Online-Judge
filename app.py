@@ -764,9 +764,7 @@ def create_app(test_config=None):
         return result
 
     def contest_state(contest):
-        now = datetime.now()
-        start = parse_contest_time(contest['start_time'])
-        return 'upcoming' if now < start else 'running'
+        return 'running'
 
     
 
@@ -2995,10 +2993,6 @@ Sitemap: https://trantuantu-online-judge.onrender.com/sitemap.xml
        WHERE contest_id=? AND problem_id=?''',
     (contest_id, pid)
 ).fetchone()
-        now = datetime.now()
-        start = parse_contest_time(contest['start_time'])
-        if now < start:
-            return jsonify(error='Cuộc thi chưa bắt đầu.'), 403
         if not member:
             return jsonify(error='Bài này không thuộc cuộc thi.'), 403
        
@@ -3514,8 +3508,8 @@ Sitemap: https://trantuantu-online-judge.onrender.com/sitemap.xml
             ), 400
 
         try:
-            start = parse_contest_time(d.get('start_time'))
-            # Cột end_time giữ lại để tương thích database cũ; contest không có hạn kết thúc.
+            # Giữ các cột thời gian cũ để tương thích DB, không giới hạn giờ thi.
+            start = datetime(2000, 1, 1, 0, 0)
             end = datetime(9999, 12, 31, 23, 59)
 
             bank_problems = {
@@ -3912,7 +3906,7 @@ Sitemap: https://trantuantu-online-judge.onrender.com/sitemap.xml
             return jsonify(error='Trạng thái hiển thị không hợp lệ.'), 400
 
         try:
-            start = parse_contest_time(d.get('start_time'))
+            start = datetime(2000, 1, 1, 0, 0)
             end = datetime(9999, 12, 31, 23, 59)
         except (ValueError, TypeError) as exc:
             return jsonify(error=str(exc)), 400
