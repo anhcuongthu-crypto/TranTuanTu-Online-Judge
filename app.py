@@ -766,12 +766,7 @@ def create_app(test_config=None):
     def contest_state(contest):
         now = datetime.now()
         start = parse_contest_time(contest['start_time'])
-        end = parse_contest_time(contest['end_time'])
-        if now < start:
-            return 'upcoming'
-        if now >= end:
-            return 'ended'
-        return 'running'
+        return 'upcoming' if now < start else 'running'
 
     
 
@@ -3002,11 +2997,8 @@ Sitemap: https://trantuantu-online-judge.onrender.com/sitemap.xml
 ).fetchone()
         now = datetime.now()
         start = parse_contest_time(contest['start_time'])
-        end = parse_contest_time(contest['end_time'])
         if now < start:
             return jsonify(error='Cuộc thi chưa bắt đầu.'), 403
-        if now >= end:
-            return jsonify(error='Cuộc thi đã kết thúc.'), 403
         if not member:
             return jsonify(error='Bài này không thuộc cuộc thi.'), 403
        
@@ -3523,12 +3515,8 @@ Sitemap: https://trantuantu-online-judge.onrender.com/sitemap.xml
 
         try:
             start = parse_contest_time(d.get('start_time'))
-            end = parse_contest_time(d.get('end_time'))
-
-            if end <= start:
-                return jsonify(
-                    error='Thời gian kết thúc phải sau thời gian bắt đầu.'
-                ), 400
+            # Cột end_time giữ lại để tương thích database cũ; contest không có hạn kết thúc.
+            end = datetime(9999, 12, 31, 23, 59)
 
             bank_problems = {
                 str(p['id']): p for p in problems()
@@ -3925,12 +3913,7 @@ Sitemap: https://trantuantu-online-judge.onrender.com/sitemap.xml
 
         try:
             start = parse_contest_time(d.get('start_time'))
-            end = parse_contest_time(d.get('end_time'))
-
-            if end <= start:
-                return jsonify(
-                    error='Thời gian kết thúc phải sau thời gian bắt đầu.'
-                ), 400
+            end = datetime(9999, 12, 31, 23, 59)
         except (ValueError, TypeError) as exc:
             return jsonify(error=str(exc)), 400
 
