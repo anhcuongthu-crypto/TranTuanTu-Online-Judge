@@ -509,9 +509,6 @@ ion>
     <label for="contestDescription">Mô tả</label>
     <textarea id="contestDescription" placeholder="Mô tả kỳ thi"></textarea>
 
-    <label for="contestStart">Thời gian bắt đầu</label>
-    <input id="contestStart" type="datetime-local">
-
         <h3>Chọn bài từ ngân hàng đề</h3>
     <div id="contestProblems">Đang tải danh sách bài tập...</div>
 
@@ -2069,7 +2066,7 @@ async function editContestProblem(contestId, problemId) {
                     const times = document.createElement('p');
                     times.className = 'muted';
                     times.style.marginTop = '6px';
-                    times.textContent = `Bắt đầu: ${contest.start_time || 'Chưa rõ'}`;
+                    times.textContent = 'Không giới hạn thời gian';
 
                     const visibility = document.createElement('p');
                     visibility.className = 'muted';
@@ -2098,13 +2095,6 @@ async function editContestProblem(contestId, problemId) {
                             );
                             if (description === null) return;
 
-                            const startTime = prompt(
-                                'Thời gian bắt đầu (YYYY-MM-DDTHH:MM):',
-                                String(contest.start_time || '')
-                                    .replace(' ', 'T').slice(0, 16)
-                            );
-                            if (startTime === null) return;
-
                             const visibleAnswer = prompt(
                                 'Hiển thị Contest? Nhập yes hoặc no:',
                                 contest.is_visible ? 'yes' : 'no'
@@ -2121,11 +2111,7 @@ async function editContestProblem(contestId, problemId) {
                                 return;
                             }
 
-                            if (
-                                !title.trim() ||
-                                !startTime ||
-                                isNaN(new Date(startTime).getTime())
-                            ) {
+                            if (!title.trim()) {
                                 showContestMessage(
                                     'Tên hoặc thời gian không hợp lệ.',
                                     true
@@ -2141,7 +2127,6 @@ async function editContestProblem(contestId, problemId) {
                                         body: JSON.stringify({
                                             title: title.trim(),
                                             description: description.trim(),
-                                            start_time: startTime,
                                             is_visible: answer === 'yes'
                                         })
                                     }
@@ -2201,8 +2186,6 @@ async function editContestProblem(contestId, problemId) {
             const title = document.getElementById('contestTitle').value.trim();
             const description =
                 document.getElementById('contestDescription').value.trim();
-            const startTime =
-                document.getElementById('contestStart').value;
             const isVisible =
                 document.getElementById('contestVisible').checked;
 
@@ -2236,7 +2219,6 @@ async function editContestProblem(contestId, problemId) {
                     body: JSON.stringify({
                         title: title,
                         description: description,
-                        start_time: startTime,
                        is_visible: isVisible,
                         problem_ids: problemIds,
                         custom_problems: pendingCustomProblems
@@ -2249,7 +2231,6 @@ async function editContestProblem(contestId, problemId) {
                 customProblemMessage.textContent = '';
                 document.getElementById('contestTitle').value = '';
                 document.getElementById('contestDescription').value = '';
-                document.getElementById('contestStart').value = '';
 
                 await loadContestList();
             } catch (error) {
