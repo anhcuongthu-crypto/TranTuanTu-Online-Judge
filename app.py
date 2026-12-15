@@ -3364,7 +3364,7 @@ Sitemap: https://trantuantu-online-judge.onrender.com/sitemap.xml
             backup = {
                 'format': 'trantu-oj-library-backup',
                 'version': 1,
-                'created_at': datetime.now(timezone.utc).isoformat(),
+                'created_at': datetime.now().astimezone().isoformat(),
                 'contest_count': len(contests),
                 'media_count': len(media),
                 'contests': contests,
@@ -3404,10 +3404,13 @@ Sitemap: https://trantuantu-online-judge.onrender.com/sitemap.xml
             saved = github_request(
                 path + '?ref=' + quote(branch, safe='')
             )
-            saved_content = base64.b64decode(
-                saved.get('content', '')
-            ).decode('utf-8')
-            verified = json.loads(saved_content)
+            saved_content = saved.get('content', '')
+            if not saved_content and saved.get('sha'):
+                blob = github_request('/git/blobs/' + saved['sha'])
+                saved_content = blob.get('content', '')
+            verified = json.loads(
+                base64.b64decode(saved_content).decode('utf-8')
+            )
             if (
                 verified.get('format') != 'trantu-oj-library-backup'
                 or len(verified.get('contests', [])) != len(contests)
