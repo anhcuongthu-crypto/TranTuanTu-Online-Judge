@@ -948,7 +948,7 @@ def register_ai_routes(app, current_user, connect, database_path):
                                 groq_model
                             )
                             return jsonify(
-                                reply='*(Gemini đang gặp sự cố; câu trả lời được chuyển sang Groq.)*\\n\\n' + groq_answer.strip(),
+                                reply='*(Gemini đang gặp sự cố; câu trả lời được chuyển sang Groq.)*\n\n' + groq_answer.strip(),
                                 model='Groq/' + groq_model,
                                 mode=mode,
                                 fallback=True
