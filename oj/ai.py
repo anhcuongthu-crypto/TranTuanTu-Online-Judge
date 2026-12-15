@@ -900,6 +900,63 @@ def register_ai_routes(app, current_user, connect, database_path):
             except Exception:
                 pass
             app.logger.warning('TranTu AI provider=%s returned HTTP %s', provider_name, exc.code)
+
+            # Khi Gemini quá tải hoặc hết quota ở chat văn bản, tự chuyển sang Groq.
+            # Không áp dụng cho ảnh hoặc tìm kiếm web vì các chức năng đó cần nhánh xử lý riêng.
+            if (
+                provider == 'gemini'
+                and not image_data
+                and not web_search
+                and exc.code in (429, 500, 502, 503, 504)
+            ):
+                groq_key = os.getenv('GROQ_API_KEY', '').strip()
+                if groq_key:
+                    groq_base = os.getenv(
+                        'GROQ_BASE_URL', 'https://api.groq.com/openai/v1'
+                    ).strip().rstrip('/')
+                    groq_model = os.getenv(
+                        'GROQ_MODEL', 'llama-3.3-70b-versatile'
+                    ).strip() or 'llama-3.3-70b-versatile'
+                    groq_body = json.dumps({
+                        'model': groq_model,
+                        'messages': messages,
+                        'temperature': 0.35,
+                        'max_tokens': 2200
+                    }).encode('utf-8')
+                    groq_req = urllib.request.Request(
+                        groq_base + '/chat/completions',
+                        data=groq_body,
+                        headers={
+                            'Authorization': 'Bearer ' + groq_key,
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json'
+                        },
+                        method='POST'
+                    )
+                    try:
+                        with urllib.request.urlopen(groq_req, timeout=55) as response:
+                            groq_result = json.loads(response.read().decode('utf-8'))
+                        groq_answer = groq_result['choices'][0]['message']['content']
+                        if isinstance(groq_answer, list):
+                            groq_answer = ''.join(
+                                part.get('text', '') for part in groq_answer
+                                if isinstance(part, dict)
+                            )
+                        if isinstance(groq_answer, str) and groq_answer.strip():
+                            app.logger.info(
+                                'TranTu AI fallback succeeded: Gemini -> Groq/%s',
+                                groq_model
+                            )
+                            return jsonify(
+                                reply='*(Gemini đang gặp sự cố; câu trả lời được chuyển sang Groq.)*\\n\\n' + groq_answer.strip(),
+                                model='Groq/' + groq_model,
+                                mode=mode,
+                                fallback=True
+                            )
+                        raise ValueError('Empty Groq fallback response')
+                    except Exception:
+                        app.logger.exception('TranTu AI Groq fallback after Gemini HTTP error failed')
+
             if exc.code == 401:
                 return jsonify(error=f'API key {provider_name} không hợp lệ. Quản trị viên cần kiểm tra {key_name}.'), 502
             if exc.code == 429:
