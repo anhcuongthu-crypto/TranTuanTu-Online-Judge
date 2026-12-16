@@ -425,6 +425,73 @@
     }
   }
 
+  const problemQuery = document.getElementById('ai-problem-query');
+  const problemSolveButton = document.getElementById('ai-problem-solve');
+  const problemStatus = document.getElementById('ai-problem-status');
+  if (problemSolveButton && problemQuery) {
+    async function findAndSolveProblem() {
+      const query = problemQuery.value.trim();
+      if (!query || busy) { problemQuery.focus(); return; }
+      const original = problemSolveButton.textContent;
+      problemSolveButton.disabled = true;
+      problemSolveButton.textContent = 'Đang tìm bài…';
+      problemStatus.textContent = 'Đang tìm trong thư viện TranTu OJ…';
+      problemStatus.classList.remove('ai-error');
+      try {
+        const response = await fetch('/api/ai/problem-search', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          credentials: 'same-origin',
+          body: JSON.stringify({query})
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || 'Không tìm được bài.');
+        if (data.found && data.problem) {
+          const p = data.problem;
+          const subtaskText = (p.subtasks || []).map(s =>
+            '- ' + s.name + (s.score != null ? ' (' + s.score + ' điểm)' : '') +
+            (s.constraints ? ': ' + s.constraints : '')
+          ).join('\n');
+          const prompt = [
+            'Hãy giải hoàn chỉnh bài lập trình sau bằng C++17.',
+            'Nguồn: thư viện TranTu OJ. Mã bài: ' + p.id + '. Tên bài: ' + p.title + '.',
+            'ĐỀ BÀI:\n' + (p.statement || '(Không có nội dung đề trong dữ liệu thư viện.)'),
+            'INPUT:\n' + (p.input_format || 'Không có mô tả riêng.'),
+            'OUTPUT:\n' + (p.output_format || 'Không có mô tả riêng.'),
+            'Giới hạn thời gian: ' + (p.time_limit || 'không rõ') + '; bộ nhớ: ' + (p.memory_limit || 'không rõ') + '.',
+            'SUBTASKS:\n' + (subtaskText || 'Không có dữ liệu subtasks.'),
+            'Yêu cầu: phân tích constraints; chọn thuật toán đủ nhanh; chứng minh ngắn gọn; nêu độ phức tạp; viết code C++17 hoàn chỉnh có đọc stdin và ghi stdout. Không bịa test ẩn hay khẳng định đã chạy nếu chưa chạy.'
+          ].join('\n\n');
+          problemStatus.textContent = 'Đã tìm thấy ' + p.title + ' (' + p.id + '). Đang gửi đề cho AI phân tích…';
+          if (modeSelect) modeSelect.value = 'oj';
+          await sendMessage(prompt);
+          problemStatus.textContent = 'Đã gửi đề ' + p.id + ' cho TranTu AI.';
+        } else {
+          problemStatus.textContent = 'Không thấy trong thư viện TranTu OJ. Đang chuyển sang tra cứu các OJ công khai…';
+          webSearchEnabled = true;
+          if (webSearchButton) {
+            webSearchButton.setAttribute('aria-pressed', 'true');
+            webSearchButton.textContent = '⌕ Tìm dẫn chứng: Bật';
+            webSearchButton.classList.add('active');
+          }
+          if (modeSelect) modeSelect.value = 'oj';
+          await sendMessage('Hãy tìm bài lập trình có tên hoặc mã "' + query + '" trên các website Online Judge công khai (ưu tiên trang đề gốc như ClueOJ, VNOI, Codeforces, AtCoder, CSES và các OJ Việt Nam). Xác minh đúng bài, đưa link nguồn, đọc đề và constraints nếu truy cập được, sau đó phân tích và viết lời giải C++17 hoàn chỉnh. Nếu có nhiều bài trùng tên, hỏi tôi chọn đúng bài; không được tự bịa nội dung đề.');
+          problemStatus.textContent = 'Đã gửi yêu cầu tra cứu web. Nếu không có kết quả, hãy kiểm tra Gemini Search đã được cấu hình trên Render.';
+        }
+      } catch (error) {
+        problemStatus.textContent = error.message || 'Có lỗi khi tìm và giải bài.';
+        problemStatus.classList.add('ai-error');
+      } finally {
+        problemSolveButton.disabled = false;
+        problemSolveButton.textContent = original;
+      }
+    }
+    problemSolveButton.addEventListener('click', findAndSolveProblem);
+    problemQuery.addEventListener('keydown', event => {
+      if (event.key === 'Enter') { event.preventDefault(); findAndSolveProblem(); }
+    });
+  }
+
   const imagePrompt = document.getElementById('ai-image-prompt');
   const imageButton = document.getElementById('ai-image-generate');
   const imagePanel = document.getElementById('ai-image-panel');
