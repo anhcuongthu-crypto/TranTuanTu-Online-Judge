@@ -446,23 +446,14 @@ def register_ai_routes(app, current_user, connect, database_path):
         if not user:
             return jsonify(error='Vui lòng đăng nhập.'), 401
 
-        configured = []
-        for name, env_name, model_env, default_model in (
-            ('groq', 'GROQ_API_KEY', 'GROQ_MODEL', 'llama-3.3-70b-versatile'),
-            ('gemini', 'GEMINI_API_KEY', 'GEMINI_MODEL', 'gemini-3.5-flash-lite')
-        ):
-            configured.append({
-                'provider': name,
-                'configured': bool(os.getenv(env_name, '').strip()),
-                'model': os.getenv(model_env, default_model).strip() or default_model
-            })
+        configured = [{
+            'provider': 'gemini',
+            'configured': bool(os.getenv('GEMINI_API_KEY', '').strip()),
+            'model': os.getenv('GEMINI_MODEL', 'gemini-3.5-flash-lite').strip() or 'gemini-3.5-flash-lite'
+        }]
 
-        requested = os.getenv('AI_PROVIDER', 'auto').strip().lower() or 'auto'
-        if requested == 'openai' or requested not in ('auto', 'gemini', 'groq'):
-            requested = 'auto'
-        active = requested if requested != 'auto' else next(
-            (item['provider'] for item in configured if item['configured']), None
-        )
+        requested = 'gemini'
+        active = 'gemini' if configured[0]['configured'] else None
         return jsonify(
             provider_mode=requested,
             active_provider=active,
