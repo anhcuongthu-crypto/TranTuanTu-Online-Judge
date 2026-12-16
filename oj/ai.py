@@ -539,6 +539,78 @@ def register_ai_routes(app, current_user, connect, database_path):
         }
         return jsonify(found=True, problem=result, match_score=score)
 
+    @app.post('/api/ai/problem-fetch')
+    def ai_problem_fetch_api():
+        user = current_user()
+        if not user:
+            return jsonify(error='Vui lòng đăng nhập để đọc đề.'), 401
+        payload = request.get_json(silent=True) or {}
+        target = payload.get('url', '')
+        if not isinstance(target, str) or not target.strip() or len(target) > 500:
+            return jsonify(error='Hãy nhập một đường dẫn đề bài hợp lệ.'), 400
+
+        from urllib.parse import urlparse
+        from html.parser import HTMLParser
+        import re
+        parsed = urlparse(target.strip())
+        allowed_hosts = {'oj.clue.edu.vn', 'clue.edu.vn', 'mirror.clue.edu.vn', 'codebase.clue.edu.vn'}
+        if (parsed.scheme != 'https' or parsed.hostname not in allowed_hosts
+                or parsed.port not in (None, 443) or parsed.username or parsed.password):
+            return jsonify(error='Hiện chỉ hỗ trợ link HTTPS từ ClueOJ.'), 400
+
+        class ProblemTextParser(HTMLParser):
+            def __init__(self):
+                super().__init__(convert_charrefs=True)
+                self.parts = []
+                self.skip_depth = 0
+            def handle_starttag(self, tag, attrs):
+                if tag in ('script', 'style', 'noscript', 'svg', 'nav', 'footer'):
+                    self.skip_depth += 1
+                elif tag in ('br', 'p', 'div', 'li', 'tr', 'h1', 'h2', 'h3'):
+                    self.parts.append('\n')
+            def handle_endtag(self, tag):
+                if tag in ('script', 'style', 'noscript', 'svg', 'nav', 'footer') and self.skip_depth:
+                    self.skip_depth -= 1
+                elif tag in ('p', 'div', 'li', 'tr', 'h1', 'h2', 'h3'):
+                    self.parts.append('\n')
+            def handle_data(self, data):
+                if not self.skip_depth and data.strip():
+                    self.parts.append(data.strip())
+
+        try:
+            req = urllib.request.Request(target.strip(), headers={
+                'User-Agent': 'TranTuOJ-ProblemReader/1.0', 'Accept': 'text/html'
+            })
+            class NoRedirect(urllib.request.HTTPRedirectHandler):
+                def redirect_request(self, req, fp, code, msg, headers, newurl):
+                    return None
+            opener = urllib.request.build_opener(NoRedirect)
+            with opener.open(req, timeout=15) as response:
+                if 'html' not in response.headers.get('Content-Type', '').lower():
+                    return jsonify(error='Link này không trả về trang HTML của đề bài.'), 422
+                raw = response.read(2 * 1024 * 1024 + 1)
+            if len(raw) > 2 * 1024 * 1024:
+                return jsonify(error='Trang đề quá lớn để đọc.'), 413
+            html = raw.decode('utf-8', errors='replace')
+            parser = ProblemTextParser()
+            parser.feed(html)
+            statement = re.sub(r'[ \t]+', ' ', ''.join(parser.parts))
+            statement = re.sub(r'\n[ \t]*\n+', '\n', statement).strip()
+            if len(statement) < 100:
+                return jsonify(error='Không trích xuất được nội dung đề từ trang này. Hãy thử tải PDF hoặc gửi ảnh đề.'), 422
+            title_match = re.search(r'<title[^>]*>(.*?)</title>', html, re.I | re.S)
+            title = re.sub(r'\s+', ' ', title_match.group(1)).strip() if title_match else 'Đề bài từ ClueOJ'
+            return jsonify(ok=True, title=title[:200], url=target.strip(), statement=statement[:18000])
+        except urllib.error.HTTPError as exc:
+            if 300 <= exc.code < 400:
+                return jsonify(error='Trang đề chuyển hướng sang địa chỉ khác; hiện chưa hỗ trợ chuyển hướng an toàn.'), 422
+            return jsonify(error='ClueOJ trả về lỗi HTTP ' + str(exc.code) + '.'), 502
+        except (urllib.error.URLError, TimeoutError):
+            return jsonify(error='Không kết nối được trang đề. Hãy thử lại sau.'), 502
+        except Exception:
+            app.logger.exception('TranTu AI could not fetch public problem URL')
+            return jsonify(error='Không đọc được nội dung trang đề này.'), 502
+
     @app.post('/api/ai/chat')
     def ai_chat_api():
         user = current_user()
