@@ -584,19 +584,13 @@ def register_ai_routes(app, current_user, connect, database_path):
         requested_provider = os.getenv('AI_PROVIDER', 'auto').strip().lower() or 'auto'
         if requested_provider == 'openai':
             requested_provider = 'auto'
-        if payload.get('web_search'):
-            if os.getenv('GEMINI_API_KEY', '').strip():
-                requested_provider = 'gemini'
-            else:
-                return jsonify(error='Tra cứu bài trên các website OJ cần GEMINI_API_KEY để dùng Google Search. Hãy cấu hình khóa Gemini trong Environment của Render.'), 503
-        if asks_official_exam_search:
-            if os.getenv('GEMINI_API_KEY', '').strip():
-                requested_provider = 'gemini'
-            else:
-                return jsonify(error='Tra cứu web miễn phí cần GEMINI_API_KEY để dùng Google Search grounding. Hãy cấu hình Gemini trên Render.'), 503
-        needs_multimodal_provider = bool(payload.get('image')) or bool(payload.get('web_search'))
-        # Gemini xử lý ảnh và tìm kiếm; Groq dùng cho chat văn bản.
-        provider_order = ('gemini', 'groq') if needs_multimodal_provider else ('groq', 'gemini')
+        # Khi cần tìm kiếm web, ưu tiên Groq Browser Search; Gemini chỉ là dự phòng.
+        # Không ép Gemini chỉ vì GEMINI_API_KEY tồn tại, vì key có thể đã hết quota.
+        needs_web_search = bool(payload.get('web_search')) or asks_official_exam_search
+        if needs_web_search:
+            requested_provider = 'auto'
+        needs_image_provider = bool(payload.get('image'))
+        provider_order = ('gemini', 'groq') if needs_image_provider else ('groq', 'gemini')
         if requested_provider == 'auto':
             provider = next(
                 (name for name in provider_order
@@ -874,8 +868,12 @@ def register_ai_routes(app, current_user, connect, database_path):
                             error='Gemini đang bị giới hạn quota và không thể xử lý ảnh lúc này. Hãy thử lại sau hoặc gửi ảnh khi Gemini hoạt động trở lại.'
                         ), 503
                     if web_search:
+                        if not groq_key:
+                            return jsonify(
+                                error='Gemini đã hết quota và Render hiện chưa có GROQ_API_KEY. Hãy thêm GROQ_API_KEY trong Environment của Render để bật Groq Browser Search.'
+                            ), 503
                         return jsonify(
-                            error='Gemini đang bị giới hạn quota và Groq Browser Search chưa khả dụng. Hãy kiểm tra GROQ_API_KEY, quyền truy cập model GROQ_SEARCH_MODEL và thử lại.'
+                            error='Gemini đã hết quota; Groq Browser Search cũng không gọi được. Kiểm tra quyền truy cập model GROQ_SEARCH_MODEL (mặc định openai/gpt-oss-20b) và xem log Render để biết mã lỗi từ Groq.'
                         ), 503
                     return jsonify(
                         error='Gemini đang bị giới hạn quota và Groq dự phòng hiện không khả dụng. Vui lòng thử lại sau.'
