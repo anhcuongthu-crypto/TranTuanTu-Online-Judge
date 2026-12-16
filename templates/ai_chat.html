@@ -39,6 +39,14 @@
       <div class="ai-tool-panel-heading"><strong>✦ Tạo ảnh</strong><button type="button" class="ai-tool-close" data-close-tools>Đóng ×</button></div>
       <div class="ai-tool-panel-row"><input id="ai-image-prompt" type="text" maxlength="2000" placeholder="Mô tả ảnh muốn tạo..." aria-label="Mô tả ảnh muốn tạo"><button id="ai-image-generate" type="button">Tạo ảnh</button></div>
     </section>
+    <section class="ai-tool-panel" id="ai-problem-panel" aria-label="Tự giải bài theo tên">
+      <div class="ai-tool-panel-heading"><strong>⌕ TranTu AI Auto Solve</strong><span class="ai-pptx-hint">Tìm bài trong thư viện hoặc tra cứu OJ công khai</span></div>
+      <div class="ai-tool-panel-row">
+        <input id="ai-problem-query" type="text" maxlength="180" placeholder="Nhập tên bài hoặc mã bài, ví dụ: SỐ ĐẶC BIỆT" aria-label="Tên hoặc mã bài cần giải">
+        <button id="ai-problem-solve" type="button">Tìm và giải bài</button>
+      </div>
+      <div id="ai-problem-status" class="ai-pptx-status" aria-live="polite">AI sẽ đọc đề, constraints, subtasks rồi tạo lời giải C++17.</div>
+    </section>
     <p class="ai-privacy-note">Lịch sử trò chuyện được lưu trên máy chủ để đồng bộ giữa các thiết bị. Quản trị viên được phân quyền có thể truy cập khi cần xử lý sự cố hoặc bảo đảm an toàn hệ thống.</p>
     <div class="ai-conversation" id="ai-conversation">
       <div class="ai-welcome" id="ai-welcome">
