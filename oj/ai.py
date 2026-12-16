@@ -982,8 +982,13 @@ def register_ai_routes(app, current_user, connect, database_path):
                         detail = str(error_obj.get('message') or error_obj.get('code') or '')
                     elif isinstance(error_obj, str):
                         detail = error_obj
-                    if not detail:
-                        detail = str(error_data.get('message') or '') if isinstance(error_data, dict) else ''
+                    if not detail and isinstance(error_data, dict):
+                        detail = str(
+                            error_data.get('detail')
+                            or error_data.get('title')
+                            or error_data.get('message')
+                            or ''
+                        )
                 except Exception:
                     detail = ''
             except Exception:
@@ -995,6 +1000,24 @@ def register_ai_routes(app, current_user, connect, database_path):
                 or ''
             ) if exc.headers else ''
             safe_detail = (detail or raw_error_body or 'empty response body').replace('\\n', ' ')[:700]
+            if (
+                provider == 'groq'
+                and exc.code == 403
+                and ('browser_signature_banned' in raw_error_body or 'Error 1010' in raw_error_body)
+            ):
+                app.logger.error(
+                    'TranTu AI Groq request blocked by Cloudflare browser-signature policy; request_id=%s',
+                    request_id or 'unavailable'
+                )
+                return jsonify(
+                    error=(
+                        'Groq đang bị Cloudflare chặn yêu cầu từ máy chủ TranTu OJ (Error 1010). '
+                        'Đây không phải lỗi API key hoặc model. Hệ thống đã dừng gửi lại yêu cầu; '
+                        'cần Groq hỗ trợ gỡ chặn hoặc dùng nhà cung cấp AI khác.'
+                    ),
+                    provider='Groq',
+                    code='cloudflare_access_denied'
+                ), 503
             app.logger.warning(
                 'TranTu AI provider=%s model=%s returned HTTP %s request_id=%s content_type=%s detail=%s',
                 provider_name, model, exc.code, request_id,
