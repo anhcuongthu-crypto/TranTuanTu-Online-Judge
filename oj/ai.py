@@ -1268,8 +1268,25 @@ def register_ai_routes(app, current_user, connect, database_path):
             if exc.code == 429:
                 return jsonify(error='Nhà cung cấp AI đang giới hạn lượt gọi hoặc đã hết quota. Vui lòng thử lại sau.'), 503
             return jsonify(error='Nhà cung cấp AI gặp lỗi. ' + (detail[:240] or 'Vui lòng thử lại sau.')), 502
-        except (urllib.error.URLError, TimeoutError):
-            return jsonify(error='Không kết nối được máy chủ AI. Vui lòng thử lại sau.'), 502
+        except (urllib.error.URLError, TimeoutError) as exc:
+            if provider == 'gemini':
+                app.logger.warning('TranTu AI Gemini connection failed: %s', str(exc)[:180])
+                fallback_answer, fallback_model, fallback_error = _openrouter_fallback(
+                    messages, image_data=image_data, web_search=web_search
+                )
+                if fallback_answer:
+                    app.logger.info('TranTu AI fallback succeeded: Gemini -> OpenRouter/%s', fallback_model)
+                    return jsonify(
+                        reply='*(Gemini đang mất kết nối; câu trả lời được chuyển sang OpenRouter.)*\n\n' + fallback_answer,
+                        model='OpenRouter/' + fallback_model,
+                        sources=[],
+                        web_search=web_search,
+                        mode=mode,
+                        fallback=True
+                    )
+                if os.getenv('OPENROUTER_API_KEY', '').strip():
+                    app.logger.warning('TranTu AI OpenRouter fallback failed: %s', fallback_error)
+            return jsonify(error='Không kết nối được Gemini và OpenRouter chưa thể xử lý yêu cầu. Hãy kiểm tra OPENROUTER_API_KEY trên Render.'), 502
         except (KeyError, ValueError, json.JSONDecodeError):
             app.logger.exception('Invalid TranTu AI response')
             return jsonify(error='AI trả về dữ liệu không hợp lệ. Vui lòng thử lại.'), 502
