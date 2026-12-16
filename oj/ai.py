@@ -473,6 +473,81 @@ def register_ai_routes(app, current_user, connect, database_path):
             )
         )
 
+
+    @app.post('/api/ai/problem-search')
+    def ai_problem_search_api():
+        user = current_user()
+        if not user:
+            return jsonify(error='Vui lòng đăng nhập để tìm bài.'), 401
+        payload = request.get_json(silent=True) or {}
+        query = payload.get('query', '')
+        if not isinstance(query, str) or not query.strip():
+            return jsonify(error='Hãy nhập tên hoặc mã bài.'), 400
+        query = query.strip()[:180]
+
+        import unicodedata
+        def normalize(value):
+            value = unicodedata.normalize('NFD', str(value or '').lower())
+            value = ''.join(ch for ch in value if unicodedata.category(ch) != 'Mn')
+            return ' '.join(''.join(ch if ch.isalnum() else ' ' for ch in value).split())
+
+        bank_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'data', 'problems.json')
+        try:
+            with open(bank_path, 'r', encoding='utf-8') as source:
+                bank = json.load(source)
+        except (OSError, ValueError, TypeError):
+            app.logger.exception('TranTu AI could not read local problem bank')
+            bank = []
+
+        needle = normalize(query)
+        scored = []
+        if isinstance(bank, list):
+            for problem in bank:
+                if not isinstance(problem, dict) or problem.get('published') is False:
+                    continue
+                pid = str(problem.get('id') or '')
+                title = str(problem.get('title') or problem.get('name') or problem.get('problem_title') or pid)
+                haystack = normalize(' '.join((pid, title)))
+                if not haystack:
+                    continue
+                score = 0
+                if needle == normalize(pid) or needle == normalize(title):
+                    score = 100
+                elif needle in haystack:
+                    score = 80
+                else:
+                    query_words = set(needle.split())
+                    title_words = set(haystack.split())
+                    if query_words:
+                        score = int(60 * len(query_words & title_words) / len(query_words))
+                if score:
+                    scored.append((score, problem, title, pid))
+        scored.sort(key=lambda item: item[0], reverse=True)
+        if not scored:
+            return jsonify(found=False, query=query)
+
+        score, problem, title, pid = scored[0]
+        subtasks = []
+        for subtask in problem.get('subtasks', []) if isinstance(problem.get('subtasks'), list) else []:
+            if not isinstance(subtask, dict):
+                continue
+            subtasks.append({
+                'name': str(subtask.get('name') or subtask.get('id') or ''),
+                'score': subtask.get('score'),
+                'constraints': str(subtask.get('constraints') or '')
+            })
+        result = {
+            'id': pid,
+            'title': title,
+            'statement': str(problem.get('statement') or problem.get('description') or ''),
+            'input_format': str(problem.get('input_format') or ''),
+            'output_format': str(problem.get('output_format') or ''),
+            'time_limit': problem.get('time_limit'),
+            'memory_limit': problem.get('memory_limit'),
+            'subtasks': subtasks
+        }
+        return jsonify(found=True, problem=result, match_score=score)
+
     @app.post('/api/ai/chat')
     def ai_chat_api():
         user = current_user()
