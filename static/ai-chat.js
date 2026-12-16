@@ -457,7 +457,15 @@
             'Yêu cầu: phân biệt mô tả, Input, Output, Constraints, Scoring/Subtasks và ví dụ. Phân tích từng ràng buộc; chọn thuật toán đủ nhanh; giải thích ý tưởng; chứng minh tính đúng; nêu độ phức tạp; viết code C++17 hoàn chỉnh có đọc stdin và ghi stdout. Nếu trang thiếu dữ liệu hoặc nội dung bị cắt, hãy nói rõ và không tự bịa ràng buộc hay ví dụ.'
           ].join('\n\n');
           if (modeSelect) modeSelect.value = 'oj';
-          problemStatus.textContent = 'Đã đọc được ' + (fetched.title || 'đề bài') + '. Đang gửi nội dung cho AI giải…';
+          // A fetched ClueOJ statement is already available locally; do not invoke
+          // Gemini Google Search for this solve request, even if search was toggled on.
+          webSearchEnabled = false;
+          if (webSearchButton) {
+            webSearchButton.setAttribute('aria-pressed', 'false');
+            webSearchButton.textContent = '⌕ Tìm dẫn chứng: Tắt';
+            webSearchButton.classList.remove('active');
+          }
+          problemStatus.textContent = 'Đã đọc được ' + (fetched.title || 'đề bài') + '. Đang gửi nội dung cho AI giải (không dùng tìm kiếm web)…';
           await sendMessage(prompt);
           problemStatus.textContent = 'Đã gửi đề từ link ClueOJ cho TranTu AI.';
           return;
