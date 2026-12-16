@@ -438,6 +438,31 @@
       problemStatus.textContent = 'Đang tìm trong thư viện TranTu OJ…';
       problemStatus.classList.remove('ai-error');
       try {
+        if (/^https:\/\//i.test(query)) {
+          problemStatus.textContent = 'Đang đọc nội dung đề từ ClueOJ…';
+          const fetchResponse = await fetch('/api/ai/problem-fetch', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            credentials: 'same-origin',
+            body: JSON.stringify({url: query})
+          });
+          const fetched = await fetchResponse.json().catch(() => ({}));
+          if (!fetchResponse.ok) throw new Error(fetched.error || 'Không đọc được link đề.');
+          const prompt = [
+            'Hãy giải hoàn chỉnh bài lập trình được trích xuất từ trang ClueOJ dưới đây bằng C++17.',
+            'Tên bài: ' + (fetched.title || 'Đề bài ClueOJ'),
+            'Link nguồn: ' + fetched.url,
+            'NỘI DUNG TRANG ĐỀ (bao gồm mô tả, input/output, giới hạn và ví dụ nếu trang có cung cấp):',
+            fetched.statement,
+            'Yêu cầu: phân biệt mô tả, Input, Output, Constraints, Scoring/Subtasks và ví dụ. Phân tích từng ràng buộc; chọn thuật toán đủ nhanh; giải thích ý tưởng; chứng minh tính đúng; nêu độ phức tạp; viết code C++17 hoàn chỉnh có đọc stdin và ghi stdout. Nếu trang thiếu dữ liệu hoặc nội dung bị cắt, hãy nói rõ và không tự bịa ràng buộc hay ví dụ.'
+          ].join('\n\n');
+          if (modeSelect) modeSelect.value = 'oj';
+          problemStatus.textContent = 'Đã đọc được ' + (fetched.title || 'đề bài') + '. Đang gửi nội dung cho AI giải…';
+          await sendMessage(prompt);
+          problemStatus.textContent = 'Đã gửi đề từ link ClueOJ cho TranTu AI.';
+          return;
+        }
+
         const response = await fetch('/api/ai/problem-search', {
           method: 'POST',
           headers: {'Content-Type': 'application/json'},
