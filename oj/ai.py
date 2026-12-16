@@ -972,12 +972,35 @@ def register_ai_routes(app, current_user, connect, database_path):
             return jsonify(reply=answer.strip(), model=model, mode=mode)
         except urllib.error.HTTPError as exc:
             detail = ''
+            raw_error_body = ''
             try:
-                error_data = json.loads(exc.read().decode('utf-8'))
-                detail = error_data.get('error', {}).get('message', '')
+                raw_error_body = exc.read().decode('utf-8', errors='replace')
+                try:
+                    error_data = json.loads(raw_error_body)
+                    error_obj = error_data.get('error', {}) if isinstance(error_data, dict) else {}
+                    if isinstance(error_obj, dict):
+                        detail = str(error_obj.get('message') or error_obj.get('code') or '')
+                    elif isinstance(error_obj, str):
+                        detail = error_obj
+                    if not detail:
+                        detail = str(error_data.get('message') or '') if isinstance(error_data, dict) else ''
+                except Exception:
+                    detail = ''
             except Exception:
-                pass
-            app.logger.warning('TranTu AI provider=%s model=%s returned HTTP %s: %s', provider_name, model, exc.code, (detail[:300] or 'no provider error detail'))
+                raw_error_body = ''
+            request_id = (
+                exc.headers.get('x-request-id')
+                or exc.headers.get('request-id')
+                or exc.headers.get('x-groq-request-id')
+                or ''
+            ) if exc.headers else ''
+            safe_detail = (detail or raw_error_body or 'empty response body').replace('\\n', ' ')[:700]
+            app.logger.warning(
+                'TranTu AI provider=%s model=%s returned HTTP %s request_id=%s content_type=%s detail=%s',
+                provider_name, model, exc.code, request_id,
+                (exc.headers.get('Content-Type', '') if exc.headers else ''),
+                safe_detail
+            )
 
             # Khi Gemini quá tải hoặc hết quota ở chat văn bản, tự chuyển sang Groq.
             # Không áp dụng cho ảnh hoặc tìm kiếm web vì các chức năng đó cần nhánh xử lý riêng.
