@@ -582,15 +582,11 @@ def register_ai_routes(app, current_user, connect, database_path):
 
         # Chế độ 0 đồng: chỉ cho phép Gemini và Groq; không gọi OpenAI API.
         requested_provider = os.getenv('AI_PROVIDER', 'auto').strip().lower() or 'auto'
-        if requested_provider == 'openai':
-            requested_provider = 'auto'
-        # Khi cần tìm kiếm web, ưu tiên Groq Browser Search; Gemini chỉ là dự phòng.
-        # Không ép Gemini chỉ vì GEMINI_API_KEY tồn tại, vì key có thể đã hết quota.
+        # Tạm thời chỉ dùng Gemini: Groq đang bị Cloudflare chặn Error 1010.
+        # Không gửi yêu cầu chat, ảnh hoặc tìm kiếm sang Groq.
+        requested_provider = 'gemini'
         needs_web_search = bool(payload.get('web_search')) or asks_official_exam_search
-        if needs_web_search:
-            requested_provider = 'auto'
-        needs_image_provider = bool(payload.get('image'))
-        provider_order = ('gemini', 'groq') if needs_image_provider else ('groq', 'gemini')
+        provider_order = ('gemini',)
         if requested_provider == 'auto':
             provider = next(
                 (name for name in provider_order
@@ -604,7 +600,7 @@ def register_ai_routes(app, current_user, connect, database_path):
 
         if not provider:
             return jsonify(
-                error='TranTu AI chưa có nhà cung cấp miễn phí nào được cấu hình. Hãy thêm GEMINI_API_KEY hoặc GROQ_API_KEY trong Environment của Render.'
+                error='TranTu AI chưa được cấu hình Gemini. Hãy thêm GEMINI_API_KEY trong Environment của Render.'
             ), 503
 
         if provider == 'gemini':
@@ -792,7 +788,7 @@ def register_ai_routes(app, current_user, connect, database_path):
 
                     # Gemini quota/overload fallback for text-only requests.
                     # Groq browser_search can replace web lookup, but not image understanding.
-                    groq_key = os.getenv('GROQ_API_KEY', '').strip()
+                    groq_key = ''  # Groq tạm tắt do Cloudflare Error 1010
                     if not image_data and groq_key:
                         groq_base = os.getenv(
                             'GROQ_BASE_URL', 'https://api.groq.com/openai/v1'
@@ -868,15 +864,11 @@ def register_ai_routes(app, current_user, connect, database_path):
                             error='Gemini đang bị giới hạn quota và không thể xử lý ảnh lúc này. Hãy thử lại sau hoặc gửi ảnh khi Gemini hoạt động trở lại.'
                         ), 503
                     if web_search:
-                        if not groq_key:
-                            return jsonify(
-                                error='Gemini đã hết quota và Render hiện chưa có GROQ_API_KEY. Hãy thêm GROQ_API_KEY trong Environment của Render để bật Groq Browser Search.'
-                            ), 503
                         return jsonify(
-                            error='Gemini đã hết quota; Groq Browser Search cũng không gọi được. Kiểm tra quyền truy cập model GROQ_SEARCH_MODEL (mặc định openai/gpt-oss-20b) và xem log Render để biết mã lỗi từ Groq.'
+                            error='Gemini đang bị giới hạn quota hoặc tạm thời không khả dụng nên TranTu AI chưa thể tìm kiếm web. Hãy kiểm tra quota của GEMINI_API_KEY trên Google AI Studio rồi thử lại sau.'
                         ), 503
                     return jsonify(
-                        error='Gemini đang bị giới hạn quota và Groq dự phòng hiện không khả dụng. Vui lòng thử lại sau.'
+                        error='Gemini đang bị giới hạn quota hoặc tạm thời không khả dụng. Hãy kiểm tra GEMINI_API_KEY và quota trên Google AI Studio rồi thử lại sau.'
                     ), 503
 
                 candidate = (result.get('candidates') or [{}])[0]
@@ -1033,7 +1025,7 @@ def register_ai_routes(app, current_user, connect, database_path):
                 and not web_search
                 and exc.code in (429, 500, 502, 503, 504)
             ):
-                groq_key = os.getenv('GROQ_API_KEY', '').strip()
+                groq_key = ''  # Groq tạm tắt do Cloudflare Error 1010
                 if groq_key:
                     groq_base = os.getenv(
                         'GROQ_BASE_URL', 'https://api.groq.com/openai/v1'
