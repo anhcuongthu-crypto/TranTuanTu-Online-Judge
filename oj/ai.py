@@ -584,6 +584,11 @@ def register_ai_routes(app, current_user, connect, database_path):
         requested_provider = os.getenv('AI_PROVIDER', 'auto').strip().lower() or 'auto'
         if requested_provider == 'openai':
             requested_provider = 'auto'
+        if payload.get('web_search'):
+            if os.getenv('GEMINI_API_KEY', '').strip():
+                requested_provider = 'gemini'
+            else:
+                return jsonify(error='Tra cứu bài trên các website OJ cần GEMINI_API_KEY để dùng Google Search. Hãy cấu hình khóa Gemini trong Environment của Render.'), 503
         if asks_official_exam_search:
             if os.getenv('GEMINI_API_KEY', '').strip():
                 requested_provider = 'gemini'
