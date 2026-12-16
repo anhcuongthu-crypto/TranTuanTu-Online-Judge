@@ -1041,8 +1041,24 @@ def register_ai_routes(app, current_user, connect, database_path):
                         for index, item in enumerate(sources, 1)
                     )
                 return jsonify(reply=answer.strip(), model=used_model, sources=sources, web_search=web_search, mode=mode)
-            except (urllib.error.URLError, TimeoutError):
-                return jsonify(error='Không kết nối được Gemini. Vui lòng thử lại sau.'), 502
+            except (urllib.error.URLError, TimeoutError) as exc:
+                app.logger.warning('TranTu AI Gemini multimodal/search connection failed: %s', str(exc)[:180])
+                fallback_answer, fallback_model, fallback_error = _openrouter_fallback(
+                    messages, image_data=image_data, web_search=web_search
+                )
+                if fallback_answer:
+                    app.logger.info('TranTu AI fallback succeeded: Gemini -> OpenRouter/%s', fallback_model)
+                    return jsonify(
+                        reply='*(Gemini đang mất kết nối; câu trả lời được chuyển sang OpenRouter.)*\n\n' + fallback_answer,
+                        model='OpenRouter/' + fallback_model,
+                        sources=[],
+                        web_search=web_search,
+                        mode=mode,
+                        fallback=True
+                    )
+                if os.getenv('OPENROUTER_API_KEY', '').strip():
+                    app.logger.warning('TranTu AI OpenRouter fallback failed: %s', fallback_error)
+                return jsonify(error='Không kết nối được Gemini và OpenRouter chưa thể xử lý yêu cầu. Hãy kiểm tra OPENROUTER_API_KEY trên Render.'), 502
             except (KeyError, ValueError, json.JSONDecodeError):
                 app.logger.exception('Invalid Gemini multimodal/search response')
                 return jsonify(error='Gemini trả về dữ liệu không hợp lệ. Vui lòng thử lại.'), 502
