@@ -45,6 +45,70 @@ TÀI LIỆU VÀ SÁNG TẠO:
 - Trình bày Markdown dễ đọc; dùng bảng, công thức hoặc khối code khi thực sự hữu ích."""
 
 
+
+def _openrouter_fallback(messages, image_data=None, web_search=False):
+    """Call OpenRouter only after Gemini fails; secrets stay in server env."""
+    api_key = os.getenv('OPENROUTER_API_KEY', '').strip()
+    if not api_key:
+        return None, '', 'Chưa cấu hình OPENROUTER_API_KEY trên Render.'
+    base_url = os.getenv('OPENROUTER_BASE_URL', 'https://openrouter.ai/api/v1').strip().rstrip('/')
+    model = os.getenv('OPENROUTER_MODEL', 'openrouter/auto').strip() or 'openrouter/auto'
+    fallback_messages = []
+    for item in messages:
+        copied = dict(item)
+        if image_data and item is messages[-1] and item.get('role') == 'user':
+            copied['content'] = [
+                {'type': 'text', 'text': item.get('content', '')},
+                {'type': 'image_url', 'image_url': {'url': image_data, 'detail': 'auto'}}
+            ]
+        fallback_messages.append(copied)
+    body_data = {
+        'model': model,
+        'messages': fallback_messages,
+        'temperature': 0.35,
+        'max_tokens': 2200
+    }
+    if web_search and not image_data:
+        body_data['tools'] = [{'type': 'openrouter:web_search'}]
+    req = urllib.request.Request(
+        base_url + '/chat/completions',
+        data=json.dumps(body_data).encode('utf-8'),
+        headers={
+            'Authorization': 'Bearer ' + api_key,
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'HTTP-Referer': 'https://trantuantu-online-judge.onrender.com',
+            'X-OpenRouter-Title': 'TranTu OJ'
+        },
+        method='POST'
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=75) as response:
+            result = json.loads(response.read().decode('utf-8'))
+        if isinstance(result.get('error'), dict):
+            raise ValueError(str(result['error'].get('message') or 'OpenRouter trả về lỗi.'))
+        choice = (result.get('choices') or [{}])[0]
+        message = choice.get('message') or {}
+        answer = message.get('content', '')
+        if isinstance(answer, list):
+            answer = ''.join(part.get('text', '') for part in answer if isinstance(part, dict))
+        if choice.get('finish_reason') == 'error' or not isinstance(answer, str) or not answer.strip():
+            raise ValueError('OpenRouter không trả về nội dung hợp lệ.')
+        actual_model = str(result.get('model') or model)
+        return answer.strip(), actual_model, ''
+    except urllib.error.HTTPError as exc:
+        detail = ''
+        try:
+            error_data = json.loads(exc.read().decode('utf-8', errors='replace'))
+            error_obj = error_data.get('error') or {}
+            detail = str(error_obj.get('message') or '') if isinstance(error_obj, dict) else str(error_obj)
+        except Exception:
+            pass
+        return None, model, 'OpenRouter HTTP ' + str(exc.code) + (': ' + detail[:180] if detail else '')
+    except Exception as exc:
+        return None, model, 'OpenRouter: ' + str(exc)[:180]
+
+
 def register_ai_routes(app, current_user, connect, database_path):
     with connect(database_path) as db:
         db.execute("CREATE TABLE IF NOT EXISTS ai_conversations (id TEXT PRIMARY KEY, user_id BIGINT NOT NULL, title TEXT NOT NULL DEFAULT '', messages_json TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)")
@@ -446,14 +510,23 @@ def register_ai_routes(app, current_user, connect, database_path):
         if not user:
             return jsonify(error='Vui lòng đăng nhập.'), 401
 
-        configured = [{
-            'provider': 'gemini',
-            'configured': bool(os.getenv('GEMINI_API_KEY', '').strip()),
-            'model': os.getenv('GEMINI_MODEL', 'gemini-3.5-flash-lite').strip() or 'gemini-3.5-flash-lite'
-        }]
+        configured = [
+            {
+                'provider': 'gemini',
+                'configured': bool(os.getenv('GEMINI_API_KEY', '').strip()),
+                'model': os.getenv('GEMINI_MODEL', 'gemini-3.5-flash-lite').strip() or 'gemini-3.5-flash-lite',
+                'priority': 'primary'
+            },
+            {
+                'provider': 'openrouter',
+                'configured': bool(os.getenv('OPENROUTER_API_KEY', '').strip()),
+                'model': os.getenv('OPENROUTER_MODEL', 'openrouter/auto').strip() or 'openrouter/auto',
+                'priority': 'fallback'
+            }
+        ]
 
-        requested = 'gemini'
-        active = 'gemini' if configured[0]['configured'] else None
+        requested = 'gemini+openrouter'
+        active = 'gemini' if configured[0]['configured'] else ('openrouter' if configured[1]['configured'] else None)
         return jsonify(
             provider_mode=requested,
             active_provider=active,
@@ -849,6 +922,23 @@ def register_ai_routes(app, current_user, connect, database_path):
                 if result is None:
                     app.logger.warning('TranTu AI Gemini models unavailable: %s', last_failure or 'unknown error')
 
+                    # Try OpenRouter for text, image, and web-search requests.
+                    fallback_answer, fallback_model, fallback_error = _openrouter_fallback(
+                        messages, image_data=image_data, web_search=web_search
+                    )
+                    if fallback_answer:
+                        app.logger.info('TranTu AI fallback succeeded: Gemini -> OpenRouter/%s', fallback_model)
+                        return jsonify(
+                            reply='*(Gemini đang gặp sự cố; câu trả lời được chuyển sang OpenRouter.)*\n\n' + fallback_answer,
+                            model='OpenRouter/' + fallback_model,
+                            sources=[],
+                            web_search=web_search,
+                            mode=mode,
+                            fallback=True
+                        )
+                    if os.getenv('OPENROUTER_API_KEY', '').strip():
+                        app.logger.warning('TranTu AI OpenRouter fallback failed: %s', fallback_error)
+
                     # Gemini quota/overload fallback for text-only requests.
                     # Groq browser_search can replace web lookup, but not image understanding.
                     groq_key = ''  # Groq tạm tắt do Cloudflare Error 1010
@@ -1079,6 +1169,27 @@ def register_ai_routes(app, current_user, connect, database_path):
                 (exc.headers.get('Content-Type', '') if exc.headers else ''),
                 safe_detail
             )
+
+            # Gemini's OpenAI-compatible text endpoint also fails over to OpenRouter.
+            if (
+                provider == 'gemini'
+                and exc.code in (429, 500, 502, 503, 504)
+            ):
+                fallback_answer, fallback_model, fallback_error = _openrouter_fallback(
+                    messages, image_data=image_data, web_search=web_search
+                )
+                if fallback_answer:
+                    app.logger.info('TranTu AI fallback succeeded: Gemini -> OpenRouter/%s', fallback_model)
+                    return jsonify(
+                        reply='*(Gemini đang gặp sự cố; câu trả lời được chuyển sang OpenRouter.)*\n\n' + fallback_answer,
+                        model='OpenRouter/' + fallback_model,
+                        sources=[],
+                        web_search=web_search,
+                        mode=mode,
+                        fallback=True
+                    )
+                if os.getenv('OPENROUTER_API_KEY', '').strip():
+                    app.logger.warning('TranTu AI OpenRouter fallback failed: %s', fallback_error)
 
             # Khi Gemini quá tải hoặc hết quota ở chat văn bản, tự chuyển sang Groq.
             # Không áp dụng cho ảnh hoặc tìm kiếm web vì các chức năng đó cần nhánh xử lý riêng.
