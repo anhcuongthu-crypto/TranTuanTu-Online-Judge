@@ -977,7 +977,7 @@ def register_ai_routes(app, current_user, connect, database_path):
                 detail = error_data.get('error', {}).get('message', '')
             except Exception:
                 pass
-            app.logger.warning('TranTu AI provider=%s returned HTTP %s', provider_name, exc.code)
+            app.logger.warning('TranTu AI provider=%s model=%s returned HTTP %s: %s', provider_name, model, exc.code, (detail[:300] or 'no provider error detail'))
 
             # Khi Gemini quá tải hoặc hết quota ở chat văn bản, tự chuyển sang Groq.
             # Không áp dụng cho ảnh hoặc tìm kiếm web vì các chức năng đó cần nhánh xử lý riêng.
