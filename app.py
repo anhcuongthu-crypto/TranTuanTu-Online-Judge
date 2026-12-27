@@ -47,6 +47,15 @@ from oj.history import (
 
 
 
+# Chrome offline workspace
+from flask import send_from_directory
+@app.get('/trantu-offline-sw.js')
+def trantu_offline_sw():
+    response = send_from_directory(app.static_folder, 'trantu-sw.js')
+    response.headers['Service-Worker-Allowed'] = '/'
+    response.headers['Cache-Control'] = 'no-cache'
+    return response
+
 _TRANSLATION_CACHE = {}
 _TRANSLATION_CACHE_LOCK = threading.Lock()
 _TRANSLATION_CACHE_LIMIT = 5000
