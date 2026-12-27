@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% block title %}TranTu AI — Trợ lý lập trình{% endblock %}
-{% block meta_description %}TranTu AI - trợ lý học C++, phân tích thuật toán, sửa lỗi code và luyện thi Tin học ngay trên TranTu Online Judge.{% endblock %}
+{% block title %}CODEX AI — Trợ lý lập trình{% endblock %}
+{% block meta_description %}CODEX AI - trợ lý học C++, phân tích thuật toán, sửa lỗi code và luyện thi Tin học ngay trên CODEX.{% endblock %}
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='ai-chat.css', v='1.21.0') }}">
-<section class="trantu-ai" aria-label="TranTu AI">
+<section class="trantu-ai" aria-label="CODEX AI">
   <aside class="ai-sidebar">
-    <div class="ai-side-brand"><span class="ai-mark">λ</span><div><strong>TranTu AI</strong><small>Programming assistant</small></div></div>
+    <div class="ai-side-brand"><span class="ai-mark">λ</span><div><strong>CODEX AI</strong><small>Programming assistant</small></div></div>
     <button class="ai-new-chat" id="ai-new-chat" type="button"><span>＋</span> Cuộc trò chuyện mới</button>
     <div class="ai-history-label">Gần đây</div>
     <div class="ai-history" id="ai-history" aria-label="Lịch sử trò chuyện"></div>
@@ -14,7 +14,7 @@
 
   <main class="ai-main">
     <header class="ai-topbar">
-      <div class="ai-top-title"><span class="ai-mobile-mark">λ</span><div><strong>TranTu AI</strong><small>Trợ lý lập trình của TranTu OJ</small></div></div>
+      <div class="ai-top-title"><span class="ai-mobile-mark">λ</span><div><strong>CODEX AI</strong><small>Trợ lý lập trình của CODEX</small></div></div>
       <div class="ai-top-actions">
         <button type="button" class="ai-tool-toggle" id="ai-upload-trigger">▧ Đọc ảnh</button>
         <input id="ai-upload-image" type="file" accept="image/jpeg,image/png,image/webp" hidden>
@@ -40,7 +40,7 @@
       <div class="ai-tool-panel-row"><input id="ai-image-prompt" type="text" maxlength="2000" placeholder="Mô tả ảnh muốn tạo..." aria-label="Mô tả ảnh muốn tạo"><button id="ai-image-generate" type="button">Tạo ảnh</button></div>
     </section>
     <section class="ai-tool-panel" id="ai-problem-panel" aria-label="Tự giải bài theo tên">
-      <div class="ai-tool-panel-heading"><strong>⌕ TranTu AI Auto Solve</strong><span class="ai-pptx-hint">Tìm bài trong thư viện hoặc tra cứu OJ công khai</span></div>
+      <div class="ai-tool-panel-heading"><strong>⌕ CODEX AI Auto Solve</strong><span class="ai-pptx-hint">Tìm bài trong thư viện hoặc tra cứu OJ công khai</span></div>
       <div class="ai-tool-panel-row">
         <input id="ai-problem-query" type="text" maxlength="180" placeholder="Nhập tên bài hoặc mã bài, ví dụ: SỐ ĐẶC BIỆT" aria-label="Tên hoặc mã bài cần giải">
         <button id="ai-problem-solve" type="button">Tìm và giải bài</button>
@@ -65,7 +65,7 @@
 
     <div class="ai-composer-wrap">
       <form class="ai-composer" id="ai-form">
-        <textarea id="ai-input" rows="1" maxlength="12000" placeholder="Nhắn tin cho TranTu AI..." aria-label="Tin nhắn cho TranTu AI"></textarea>
+        <textarea id="ai-input" rows="1" maxlength="12000" placeholder="Nhắn tin cho CODEX AI..." aria-label="Tin nhắn cho CODEX AI"></textarea>
         
         <div class="ai-composer-bottom">\n          <label class="ai-mode-wrap" for="ai-mode">Chế độ <select id="ai-mode" aria-label="Chế độ trợ lý"><option value="general">Đa năng</option><option value="teacher">Giáo viên</option><option value="student">Gia sư</option><option value="programming">Lập trình</option><option value="oj">Online Judge</option></select></label>
           <button type="button" id="ai-web-search" class="ai-tool-toggle" aria-pressed="false" title="Tìm thông tin trên web và trích dẫn nguồn">⌕ Tìm dẫn chứng: Tắt</button>
@@ -73,7 +73,7 @@
           <button id="ai-send" type="submit" aria-label="Gửi tin nhắn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
         </div>
       </form>
-      <p class="ai-disclaimer">TranTu AI có thể mắc lỗi. Hãy kiểm tra lại thuật toán và mã nguồn trước khi nộp bài.</p>
+      <p class="ai-disclaimer">CODEX AI có thể mắc lỗi. Hãy kiểm tra lại thuật toán và mã nguồn trước khi nộp bài.</p>
     </div>
   </main>
 </section>
