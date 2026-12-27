@@ -421,13 +421,6 @@ def set_freopen_settings(p, old=None):
 def create_app(test_config=None):
     app = Flask(__name__, instance_relative_config=True)
 
-    # Chrome offline workspace: đăng ký route sau khi Flask app được tạo.
-    @app.get('/trantu-offline-sw.js')
-    def trantu_offline_sw():
-        response = send_from_directory(app.static_folder, 'trantu-sw.js')
-        response.headers['Service-Worker-Allowed'] = '/'
-        response.headers['Cache-Control'] = 'no-cache'
-        return response
     app.config.from_mapping(
         SECRET_KEY=os.getenv('SECRET_KEY', 'dev-change-me'),
         PERMANENT_SESSION_LIFETIME=timedelta(days=365),
