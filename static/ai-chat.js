@@ -104,7 +104,7 @@
       if (conversations.length) openChat(conversations[0].id);
       else { activeId = null; renderHistory(); renderMessages(); }
     } catch (error) {
-      console.warn('Không tải được lịch sử TranTu AI:', error);
+      console.warn('Không tải được lịch sử CODEX AI:', error);
       renderHistory();
     }
   }
@@ -205,7 +205,7 @@
     body.className = 'ai-message-body';
     const name = document.createElement('div');
     name.className = 'ai-message-name';
-    name.textContent = role === 'user' ? 'Bạn' : 'TranTu AI';
+    name.textContent = role === 'user' ? 'Bạn' : 'CODEX AI';
     const text = document.createElement('div');
     text.className = 'ai-message-content';
     text.innerHTML = markdown(content);
@@ -311,7 +311,7 @@
     body.className = 'ai-message-body';
     const name = document.createElement('div');
     name.className = 'ai-message-name';
-    name.textContent = 'TranTu AI · Ảnh được tạo';
+    name.textContent = 'CODEX AI · Ảnh được tạo';
     const caption = document.createElement('p');
     caption.className = 'ai-image-caption';
     caption.textContent = prompt;
@@ -372,7 +372,7 @@
     input.style.height = 'auto';
     const typing = document.createElement('article');
     typing.className = 'ai-message assistant';
-    typing.innerHTML = '<div class="ai-avatar">λ</div><div class="ai-message-body"><div class="ai-message-name">TranTu AI</div><div class="ai-typing">Đang suy nghĩ</div></div>';
+    typing.innerHTML = '<div class="ai-avatar">λ</div><div class="ai-message-body"><div class="ai-message-name">CODEX AI</div><div class="ai-typing">Đang suy nghĩ</div></div>';
     messagesEl.appendChild(typing);
     scrollBottom();
     setBusy(true);
@@ -405,7 +405,7 @@
         pendingDocumentText = ''; pendingDocumentName = ''; documentInput.value = '';
         documentTrigger.textContent = '▤ Đọc tài liệu';
       }
-      if (!pendingImage && !pendingDocumentText) input.placeholder = 'Nhắn tin cho TranTu AI...';
+      if (!pendingImage && !pendingDocumentText) input.placeholder = 'Nhắn tin cho CODEX AI...';
       chat.updated = Date.now();
       saveStore();
       await sendServerHistory(chat);
@@ -435,7 +435,7 @@
       const original = problemSolveButton.textContent;
       problemSolveButton.disabled = true;
       problemSolveButton.textContent = 'Đang tìm bài…';
-      problemStatus.textContent = 'Đang tìm trong thư viện TranTu OJ…';
+      problemStatus.textContent = 'Đang tìm trong thư viện CODEX…';
       problemStatus.classList.remove('ai-error');
       try {
         if (/^https:\/\//i.test(query)) {
@@ -467,7 +467,7 @@
           }
           problemStatus.textContent = 'Đã đọc được ' + (fetched.title || 'đề bài') + '. Đang gửi nội dung cho AI giải (không dùng tìm kiếm web)…';
           await sendMessage(prompt);
-          problemStatus.textContent = 'Đã gửi đề từ link ClueOJ cho TranTu AI.';
+          problemStatus.textContent = 'Đã gửi đề từ link ClueOJ cho CODEX AI.';
           return;
         }
 
@@ -487,7 +487,7 @@
           ).join('\n');
           const prompt = [
             'Hãy giải hoàn chỉnh bài lập trình sau bằng C++17.',
-            'Nguồn: thư viện TranTu OJ. Mã bài: ' + p.id + '. Tên bài: ' + p.title + '.',
+            'Nguồn: thư viện CODEX. Mã bài: ' + p.id + '. Tên bài: ' + p.title + '.',
             'ĐỀ BÀI:\n' + (p.statement || '(Không có nội dung đề trong dữ liệu thư viện.)'),
             'INPUT:\n' + (p.input_format || 'Không có mô tả riêng.'),
             'OUTPUT:\n' + (p.output_format || 'Không có mô tả riêng.'),
@@ -498,9 +498,9 @@
           problemStatus.textContent = 'Đã tìm thấy ' + p.title + ' (' + p.id + '). Đang gửi đề cho AI phân tích…';
           if (modeSelect) modeSelect.value = 'oj';
           await sendMessage(prompt);
-          problemStatus.textContent = 'Đã gửi đề ' + p.id + ' cho TranTu AI.';
+          problemStatus.textContent = 'Đã gửi đề ' + p.id + ' cho CODEX AI.';
         } else {
-          problemStatus.textContent = 'Không thấy trong thư viện TranTu OJ. Đang chuyển sang tra cứu các OJ công khai…';
+          problemStatus.textContent = 'Không thấy trong thư viện CODEX. Đang chuyển sang tra cứu các OJ công khai…';
           webSearchEnabled = true;
           if (webSearchButton) {
             webSearchButton.setAttribute('aria-pressed', 'true');
@@ -549,7 +549,7 @@
     const original = pptxGenerate.textContent;
     pptxGenerate.disabled = true;
     pptxGenerate.textContent = 'Đang thiết kế…';
-    pptxStatus.textContent = 'TranTu AI đang soạn nội dung và dựng các slide. Quá trình có thể mất khoảng một phút.';
+    pptxStatus.textContent = 'CODEX AI đang soạn nội dung và dựng các slide. Quá trình có thể mất khoảng một phút.';
     pptxStatus.classList.remove('ai-error');
     try {
       const response = await fetch('/api/ai/presentation', {
@@ -602,7 +602,7 @@
     imageButton.textContent = 'Đang tạo ảnh…';
     const status = document.createElement('div');
     status.className = 'ai-image-status';
-    status.textContent = 'TranTu AI đang tạo ảnh, có thể mất một lúc…';
+    status.textContent = 'CODEX AI đang tạo ảnh, có thể mất một lúc…';
     messagesEl.appendChild(status);
     scrollBottom();
     try {
