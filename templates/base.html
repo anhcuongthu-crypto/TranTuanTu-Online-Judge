@@ -711,6 +711,26 @@
         });
     })();
     </script>
+    <script>
+    // Gỡ Service Worker và cache của chế độ Offline cũ trên thiết bị đã từng truy cập.
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.getRegistrations().then(function (registrations) {
+          registrations.forEach(function (registration) {
+            if (registration.active && registration.active.scriptURL.includes('trantu-offline-sw.js')) {
+              registration.unregister();
+            }
+          });
+        }).catch(function () {});
+      });
+    }
+    if ('caches' in window) {
+      caches.keys().then(function (keys) {
+        keys.filter(function (key) { return key === 'trantu-offline-v1'; })
+            .forEach(function (key) { caches.delete(key); });
+      }).catch(function () {});
+    }
+    </script>
 </head>
 
 <body class="{% if request.path == '/login' or request.path == '/login/' %}login-page{% endif %}">
