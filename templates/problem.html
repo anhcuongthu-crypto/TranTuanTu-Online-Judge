@@ -1,8 +1,8 @@
 
 {% extends 'base.html' %}
 
-{% block title %}{{ problem.id }} · {{ problem.title }} — TranTu OJ{% endblock %}
-{% block meta_description %}{{ problem.title }} — bài tập {{ problem.category }} trên TranTu OJ. Đọc đề, xem dữ liệu vào ra, ví dụ và luyện giải bằng C++ trực tuyến.{% endblock %}
+{% block title %}{{ problem.id }} · {{ problem.title }} — CODEX{% endblock %}
+{% block meta_description %}{{ problem.title }} — bài tập {{ problem.category }} trên CODEX. Đọc đề, xem dữ liệu vào ra, ví dụ và luyện giải bằng C++ trực tuyến.{% endblock %}
 
 {% block content %}
 <script>
@@ -143,8 +143,8 @@
 {
   "@context": "https://schema.org",
   "@type": "LearningResource",
-  "name": {{ (problem.id ~ " · " ~ problem.title ~ " — TranTu OJ")|tojson }},
-  "description": {{ (problem.title ~ " — bài tập " ~ problem.category ~ " trên TranTu OJ. Đọc đề, xem dữ liệu vào ra, ví dụ và luyện giải bằng C++ trực tuyến.")|tojson }},
+  "name": {{ (problem.id ~ " · " ~ problem.title ~ " — CODEX")|tojson }},
+  "description": {{ (problem.title ~ " — bài tập " ~ problem.category ~ " trên CODEX. Đọc đề, xem dữ liệu vào ra, ví dụ và luyện giải bằng C++ trực tuyến.")|tojson }},
   "url": {{ request.base_url|tojson }},
   "learningResourceType": "Bài tập lập trình",
   "educationalLevel": "Trung học cơ sở và trung học phổ thông",
@@ -152,7 +152,7 @@
   "isAccessibleForFree": true,
   "provider": {
     "@type": "Organization",
-    "name": "TranTu OJ",
+    "name": "CODEX",
     "url": "https://trantuantu-online-judge.onrender.com/"
   },
   "teaches": {{ problem.category|default("Lập trình C++", true)|tojson }}
@@ -166,7 +166,7 @@
     {
       "@type": "ListItem",
       "position": 1,
-      "name": "TranTu OJ",
+      "name": "CODEX",
       "item": "https://trantuantu-online-judge.onrender.com/"
     },
     {
@@ -830,7 +830,7 @@
 
         status.classList.remove("show");
         document.documentElement.lang = "vi";
-        document.title = original.title + " — TranTu OJ";
+        document.title = original.title + " — CODEX";
     }
 
     function showTranslated(data) {
@@ -864,7 +864,7 @@
             typeof data.title === "string" && data.title.trim()
         ) ? data.title : "English translation unavailable";
         setText("problem-title", englishTitle);
-        document.title = englishTitle + " — TranTu OJ";
+        document.title = englishTitle + " — CODEX";
 
         translateSubtasks(data);
         setInterface("en");
@@ -904,7 +904,7 @@
         });
         setInterface("en");
         document.documentElement.lang = "en";
-        document.title = unavailable.title + " — TranTu OJ";
+        document.title = unavailable.title + " — CODEX";
         status.textContent = message || interfaceEnglish.translationLoadFailed;
         status.classList.add("show");
     }
@@ -970,7 +970,7 @@
         status.textContent = interfaceEnglish.translationLoading;
         status.classList.add("show");
         document.documentElement.lang = "en";
-        document.title = "Loading English version — TranTu OJ";
+        document.title = "Loading English version — CODEX";
 
         try {
             const data = await fetchTranslation();
