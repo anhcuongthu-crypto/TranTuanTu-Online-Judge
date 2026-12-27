@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Contest - TranTu OJ</title>
+<title>Contest - CODEX</title>
 
 <style>
 :root {
@@ -197,7 +197,7 @@ tbody tr:hover { background: var(--hover-bg); }
     th, td { padding: 10px 5px; }
 }
 
-/* Bring contest workspace closer to the main TranTu OJ judge theme */
+/* Bring contest workspace closer to the main CODEX judge theme */
 body { background: #0d1725 !important; color: #e7edf5 !important; font-family: Arial, sans-serif !important; }
 header { background: #152438 !important; border-color: #2b4058 !important; padding-top: 12px !important; padding-bottom: 12px !important; }
 .brand { color: #e7edf5 !important; font-size: 18px !important; }
@@ -357,7 +357,7 @@ table{background:#fff!important;color:#294c67!important}th{background:#eaf3fa!im
 
 <body data-contest-id="{{ contest_id|default('', true) }}">
 <header>
-    <a class="brand" href="/">TranTu OJ</a>
+    <a class="brand" href="/">CODEX</a>
     <div class="header-actions">
         <a href="/library" id="backContest" data-i18n="backContest">← Quay lại thư viện đề thi</a>
         <button type="button" id="languageToggle" class="secondary">🇬🇧 English</button>
@@ -599,7 +599,7 @@ function translatePage() {
     $("languageToggle").textContent =
         currentLanguage === "vi" ? "🇬🇧 English" : "🇻🇳 Tiếng Việt";
 
-    document.title = "Contest - TranTu OJ";
+    document.title = "Contest - CODEX";
 }
 
 function setLanguage(language) {
