@@ -394,11 +394,8 @@ def _build_progress_details(problem, results):
                 'message': str(message)[:1000]
             })
 
-        awarded_score = (
-            subtask_max_score
-            if scoring_mode == 'subtask' and all_accepted
-            else (0.0 if scoring_mode == 'subtask' else subtask_score)
-        )
+        # Partial scoring: award the sum of individually accepted test scores.
+        awarded_score = subtask_score
         score_parts.append(awarded_score)
         details.append({
             'subtask': st.get('id'),
@@ -669,11 +666,8 @@ def _run_job(
                 })
 
             scoring_mode = str(problem.get('scoring_mode', 'partial')).lower()
-            awarded_score = (
-                subtask_max_score
-                if scoring_mode == 'subtask' and all_accepted
-                else (0.0 if scoring_mode == 'subtask' else subtask_score)
-            )
+            # Partial scoring: award the sum of individually accepted test scores.
+            awarded_score = subtask_score
             score = math.fsum((score, awarded_score))
             details.append({
                 'subtask': st.get('id'),
