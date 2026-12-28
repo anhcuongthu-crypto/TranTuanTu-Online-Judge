@@ -1240,6 +1240,51 @@ Sitemap: https://trantuantu-online-judge.onrender.com/sitemap.xml
         )
 
 
+    @app.post('/api/admin/problems')
+    def admin_create_bank_problem():
+        if not admin_required():
+            return jsonify(error='Chỉ admin mới được tạo bài tập.'), 403
+
+        data = request.get_json(silent=True) or {}
+        try:
+            pid = str(data.get('id', '')).strip()
+            if not pid:
+                return jsonify(error='Vui lòng nhập mã bài.'), 400
+            if any(str(p.get('id')) == pid for p in problems()):
+                return jsonify(error='Mã bài đã tồn tại trong ngân hàng.'), 409
+
+            item = {
+                'id': pid,
+                'title': str(data.get('title', '')).strip(),
+                'statement': str(data.get('statement', '')).strip(),
+                'input_format': str(data.get('input_format', '')).strip(),
+                'output_format': str(data.get('output_format', '')).strip(),
+                'sample_input': str(data.get('sample_input', '')),
+                'sample_output': str(data.get('sample_output', '')),
+                'category': str(data.get('category', 'Tự tạo')).strip() or 'Tự tạo',
+                'difficulty': str(data.get('difficulty', 'Trung bình')).strip(),
+                'author': str(current_user().get('username', 'Admin')),
+                'published': True,
+                'time_limit': float(data.get('time_limit', 1)),
+                'memory_limit': int(data.get('memory_limit', 256000)),
+                'total_score': float(data.get('total_score', 10)),
+                'use_freopen': bool(data.get('use_freopen', False)),
+                'input_file': str(data.get('input_file', '')),
+                'output_file': str(data.get('output_file', '')),
+                'subtasks': data.get('subtasks', [])
+            }
+            validate_problem(item)
+            bank = list(problems())
+            bank.append(item)
+            save_problems(bank, app.config['PROBLEMS_PATH'])
+            update_problems_cache(bank)
+            return jsonify(ok=True, id=pid, message='Đã thêm bài vào danh sách bài tập thường.'), 201
+        except (ValueError, TypeError, KeyError, OverflowError) as exc:
+            return jsonify(error=str(exc)), 400
+        except Exception as exc:
+            app.logger.exception('Không thể tạo bài tập thường')
+            return jsonify(error='Không thể lưu bài tập: ' + str(exc)), 500
+
     @app.get('/api/problems')
     def api_problems():
         response = jsonify([
