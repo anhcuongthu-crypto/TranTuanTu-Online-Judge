@@ -374,7 +374,7 @@ def _build_progress_details(problem, results):
 
             max_test_score = test_scores[index]
             earned = max_test_score if status == 'Accepted' else 0.0
-            display_earned = subtask_max_score if status == 'Accepted' else 0.0
+            display_earned = earned
             if status != 'Accepted':
                 all_accepted = False
             subtask_score += earned
@@ -642,7 +642,7 @@ def _run_job(
                 if status == 'Accepted':
                     earned = max_test_score
                     subtask_score += earned
-                    display_earned = subtask_max_score
+                    display_earned = earned
                 else:
                     earned = 0
                     display_earned = 0
