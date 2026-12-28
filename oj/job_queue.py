@@ -359,6 +359,7 @@ def _build_progress_details(problem, results):
     for st in problem.get('subtasks', []):
         tests = st.get('tests', [])
         test_scores = _get_test_scores(st)
+        subtask_max_score = _get_subtask_max_score(st, test_scores)
         sub_details = []
         subtask_score = 0.0
         all_accepted = True
@@ -373,6 +374,7 @@ def _build_progress_details(problem, results):
 
             max_test_score = test_scores[index]
             earned = max_test_score if status == 'Accepted' else 0.0
+            display_earned = subtask_max_score if status == 'Accepted' else 0.0
             if status != 'Accepted':
                 all_accepted = False
             subtask_score += earned
@@ -385,14 +387,13 @@ def _build_progress_details(problem, results):
             sub_details.append({
                 'test': index + 1,
                 'status': status,
-                'score': earned,
-                'max_score': max_test_score,
+                'score': display_earned,
+                'max_score': subtask_max_score,
                 'time': result.get('time'),
                 'memory': result.get('memory'),
                 'message': str(message)[:1000]
             })
 
-        subtask_max_score = _get_subtask_max_score(st, test_scores)
         awarded_score = (
             subtask_max_score
             if scoring_mode == 'subtask' and all_accepted
@@ -619,6 +620,7 @@ def _run_job(
         for st, first, last, test_scores in subtask_ranges:
             subtask_started = time.perf_counter()
             tests = st.get('tests', [])
+            subtask_max_score = _get_subtask_max_score(st, test_scores)
             sub_details = []
             subtask_score = 0
             all_accepted = True
@@ -640,8 +642,10 @@ def _run_job(
                 if status == 'Accepted':
                     earned = max_test_score
                     subtask_score += earned
+                    display_earned = subtask_max_score
                 else:
                     earned = 0
+                    display_earned = 0
                     all_accepted = False
 
                 if _is_compile_error(status):
@@ -659,15 +663,14 @@ def _run_job(
                 sub_details.append({
                     'test': i + 1,
                     'status': status,
-                    'score': earned,
-                    'max_score': max_test_score,
+                    'score': display_earned,
+                    'max_score': subtask_max_score,
                     'time': result.get('time'),
                     'memory': result.get('memory'),
                     'message': str(message)[:1000]
                 })
 
             scoring_mode = str(problem.get('scoring_mode', 'subtask')).lower()
-            subtask_max_score = _get_subtask_max_score(st, test_scores)
             awarded_score = (
                 subtask_max_score
                 if scoring_mode == 'subtask' and all_accepted
