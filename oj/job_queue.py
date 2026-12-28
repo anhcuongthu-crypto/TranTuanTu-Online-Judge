@@ -13,11 +13,11 @@ from oj.judge import Judge0, JudgeError
 
 # One global worker in the single Gunicorn process: Judge0 receives one
 # user submission at a time; the rest remain Queued in database order.
-_pool = ThreadPoolExecutor(max_workers=1)
+_pool = ThreadPoolExecutor(max_workers=10)
 # Only one submission is dispatched to the worker/Judge0 at a time.
 # Waiting submissions stay in the database, so the queue has no arbitrary
 # in-memory limit and survives web-process restarts.
-_capacity = threading.BoundedSemaphore(1)
+_capacity = threading.BoundedSemaphore(10)
 
 
 class QueueFullError(Exception):
