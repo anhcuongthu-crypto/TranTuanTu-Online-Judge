@@ -163,7 +163,7 @@ def save_problems(data, path):
                 'Thiếu GITHUB_OWNER hoặc GITHUB_REPO.'
             )
 
-        branch = os.getenv('GITHUB_BRANCH', 'main')
+        branch = (os.getenv('GITHUB_BRANCH') or 'main').strip()
 
         # Đọc phiên bản mới nhất trên GitHub
         _, sha = github_read_problems()
@@ -203,7 +203,7 @@ def save_problems(data, path):
             tmp.unlink()
 
 
-def github_request(path, method='GET', payload=None):
+def github_request(path, method='GET', payload=None, raw=False):
     # Trim accidental whitespace/newlines copied into Render Environment.
     token = (os.getenv('GITHUB_TOKEN') or '').strip()
     owner = (os.getenv('GITHUB_OWNER') or '').strip()
@@ -216,7 +216,7 @@ def github_request(path, method='GET', payload=None):
 
     headers = {
         'Authorization': f'Bearer {token}',
-        'Accept': 'application/vnd.github+json',
+        'Accept': 'application/vnd.github.raw+json' if raw else 'application/vnd.github+json',
         'X-GitHub-Api-Version': '2022-11-28',
         'User-Agent': 'TranTu-Online-Judge/1.0'
     }
@@ -232,26 +232,38 @@ def github_request(path, method='GET', payload=None):
 
     try:
         with urllib.request.urlopen(req, timeout=30) as response:
-            raw = response.read().decode('utf-8')
-            return json.loads(raw) if raw else {}
+            response_text = response.read().decode('utf-8')
+            return response_text if raw else (json.loads(response_text) if response_text else {})
     except urllib.error.HTTPError as e:
         detail = e.read().decode('utf-8', errors='replace')
         raise RuntimeError(f'GitHub API lỗi {e.code}: {detail}')
 
 
 def github_read_problems():
-    branch = quote(os.getenv('GITHUB_BRANCH', 'main'), safe='')
+    branch = quote((os.getenv('GITHUB_BRANCH') or 'main').strip(), safe='')
     result = github_request(
         '/contents/data/problems.json?ref=' + branch
     )
 
-    content = result.get('content', '')
-    if not content:
-        raise RuntimeError('GitHub không trả về nội dung problems.json.')
+    if not isinstance(result, dict) or not result.get('sha'):
+        raise RuntimeError('GitHub không trả về metadata hoặc SHA của data/problems.json.')
 
-    data = json.loads(
-        base64.b64decode(content).decode('utf-8')
-    )
+    sha = result['sha']
+    content = result.get('content')
+    encoding = result.get('encoding')
+
+    if content and encoding == 'base64':
+        raw_bytes = base64.b64decode(content)
+        data = json.loads(raw_bytes.decode('utf-8-sig'))
+    else:
+        # Contents API omits inline content for files larger than 1 MB.
+        # Raw media retrieves the full file without exposing the token.
+        raw_text = github_request(
+            '/contents/data/problems.json?ref=' + branch, raw=True
+        )
+        if not raw_text or not raw_text.strip():
+            raise RuntimeError('GitHub trả về file data/problems.json rỗng.')
+        data = json.loads(raw_text.lstrip('\\ufeff'))
 
     if not isinstance(data, list):
         raise ValueError('Problems JSON phải là danh sách.')
