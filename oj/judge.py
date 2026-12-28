@@ -347,6 +347,41 @@ class Judge0:
         if not tests:
             return []
 
+        # Provider plan giới hạn tối đa 60 submissions đang chờ trên toàn tài khoản.
+        # Chỉ tạo và chờ tối đa 20 test mỗi lượt; không tạo trước cả bộ 100 test,
+        # tránh HTTP 429 "Too many pending submissions".
+        if len(tests) > 20:
+            combined = [None] * len(tests)
+            for offset in range(0, len(tests), 20):
+                chunk_tests = tests[offset:offset + 20]
+
+                def report_chunk(chunk_results, start=offset):
+                    if not isinstance(chunk_results, list):
+                        return
+                    for local_index, item in enumerate(chunk_results):
+                        global_index = start + local_index
+                        if global_index < len(combined):
+                            combined[global_index] = item
+                    if progress_callback:
+                        progress_callback(list(combined))
+
+                chunk_results = self.run_batch(
+                    source,
+                    language_id,
+                    chunk_tests,
+                    time_limit=time_limit,
+                    memory_limit=memory_limit,
+                    max_wait_seconds=max_wait_seconds,
+                    progress_callback=report_chunk if progress_callback else None
+                )
+                combined[offset:offset + len(chunk_results)] = chunk_results
+                if progress_callback:
+                    try:
+                        progress_callback(list(combined))
+                    except Exception as exc:
+                        print('Judge progress callback error:', str(exc), flush=True)
+            return combined
+
         payloads = [
             self._payload(
                 source,
