@@ -2,11 +2,11 @@
   {
     "id": "CT_TS10_26_C",
     "title": "TS10 Cần Thơ 2026 - Tam giác",
-    "statement": "Cho n đoạn thẳng có độ dài lần lượt là a_1, a_2, ..., a_n. Chọn ba đoạn có chỉ số i < j < k để tạo thành tam giác khi và chỉ khi:\na_i + a_j > a_k, a_j + a_k > a_i và a_k + a_i > a_j.\n\nYêu cầu: Xác định số cách chọn ba đoạn để tạo thành một tam giác.",
-    "input_format": "Dòng đầu chứa số nguyên n (3 ≤ n ≤ 2000). Dòng thứ hai chứa n số nguyên dương a_1, a_2, ..., a_n (mỗi số không vượt quá 10^9). Subtask 1: n ≤ 100 (70%); Subtask 2: n ≤ 2000 (30%).",
-    "output_format": "Ghi ra một số nguyên là số cách chọn ba đoạn tạo thành một tam giác.",
-    "input_desc": "Dòng đầu chứa số nguyên n. Dòng thứ hai chứa n số nguyên dương a_1, a_2, ..., a_n; mỗi số không vượt quá 10^9. Ràng buộc: 3 ≤ n ≤ 100 ở subtask 1 (70%); 3 ≤ n ≤ 2000 ở subtask 2 (30%).",
-    "output_desc": "Ghi ra một số nguyên là số cách chọn ba đoạn tạo thành một tam giác.",
+    "statement": "✦ BỐI CẢNH\n\nCho N đoạn thẳng có độ dài lần lượt là A₁, A₂, ..., Aₙ. Mỗi đoạn thẳng được đánh số từ 1 đến N.\n\nBạn cần chọn ra ba đoạn thẳng có chỉ số i < j < k. Ba đoạn thẳng này tạo thành một tam giác khi và chỉ khi tổng độ dài của hai cạnh bất kỳ lớn hơn độ dài cạnh còn lại.\n\n◆ ĐIỀU KIỆN TẠO THÀNH TAM GIÁC\n   Aᵢ + Aⱼ > Aₖ\n   Aⱼ + Aₖ > Aᵢ\n   Aₖ + Aᵢ > Aⱼ\n\n✦ YÊU CẦU\nHãy xác định số cách chọn ba đoạn thẳng khác nhau để tạo thành một tam giác.\n\n◆ LƯU Ý\nMỗi cách chọn được xác định bởi một bộ ba chỉ số i < j < k. Các đoạn thẳng có cùng độ dài nhưng khác chỉ số vẫn được xem là những đoạn thẳng khác nhau.",
+    "input_format": "Dòng 1: Số nguyên N — số lượng đoạn thẳng.\nDòng 2: N số nguyên dương A₁, A₂, ..., Aₙ — độ dài các đoạn thẳng.\n\nRàng buộc:\n   • 3 ≤ N ≤ 2 000.\n   • 1 ≤ Aᵢ ≤ 10⁹.\n\n◆ THANG ĐIỂM\n   • Subtask 1: N ≤ 100 — 70% số điểm.\n   • Subtask 2: N ≤ 2 000 — 30% số điểm.",
+    "output_format": "Ghi ra một số nguyên — số cách chọn ba đoạn thẳng tạo thành tam giác.",
+    "input_desc": "Dòng 1: Số nguyên N — số lượng đoạn thẳng.\nDòng 2: N số nguyên dương A₁, A₂, ..., Aₙ — độ dài các đoạn thẳng.\n\nRàng buộc:\n   • 3 ≤ N ≤ 2 000.\n   • 1 ≤ Aᵢ ≤ 10⁹.\n\n◆ THANG ĐIỂM\n   • Subtask 1: N ≤ 100 — 70% số điểm.\n   • Subtask 2: N ≤ 2 000 — 30% số điểm.",
+    "output_desc": "Ghi ra một số nguyên — số cách chọn ba đoạn thẳng tạo thành tam giác.",
     "sample_input": "5\n6 3 4 2 5",
     "sample_output": "7",
     "explanation": "Sắp xếp các độ dài tăng dần. Với mỗi độ dài lớn nhất, dùng hai con trỏ để đếm các cặp còn lại có tổng lớn hơn độ dài đó. Vì các độ dài đều dương nên chỉ cần kiểm tra điều kiện tổng hai cạnh nhỏ hơn lớn hơn cạnh lớn nhất.",
@@ -160,14 +160,14 @@
     "difficulty": "Dễ",
     "id": "ct_ts10_26_a",
     "input_file": "",
-    "input_format": "Gồm một dòng chứa hai số nguyên d và t:\nd<=100,t<=2",
+    "input_format": "Một dòng duy nhất chứa hai số nguyên d và t.\n\nRàng buộc:\n   • 1 ≤ d ≤ 100.\n   • t ∈ {1, 2}.",
     "memory_limit": 256000,
     "output_file": "",
-    "output_format": "Ghi ra một số nguyên là kết quả tìm được.",
+    "output_format": "Ghi ra một số nguyên — số tiền khách hàng phải thanh toán (đồng).",
     "published": true,
     "sample_input": "2 2",
     "sample_output": "12000",
-    "statement": "Cước phí di chuyển của một hãng xe công nghệ được tính dựa vào khoảng cách di chuyển của khách hàng như sau:\n- 5 km đầu cước phí là 6000 đồng cho mỗi km di chuyển.\n- Từ km thứ 6 trở đi cước phí là 5000 đồng cho mỗi km di chuyển.\nĐể hưởng ứng chương trình chuyển đổi số, hãng xe đưa vào chương trình giảm giá 2000 đồng cho những khách hàng sử dụng hình thức thanh toán không sử dụng tiền mặt.\n\nCho hai số nguyên d và t lần lượt cho biết khoảng cách di chuyển và hình thức thanh toán của khách hàng (t = 1 cho biết hình thức thanh toán không sử dụng tiền mặt, t = 2 cho biết hình thức thanh toán bằng tiền mặt).\n\nYêu cầu: Hãy lập trình xác định số tiền khách hàng phải thanh toán.",
+    "statement": "✦ BỐI CẢNH\n\nMột hãng xe công nghệ áp dụng cách tính cước phí dựa trên quãng đường di chuyển của khách hàng:\n\n◆ BIỂU GIÁ CƯỚC PHÍ\n   • 5 km đầu tiên: 6 000 đồng/km.\n   • Từ km thứ 6 trở đi: 5 000 đồng/km.\n\n◆ ƯU ĐÃI THANH TOÁN\nKhách hàng được giảm 2 000 đồng nếu thanh toán không dùng tiền mặt.\n\nBạn được cung cấp hai số nguyên d và t, trong đó:\n   • d là quãng đường di chuyển (km).\n   • t = 1: thanh toán không dùng tiền mặt.\n   • t = 2: thanh toán bằng tiền mặt.\n\n✦ YÊU CẦU\nHãy tính số tiền cuối cùng mà khách hàng phải thanh toán.",
     "subtasks": [
       {
         "constraints": "1 <= d <= 100; 1 <= t <= 2",
@@ -261,14 +261,16 @@
     "time_limit": 1,
     "title": "Cước phí",
     "total_score": 2,
-    "use_freopen": false
+    "use_freopen": false,
+    "input_desc": "Một dòng duy nhất chứa hai số nguyên d và t.\n\nRàng buộc:\n   • 1 ≤ d ≤ 100.\n   • t ∈ {1, 2}.",
+    "output_desc": "Ghi ra một số nguyên — số tiền khách hàng phải thanh toán (đồng)."
   },
   {
     "id": "ct_ts10_26_b",
     "title": "Số lượng hàng tồn kho",
-    "statement": "Một cửa hàng văn phòng phẩm cần thống kê số lượng các mặt hàng tồn kho có số lượng ít để có thể kịp thời nhập thêm các mặt hàng này phục vụ cho năm học mới.\n\nHiện tại cửa hàng đang có N mặt hàng được đánh số thứ tự từ 1 đến N. Mặt hàng thứ i đang có số lượng tồn kho là Ai.\n\nYêu cầu: Hãy lập trình xác định số mặt hàng có số lượng tồn kho ít hơn K.",
-    "input_format": "- Dòng đầu tiên chứa hai số nguyên dương N và K (N ≤ 100; K ≤ 10³).\n- Dòng thứ hai chứa N số nguyên dương A1, A2, ..., AN. Mỗi số có giá trị không vượt quá 10³.",
-    "output_format": "Ghi ra một số nguyên là kết quả tìm được.",
+    "statement": "✦ BỐI CẢNH\n\nMột cửa hàng văn phòng phẩm đang chuẩn bị cho năm học mới. Để chủ động nhập thêm hàng, cửa hàng cần thống kê những mặt hàng đang có số lượng tồn kho thấp.\n\nHiện tại, cửa hàng có N mặt hàng được đánh số từ 1 đến N. Mặt hàng thứ i có số lượng tồn kho là Aᵢ.\n\n✦ YÊU CẦU\nCho số nguyên K, hãy xác định có bao nhiêu mặt hàng có số lượng tồn kho **nhỏ hơn K**.\n\n◆ LƯU Ý\nChỉ đếm những mặt hàng thỏa mãn điều kiện Aᵢ < K.",
+    "input_format": "Dòng 1: Hai số nguyên dương N và K.\nDòng 2: N số nguyên dương A₁, A₂, ..., Aₙ — số lượng tồn kho của từng mặt hàng.\n\nRàng buộc:\n   • 1 ≤ N ≤ 100.\n   • 1 ≤ K ≤ 10³.\n   • 1 ≤ Aᵢ ≤ 10³.",
+    "output_format": "Ghi ra một số nguyên — số mặt hàng có lượng tồn kho nhỏ hơn K.",
     "sample_input": "7 3\n1 7 2 1 3 5 4",
     "sample_output": "3",
     "category": "TS10",
@@ -370,6 +372,8 @@
           }
         ]
       }
-    ]
+    ],
+    "input_desc": "Dòng 1: Hai số nguyên dương N và K.\nDòng 2: N số nguyên dương A₁, A₂, ..., Aₙ — số lượng tồn kho của từng mặt hàng.\n\nRàng buộc:\n   • 1 ≤ N ≤ 100.\n   • 1 ≤ K ≤ 10³.\n   • 1 ≤ Aᵢ ≤ 10³.",
+    "output_desc": "Ghi ra một số nguyên — số mặt hàng có lượng tồn kho nhỏ hơn K."
   }
 ]
