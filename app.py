@@ -1305,10 +1305,11 @@ Sitemap: https://trantuantu-online-judge.onrender.com/sitemap.xml
             }
             for p in published_problems()
         ])
-        # Danh sách ít thay đổi: cho trình duyệt dùng cache ngắn để mở lại nhanh.
-        response.headers['Cache-Control'] = (
-            'public, max-age=15, stale-while-revalidate=60'
-        )
+        # Danh sách bài tập có thể thay đổi ngay sau khi admin thêm/sửa/xóa.
+        # Không cache ở browser/proxy để bài mới luôn xuất hiện khi mở trang.
+        response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        response.headers['Pragma'] = 'no-cache'
+        response.headers['Expires'] = '0'
         return response
 
     @app.get('/api/problems/<pid>')
