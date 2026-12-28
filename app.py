@@ -43,6 +43,7 @@ from oj.history import (
     restore_history_data,
     remove_duplicates,
 )
+from oj.personal_tasks import bp as personal_tasks_bp
 
 _TRANSLATION_CACHE = {}
 _TRANSLATION_CACHE_LOCK = threading.Lock()
@@ -4489,6 +4490,7 @@ Sitemap: https://trantuantu-online-judge.onrender.com/sitemap.xml
         app, connect, current_user, app.config['DATABASE_PATH']
     )
     register_ai_routes(app, current_user, connect, app.config['DATABASE_PATH'])
+    app.register_blueprint(personal_tasks_bp)
 
     # Khôi phục bài chờ có snapshot; không gửi lại job đã Processing khi restart.
     recover_pending(app)
