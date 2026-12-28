@@ -633,6 +633,18 @@ def _init_postgres(path):
         """,
 
         """
+        ALTER TABLE submissions
+        ALTER COLUMN score TYPE DOUBLE PRECISION
+        USING score::DOUBLE PRECISION
+        """,
+
+        """
+        ALTER TABLE submissions
+        ALTER COLUMN max_score TYPE DOUBLE PRECISION
+        USING max_score::DOUBLE PRECISION
+        """,
+
+        """
         ALTER TABLE solves
         ALTER COLUMN best_score TYPE DOUBLE PRECISION
         USING best_score::DOUBLE PRECISION
