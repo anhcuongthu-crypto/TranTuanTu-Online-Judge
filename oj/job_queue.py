@@ -11,7 +11,9 @@ from oj.database import connect
 from oj.judge import Judge0, JudgeError
 
 
-_pool = ThreadPoolExecutor(max_workers=2)
+# One global worker in the single Gunicorn process: Judge0 receives one
+# user submission at a time; the rest remain Queued in database order.
+_pool = ThreadPoolExecutor(max_workers=1)
 # Bound running + waiting submissions so a burst cannot grow RAM without limit.
 _MAX_PENDING_JOBS = 24
 _capacity = threading.BoundedSemaphore(_MAX_PENDING_JOBS)
