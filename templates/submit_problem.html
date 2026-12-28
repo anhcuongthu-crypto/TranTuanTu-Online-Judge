@@ -83,7 +83,7 @@ int main() {
             id="submit"
             class="button button-primary"
             style="min-width:160px;"
-            data-problem="{{ problem.id }}" data-contest="{{ contest_id or '' }}"
+            data-user="{{ user_id }}" data-problem="{{ problem.id }}" data-contest="{{ contest_id or '' }}"
             type="button"
         >
             <span data-i18n="common_submit">Nộp bài</span> <span>↗</span>
@@ -108,8 +108,10 @@ int main() {
  const runMeta=document.getElementById('run-meta');
  const translate=(key,fallback)=>window.OJ_I18N?.t(key,fallback)||fallback;
  const draftStatus=document.getElementById('draft-status');
+ const userId=button.dataset.user||'guest';
  const problemId=button.dataset.problem||'unknown', contestId=button.dataset.contest||'practice';
- const draftKey=lang=>`trantuoj:draft:${contestId}:${problemId}:${lang}`;
+ // Tách bản nháp theo tài khoản để không lộ code khi đổi tài khoản trên cùng trình duyệt.
+ const draftKey=lang=>`trantuoj:draft:${userId}:${contestId}:${problemId}:${lang}`;
  let activeLanguage=language.value;
  const starterCode={
  "54":`#include <bits/stdc++.h>
