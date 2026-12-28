@@ -1,7 +1,10 @@
 
 {% extends 'base.html' %}
 
-{% block title %}{{ problem.id }} · {{ problem.title }} — CODEX
+{% block title %}{{ problem.id }} · {{ problem.title }} — CODEX{% endblock %}
+{% block meta_description %}{{ problem.title }} — bài tập {{ problem.category }} trên CODEX. Đọc đề, xem dữ liệu vào ra, ví dụ và luyện giải bằng C++ trực tuyến.{% endblock %}
+
+{% block content %}
 <style id="codex-statement-typography">
 /* Preserve intentional line breaks in editorial-style problem statements. */
 .problem-detail-layout .problem-hero .statement,
@@ -17,10 +20,8 @@
     letter-spacing: .08px;
 }
 </style>
-{% endblock %}
-{% block meta_description %}{{ problem.title }} — bài tập {{ problem.category }} trên CODEX. Đọc đề, xem dữ liệu vào ra, ví dụ và luyện giải bằng C++ trực tuyến.{% endblock %}
 
-{% block content %}
+
 <script>
 (() => {
     const key = 'trantu-oj:recent-problems:v1';
