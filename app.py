@@ -1166,8 +1166,14 @@ Sitemap: https://trantuantu-online-judge.onrender.com/sitemap.xml
         )
 
     @app.get('/problems/<pid>')
+    @app.get('/problem/<pid>')
     def problem_page(pid):
-        p = next((x for x in published_problems() if str(x['id']) == pid), None)
+        requested_id = str(pid).casefold()
+        p = next(
+            (x for x in published_problems()
+             if str(x.get('id', '')).casefold() == requested_id),
+            None
+        )
         if p:
             return render_template('problem.html', problem=p)
         return render_template('not_found.html'), 404
@@ -1224,8 +1230,10 @@ Sitemap: https://trantuantu-online-judge.onrender.com/sitemap.xml
                     if not isinstance(p.get('subtasks'), list):
                         p['subtasks'] = []
         else:
+            requested_id = str(pid).casefold()
             p = next(
-                (x for x in published_problems() if str(x.get('id')) == str(pid)),
+                (x for x in published_problems()
+                 if str(x.get('id', '')).casefold() == requested_id),
                 None
             )
 
@@ -1315,8 +1323,10 @@ Sitemap: https://trantuantu-online-judge.onrender.com/sitemap.xml
 
     @app.get('/api/problems/<pid>')
     def api_problem(pid):
+        requested_id = str(pid).casefold()
         p = next(
-            (x for x in published_problems() if str(x.get('id')) == pid),
+            (x for x in published_problems()
+             if str(x.get('id', '')).casefold() == requested_id),
             None
         )
         if not p:
@@ -1372,8 +1382,10 @@ Sitemap: https://trantuantu-online-judge.onrender.com/sitemap.xml
             p.setdefault('author', '')
             p.setdefault('created_by', 'Admin')
         else:
+            requested_id = str(pid).casefold()
             p = next(
-                (x for x in published_problems() if str(x.get('id')) == str(pid)),
+                (x for x in published_problems()
+                 if str(x.get('id', '')).casefold() == requested_id),
                 None
             )
             if not p:
