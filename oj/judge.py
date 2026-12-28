@@ -462,7 +462,7 @@ class Judge0:
         deadline = time.monotonic() + max(5, float(max_wait_seconds))
         errors = [0] * len(tokens)
         # Giãn poll để không vượt giới hạn 300 request/phút của provider.
-        delay = 2.5
+        delay = 0.3
         batch_get_supported = True
 
         while pending and time.monotonic() < deadline:
@@ -477,69 +477,57 @@ class Judge0:
             fallback_chunks = []
 
             if batch_get_supported:
-                # Poll các nhóm <=20 token đồng thời. Trước đây mỗi nhóm
-                # phải chờ nhóm trước xong mới được hỏi, làm tăng độ trễ
-                # rõ rệt khi bài có nhiều hơn 20 test.
-                with ThreadPoolExecutor(
-                    max_workers=min(4, len(chunks))
-                ) as executor:
-                    futures = {
-                        executor.submit(
-                            self._get_submissions_batch,
+                # Poll tuần tự, giãn tối thiểu 0,3 giây giữa các request
+                # để tránh dồn nhiều request và vẫn giữ nhịp kiểm tra nhanh.
+                for chunk_indices in chunks:
+                    try:
+                        batch_data = self._get_submissions_batch(
                             [tokens[i] for i in chunk_indices]
-                        ): chunk_indices
-                        for chunk_indices in chunks
-                    }
-
-                    for future in as_completed(futures):
-                        chunk_indices = futures[future]
-                        try:
-                            batch_data = future.result()
-                        except JudgeError as exc:
-                            for i in chunk_indices:
-                                errors[i] += 1
-                                if errors[i] >= 5:
-                                    results[i] = {
-                                        'status': 'Judge Unavailable',
-                                        'message': str(exc)
-                                    }
-                                    pending.discard(i)
-                            continue
-
-                        if batch_data is None:
-                            # Judge0 fork không hỗ trợ GET batch.
-                            batch_get_supported = False
-                            fallback_chunks.append(chunk_indices)
-                            continue
-
-                        by_token = {
-                            item.get('token'): item
-                            for item in batch_data
-                            if isinstance(item, dict) and item.get('token')
-                        }
-
-                        chunk_tokens = [tokens[i] for i in chunk_indices]
-                        ordered_data = [
-                            by_token.get(token)
-                            for token in chunk_tokens
-                        ]
-
-                        for i, data in zip(chunk_indices, ordered_data):
-                            if data is None:
-                                errors[i] += 1
-                                if errors[i] >= 5:
-                                    results[i] = {
-                                        'status': 'Judge Unavailable',
-                                        'message': 'Judge0 không trả kết quả cho test này.'
-                                    }
-                                    pending.discard(i)
-                                continue
-
-                            result = self._format_result(data)
-                            errors[i] = 0
-                            if result['status'] not in ('In Queue', 'Processing'):
-                                results[i] = result
+                        )
+                    except JudgeError as exc:
+                        for i in chunk_indices:
+                            errors[i] += 1
+                            if errors[i] >= 5:
+                                results[i] = {
+                                    'status': 'Judge Unavailable',
+                                    'message': str(exc)
+                                }
                                 pending.discard(i)
+                        time.sleep(0.3)
+                        continue
+
+                    if batch_data is None:
+                        batch_get_supported = False
+                        fallback_chunks.append(chunk_indices)
+                        continue
+
+                    by_token = {
+                        item.get('token'): item
+                        for item in batch_data
+                        if isinstance(item, dict) and item.get('token')
+                    }
+                    ordered_data = [
+                        by_token.get(tokens[i])
+                        for i in chunk_indices
+                    ]
+                    for i, data in zip(chunk_indices, ordered_data):
+                        if data is None:
+                            errors[i] += 1
+                            if errors[i] >= 5:
+                                results[i] = {
+                                    'status': 'Judge Unavailable',
+                                    'message': 'Judge0 không trả kết quả cho test này.'
+                                }
+                                pending.discard(i)
+                            continue
+
+                        result = self._format_result(data)
+                        errors[i] = 0
+                        if result['status'] not in ('In Queue', 'Processing'):
+                            results[i] = result
+                            pending.discard(i)
+                    if len(chunks) > 1:
+                        time.sleep(0.3)
             else:
                 fallback_chunks = chunks
 
@@ -583,7 +571,7 @@ class Judge0:
                 remaining = deadline - time.monotonic()
                 if remaining > 0:
                     time.sleep(min(delay, remaining))
-                delay = min(delay * 1.3, 5.0)
+                delay = min(delay * 1.4, 2.0)
 
         # Không để một test ở trạng thái None vô thời hạn nếu Judge0 treo.
         for i in pending:
