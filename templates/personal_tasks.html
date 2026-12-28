@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% block title %}Kho bài tập cá nhân — CODEX{% endblock %}
+{% block content %}
+<style>
+.pt-wrap{max-width:1100px;margin:28px auto;padding:0 20px;color:var(--text,#e8eef8)}
+.pt-hero{padding:26px;border:1px solid var(--border,rgba(148,163,184,.2));border-radius:18px;background:linear-gradient(125deg,rgba(37,99,235,.18),rgba(14,165,233,.08))}
+.pt-hero h1{margin:0 0 8px;font-size:28px}.pt-muted{color:var(--muted,#94a3b8)}
+.pt-btn{border:0;border-radius:10px;padding:11px 16px;background:#2563eb;color:white;font-weight:700;cursor:pointer}
+.pt-btn.alt{background:transparent;border:1px solid var(--border,rgba(148,163,184,.25));color:inherit}
+.pt-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
+.pt-field{display:flex;flex-direction:column;gap:6px}.pt-field.full{grid-column:1/-1}
+.pt-field label{font-size:13px;font-weight:700;color:var(--muted,#94a3b8)}
+.pt-field input,.pt-field select,.pt-field textarea{width:100%;padding:11px 12px;border:1px solid var(--border,rgba(148,163,184,.25));border-radius:9px;background:var(--surface,#101827);color:inherit;font:inherit}
+.pt-field textarea{min-height:110px;resize:vertical}.pt-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+.pt-panel{margin-top:18px;padding:20px;border:1px solid var(--border,rgba(148,163,184,.2));border-radius:15px}
+.pt-task{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid var(--border,rgba(148,163,184,.16))}
+.pt-task:last-child{border:0}.pt-sub{border:1px solid var(--border,rgba(148,163,184,.2));padding:12px;border-radius:10px;margin-top:10px}
+.pt-msg{margin-top:12px;font-size:14px}.pt-samples{font-family:monospace}
+@media(max-width:650px){.pt-grid{grid-template-columns:1fr}.pt-field.full{grid-column:auto}.pt-task{align-items:flex-start;flex-direction:column}}
+</style>
+<div class="pt-wrap">
+ <section class="pt-hero">
+  <div class="pt-muted">TRAN TU ONLINE JUDGE / WORKSPACE</div>
+  <h1>Kho bài tập cá nhân</h1>
+  <p class="pt-muted">Tạo, lưu và quản lý đề lập trình của riêng bạn. Bài tập được lưu theo tài khoản.</p>
+  <button class="pt-btn" id="pt-new">＋ Tạo bài tập mới</button>
+ </section>
+ <section class="pt-panel" id="pt-editor" hidden>
+  <h2 id="pt-form-title">Thông tin bài tập</h2>
+  <div class="pt-grid">
+   <div class="pt-field"><label>TÊN BÀI TẬP *</label><input id="pt-title" maxlength="180" placeholder="Ví dụ: Dãy số đặc biệt"></div>
+   <div class="pt-field"><label>MÃ BÀI *</label><input id="pt-code" maxlength="48" placeholder="VD: DAY_SO_DB"></div>
+   <div class="pt-field"><label>ĐỘ KHÓ</label><select id="pt-difficulty"><option>Dễ</option><option selected>Trung bình</option><option>Khó</option><option>Nâng cao</option></select></div>
+   <div class="pt-field"><label>GIỚI HẠN THỜI GIAN</label><select id="pt-time"><option value="0.5">0.5 giây</option><option value="1" selected>1 giây</option><option value="2">2 giây</option><option value="5">5 giây</option></select></div>
+   <div class="pt-field full"><label>ĐỀ BÀI *</label><textarea id="pt-statement" placeholder="Nhập đầy đủ nội dung đề bài..."></textarea></div>
+   <div class="pt-field"><label>DỮ LIỆU VÀO (INPUT)</label><textarea id="pt-input" placeholder="Mô tả dữ liệu đầu vào..."></textarea></div>
+   <div class="pt-field"><label>DỮ LIỆU RA (OUTPUT)</label><textarea id="pt-output" placeholder="Mô tả dữ liệu đầu ra..."></textarea></div>
+   <div class="pt-field full"><label>VÍ DỤ MẪU (JSON)</label><textarea id="pt-samples" class="pt-samples">[{"input":"5\n","output":"5\n"}]</textarea></div>
+   <div class="pt-field full">
+    <label>SUBTASKS VÀ TEST (JSON)</label>
+    <textarea id="pt-subtasks" class="pt-samples">[{"id":"1","name":"Subtask 1","score":10,"tests":[{"input":"5\n","output":"5\n"}]}]</textarea>
+    <small class="pt-muted">Mỗi Subtask có điểm riêng và danh sách test input/output.</small>
+   </div>
+  </div>
+  <div class="pt-actions"><button class="pt-btn" id="pt-save">Lưu bài tập</button><button class="pt-btn alt" id="pt-cancel">Hủy</button></div>
+  <div class="pt-msg" id="pt-message" role="status"></div>
+ </section>
+ <section class="pt-panel">
+  <h2>Bài tập đã tạo</h2><div id="pt-list" class="pt-muted">Đang tải...</div>
+ </section>
+</div>
+<script>
+(()=>{
+ const $=id=>document.getElementById(id); let editing=null;
+ const message=(s,bad=false)=>{$('pt-message').textContent=s;$('pt-message').style.color=bad?'#ef7777':'#22a06b';};
+ const reset=()=>{editing=null;['pt-title','pt-code','pt-statement','pt-input','pt-output'].forEach(id=>$(id).value='');$('pt-difficulty').value='Trung bình';$('pt-time').value='1';$('pt-samples').value='[]';$('pt-subtasks').value='[{"id":"1","name":"Subtask 1","score":10,"tests":[]}]';$('pt-form-title').textContent='Tạo bài tập mới';message('');};
+ async function api(url,opts={}){const r=await fetch(url,{headers:{'Content-Type':'application/json'},...opts});const d=await r.json();if(!r.ok)throw Error(d.error||'Có lỗi xảy ra');return d;}
+ async function load(){try{const d=await api('/api/my-tasks');$('pt-list').innerHTML='';if(!d.tasks.length){$('pt-list').textContent='Bạn chưa tạo bài tập nào.';return;}d.tasks.forEach(t=>{const row=document.createElement('div');row.className='pt-task';const info=document.createElement('div');const title=document.createElement('strong');title.textContent=t.title;const meta=document.createElement('div');meta.className='pt-muted';meta.textContent=t.problem_code+' · '+t.difficulty;info.append(title,meta);const actions=document.createElement('div');actions.className='pt-actions';const edit=document.createElement('button');edit.className='pt-btn alt';edit.textContent='Sửa';edit.onclick=()=>openEdit(t.id);const del=document.createElement('button');del.className='pt-btn alt';del.textContent='Xóa';del.onclick=()=>remove(t.id);actions.append(edit,del);row.append(info,actions);$('pt-list').append(row);});}catch(e){$('pt-list').textContent=e.message;}}
+ $('pt-new').onclick=()=>{$('pt-editor').hidden=false;reset();$('pt-editor').scrollIntoView({behavior:'smooth'});};
+ $('pt-cancel').onclick=()=>{$('pt-editor').hidden=true;reset();};
+ $('pt-save').onclick=async()=>{try{const payload={title:$('pt-title').value,code:$('pt-code').value,difficulty:$('pt-difficulty').value,time_limit:$('pt-time').value,statement:$('pt-statement').value,input_desc:$('pt-input').value,output_desc:$('pt-output').value,samples:JSON.parse($('pt-samples').value||'[]'),subtasks:JSON.parse($('pt-subtasks').value||'[]')};const d=await api(editing?'/api/my-tasks/'+editing:'/api/my-tasks',{method:editing?'PUT':'POST',body:JSON.stringify(payload)});message(d.message);$('pt-editor').hidden=true;reset();await load();}catch(e){message(e.message,true);}};
+ async function openEdit(id){try{const d=await api('/api/my-tasks/'+id);const t=d.task;editing=id;$('pt-editor').hidden=false;$('pt-form-title').textContent='Chỉnh sửa bài tập';$('pt-title').value=t.title;$('pt-code').value=t.problem_code;$('pt-difficulty').value=t.difficulty;$('pt-time').value=String(t.time_limit);$('pt-statement').value=t.statement;$('pt-input').value=t.input_desc;$('pt-output').value=t.output_desc;$('pt-samples').value=JSON.stringify(t.samples,null,2);$('pt-subtasks').value=JSON.stringify(t.subtasks,null,2);$('pt-editor').scrollIntoView({behavior:'smooth'});}catch(e){alert(e.message);}}
+ async function remove(id){if(!confirm('Xóa bài tập này?'))return;try{await api('/api/my-tasks/'+id,{method:'DELETE'});await load();}catch(e){alert(e.message);}}
+ load();
+})();
+</script>
+{% endblock %}
