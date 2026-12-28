@@ -576,6 +576,11 @@ ion>
           placeholder="Nhập output mẫu..."
           style="min-height:100px"></textarea>
     <textarea id="customProblemSubtasks" placeholder='[{"id":"1","name":"Subtask 1","score":10,"tests":[{"input":"5\n","output":"5\n"}]}]'></textarea>
+<div id="visual-test-builder" style="margin:12px 0"></div>
+<button type="button" id="visual-add-subtask" class="secondary">＋ Tạo subtask</button>
+<button type="button" id="visual-generate-json" class="secondary">Tạo JSON từ test đã nhập</button>
+<p class="muted">Nhập test trực tiếp. Nhấn tạo JSON trước khi thêm bài vào contest. Bộ nhớ tính bằng KB: 256 MB ≈ 262144 KB.</p>
+
 
     <button type="button" id="addCustomProblem" class="success">
         Thêm bài riêng vào Contest
@@ -1698,6 +1703,61 @@ ion>
         loadTestProblemOptions();
 
 
+
+
+        // Trình tạo test trực quan cho bài contest
+        const visualBank = document.getElementById('visual-test-builder');
+        let visualTasks = [];
+        function visualNode(tag, attrs = {}) {
+            const el = document.createElement(tag);
+            Object.entries(attrs).forEach(([k,v]) => {
+                if(k === 'text') el.textContent = v;
+                else el.setAttribute(k,v);
+            });
+            return el;
+        }
+        function visualRender() {
+            visualBank.replaceChildren();
+            visualTasks.forEach((sub,i) => {
+                const box = visualNode('div',{style:'border:1px solid #888;padding:12px;margin:12px 0;border-radius:8px'});
+                const name = visualNode('input',{placeholder:'Tên subtask'});
+                name.value=sub.name; name.oninput=()=>sub.name=name.value;
+                const score = visualNode('input',{type:'number',min:'0.1',step:'0.1',placeholder:'Điểm'});
+                score.value=sub.score; score.oninput=()=>sub.score=score.value;
+                const con = visualNode('input',{placeholder:'Ràng buộc'});
+                con.value=sub.constraints; con.oninput=()=>sub.constraints=con.value;
+                const del = visualNode('button',{type:'button',text:'Xóa subtask'});
+                del.onclick=()=>{visualTasks.splice(i,1);visualRender();};
+                box.append(name,score,con,del);
+                sub.tests.forEach((test,j)=>{
+                    const row=visualNode('div',{style:'margin:8px 0'});
+                    row.append(visualNode('strong',{text:'Test '+(j+1)}));
+                    const input=visualNode('textarea',{placeholder:'Input',rows:'3'});
+                    input.value=test.input;input.oninput=()=>test.input=input.value;
+                    const output=visualNode('textarea',{placeholder:'Output',rows:'3'});
+                    output.value=test.output;output.oninput=()=>test.output=output.value;
+                    const remove=visualNode('button',{type:'button',text:'Xóa test'});
+                    remove.onclick=()=>{sub.tests.splice(j,1);visualRender();};
+                    row.append(input,output,remove);box.append(row);
+                });
+                const add=visualNode('button',{type:'button',text:'＋ Thêm test'});
+                add.onclick=()=>{sub.tests.push({input:'',output:''});visualRender();};
+                box.append(add);visualBank.append(box);
+            });
+        }
+        document.getElementById('visual-add-subtask').onclick=()=>{
+            visualTasks.push({name:'Subtask '+(visualTasks.length+1),score:'',constraints:'',tests:[{input:'',output:''}]});
+            visualRender();
+        };
+        document.getElementById('visual-generate-json').onclick=()=>{
+            if(!visualTasks.length || visualTasks.some(s=>!Number.isFinite(Number(s.score))||Number(s.score)<=0||!s.tests.length)){
+                alert('Mỗi subtask cần điểm dương và ít nhất một test.');return;
+            }
+            document.getElementById('customProblemSubtasks').value=JSON.stringify(visualTasks.map((s,i)=>({
+                id:String(i+1),name:s.name,score:Number(s.score),constraints:s.constraints,tests:s.tests
+            })),null,2);
+            document.getElementById('customProblemSubtasks').dispatchEvent(new Event('input',{bubbles:true}));
+        };
 
         // QUẢN LÝ CONTEST
         const contestProblems = document.getElementById('contestProblems');
