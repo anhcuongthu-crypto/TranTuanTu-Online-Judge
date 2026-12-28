@@ -466,6 +466,16 @@ ion>
     ></textarea>
 
     <div class="toolbar">
+        <button type="button" id="quick-add-test" class="secondary">＋ Thêm test</button>
+    </div>
+    <div class="toolbar" style="align-items:end;flex-wrap:wrap">
+        <div><label for="quick-subtask-name">Tên subtask mới</label><input id="quick-subtask-name" placeholder="Subtask mới"></div>
+        <div><label for="quick-subtask-score">Điểm</label><input id="quick-subtask-score" type="number" min="0.1" step="0.1" placeholder="Ví dụ: 2"></div>
+        <div><label for="quick-subtask-constraints">Ràng buộc</label><input id="quick-subtask-constraints" placeholder="1 ≤ n ≤ 100"></div>
+        <button type="button" id="quick-add-subtask" class="secondary">＋ Thêm subtask</button>
+    </div>
+    <p class="muted">Thêm test/subtask rồi nhập input, output trong JSON và bấm Lưu. Tổng điểm các subtask phải khớp điểm bài; khi thêm subtask hãy điều chỉnh điểm cũ nếu cần.</p>
+    <div class="toolbar">
         <button type="button" id="test-format" class="secondary">
             Định dạng JSON
         </button>
@@ -1507,6 +1517,55 @@ ion>
 
         testSubtaskSelect.addEventListener('change', () => {
             renderTestJson();
+        });
+
+        function readQuickTests() {
+            const tests = JSON.parse(testJson.value || '[]');
+            if (!Array.isArray(tests)) throw new Error('Danh sách test phải là mảng JSON.');
+            return tests;
+        }
+
+        document.getElementById('quick-add-test').addEventListener('click', () => {
+            if (!testEditingProblem || !testSubtaskSelect.value) {
+                showTestMessage('Hãy chọn bài và subtask trước.', true);
+                return;
+            }
+            try {
+                const tests = readQuickTests();
+                tests.push({input: '', output: ''});
+                testJson.value = JSON.stringify(tests, null, 2);
+                showTestMessage('Đã thêm test trống. Nhập input và output rồi bấm Lưu.');
+                testJson.focus();
+            } catch (error) { showTestMessage(error.message, true); }
+        });
+
+        document.getElementById('quick-add-subtask').addEventListener('click', () => {
+            if (!testEditingProblem) {
+                showTestMessage('Hãy chọn bài trước.', true);
+                return;
+            }
+            const score = Number(document.getElementById('quick-subtask-score').value);
+            if (!Number.isFinite(score) || score <= 0) {
+                showTestMessage('Nhập điểm subtask lớn hơn 0.', true);
+                return;
+            }
+            try {
+                const subtasks = testEditingProblem.subtasks;
+                if (testSubtaskSelect.value !== '') {
+                    subtasks[Number(testSubtaskSelect.value)].tests = readQuickTests();
+                }
+                const used = new Set(subtasks.map(s => String(s.id)));
+                let id = 1;
+                while (used.has(String(id))) id++;
+                const name = document.getElementById('quick-subtask-name').value.trim() || 'Subtask ' + id;
+                const constraints = document.getElementById('quick-subtask-constraints').value.trim();
+                subtasks.push({id: String(id), name, score, constraints, tests: [{input: '', output: ''}]});
+                renderTestSubtasks(subtasks.length - 1);
+                showTestMessage('Đã thêm subtask. Nhập test và bảo đảm tổng điểm khớp điểm bài trước khi lưu.');
+                document.getElementById('quick-subtask-name').value = '';
+                document.getElementById('quick-subtask-score').value = '';
+                document.getElementById('quick-subtask-constraints').value = '';
+            } catch (error) { showTestMessage(error.message, true); }
         });
 
         // Định dạng và kiểm tra cú pháp JSON.
