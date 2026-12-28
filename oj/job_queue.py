@@ -14,9 +14,10 @@ from oj.judge import Judge0, JudgeError
 # One global worker in the single Gunicorn process: Judge0 receives one
 # user submission at a time; the rest remain Queued in database order.
 _pool = ThreadPoolExecutor(max_workers=1)
-# Bound running + waiting submissions so a burst cannot grow RAM without limit.
-_MAX_PENDING_JOBS = 24
-_capacity = threading.BoundedSemaphore(_MAX_PENDING_JOBS)
+# Only one submission is dispatched to the worker/Judge0 at a time.
+# Waiting submissions stay in the database, so the queue has no arbitrary
+# in-memory limit and survives web-process restarts.
+_capacity = threading.BoundedSemaphore(1)
 
 
 class QueueFullError(Exception):
@@ -234,37 +235,30 @@ def _run_batch_with_retry(
 
 
 def enqueue(app, user_id, problem, code, language, contest_id=None):
-    # Reject overload before writing a submission row. This bounds both the
-    # executor's pending work and the source-code objects retained in memory.
-    if not _capacity.acquire(blocking=False):
-        raise QueueFullError('Hàng đợi chấm bài đang đầy. Vui lòng thử lại sau.')
-
+    # Always persist the submission first. The database is the waiting queue;
+    # never reject a valid submission just because another one is running.
     job_id = uuid.uuid4().hex
 
-    try:
-        with connect(app.config['DATABASE_PATH']) as db:
-            cur = db.execute(
-                '''INSERT INTO submissions
-                (user_id, problem_id, language_id, source_code,
-                 verdict, score, max_score, details_json, contest_id,
-                 problem_json)
-                VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?)''',
-                (
-                    user_id,
-                    problem['id'],
-                    language,
-                    code,
-                    'Queued',
-                    problem['total_score'],
-                    '[]',
-                    contest_id,
-                    json.dumps(problem, ensure_ascii=False)
-                )
+    with connect(app.config['DATABASE_PATH']) as db:
+        cur = db.execute(
+            '''INSERT INTO submissions
+            (user_id, problem_id, language_id, source_code,
+             verdict, score, max_score, details_json, contest_id,
+             problem_json)
+            VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?)''',
+            (
+                user_id,
+                problem['id'],
+                language,
+                code,
+                'Queued',
+                problem['total_score'],
+                '[]',
+                contest_id,
+                json.dumps(problem, ensure_ascii=False)
             )
-            submission_id = cur.lastrowid
-    except Exception:
-        _capacity.release()
-        raise
+        )
+        submission_id = cur.lastrowid
 
     with _lock:
         _jobs[job_id] = {
@@ -272,43 +266,15 @@ def enqueue(app, user_id, problem, code, language, contest_id=None):
             'submission_id': submission_id
         }
 
+    # Dispatch only if the single Judge0 slot is free. Otherwise this
+    # submission remains Queued and will be picked up when the active job ends.
     try:
-        _pool.submit(
-            _run_job,
-            app,
-            job_id,
-            submission_id,
-            user_id,
-            problem,
-            code,
-            language
-        )
-
+        _dispatch_next_queued(app)
     except Exception as exc:
-        message = 'Không thể khởi chạy worker: ' + str(exc)
-
-        try:
-            with connect(app.config['DATABASE_PATH']) as db:
-                db.execute(
-                    '''UPDATE submissions
-                       SET verdict=?, details_json=?, problem_json=NULL
-                       WHERE id=? AND user_id=?''',
-                    (
-                        'Judge Unavailable',
-                        json.dumps([{
-                            'status': 'Judge Unavailable',
-                            'message': message[:1000]
-                        }], ensure_ascii=False),
-                        submission_id,
-                        user_id
-                    )
-                )
-        finally:
-            _mark_job_finished(job_id)
-            _capacity.release()
-
+        # Keep the durable Queued row. A later enqueue, completion, or restart
+        # will retry dispatching it; do not discard a submission on transient errors.
         print(
-            f'[OJ ERROR] Cannot start submission={submission_id}: {exc}',
+            f'[OJ QUEUE] Dispatch deferred for submission={submission_id}: {exc}',
             flush=True
         )
 
@@ -869,15 +835,27 @@ def _dispatch_next_queued(app):
                 _capacity.release()
                 continue
 
-            job_id = uuid.uuid4().hex
             submission_id = row['id']
             user_id = row['user_id']
 
+            # Preserve the job ID returned to the submitting browser.
+            # Recovered rows may not have an in-memory ID, so create one then.
             with _lock:
-                _jobs[job_id] = {
-                    'status': 'Starting',
-                    'submission_id': submission_id
-                }
+                job_id = next(
+                    (
+                        key for key, item in _jobs.items()
+                        if item.get('submission_id') == submission_id
+                    ),
+                    None
+                )
+                if job_id is None:
+                    job_id = uuid.uuid4().hex
+                    _jobs[job_id] = {
+                        'status': 'Starting',
+                        'submission_id': submission_id
+                    }
+                else:
+                    _jobs[job_id]['status'] = 'Starting'
 
             try:
                 _pool.submit(
