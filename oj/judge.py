@@ -264,18 +264,42 @@ class Judge0:
         )
 
     def _create_submissions_batch(self, payloads):
-        try:
-            response = self.session.post(
-                self.base_url + '/submissions/batch',
-                params={'base64_encoded': 'false'},
-                json={'submissions': payloads},
-                headers=self._headers(),
-                timeout=(3, 15)
+        # Rate limit của nhà cung cấp tính cả các request poll. Khi bị 429,
+        # chờ theo Retry-After (nếu có) rồi thử lại với backoff.
+        response = None
+        for attempt in range(4):
+            try:
+                response = self.session.post(
+                    self.base_url + '/submissions/batch',
+                    params={'base64_encoded': 'false'},
+                    json={'submissions': payloads},
+                    headers=self._headers(),
+                    timeout=(3, 15)
+                )
+            except requests.RequestException as exc:
+                raise JudgeError(
+                    'Không kết nối được Judge0 khi gửi batch: ' + str(exc)
+                ) from exc
+
+            if response.status_code != 429 or attempt == 3:
+                break
+
+            retry_after = response.headers.get('Retry-After', '')
+            try:
+                wait_seconds = float(retry_after)
+            except (TypeError, ValueError):
+                wait_seconds = 15 * (attempt + 1)
+
+            wait_seconds = max(5, min(wait_seconds, 60))
+            print(
+                f'Judge0 rate limit 429; chờ {wait_seconds:.0f}s '
+                f'rồi thử lại ({attempt + 1}/3).',
+                flush=True
             )
-        except requests.RequestException as exc:
-            raise JudgeError(
-                'Không kết nối được Judge0 khi gửi batch: ' + str(exc)
-            ) from exc
+            time.sleep(wait_seconds)
+
+        if response is None:
+            raise JudgeError('Judge0 không trả phản hồi khi gửi batch.')
 
         if response.status_code in (404, 405):
             return None
@@ -437,7 +461,8 @@ class Judge0:
         pending = set(range(len(tokens)))
         deadline = time.monotonic() + max(5, float(max_wait_seconds))
         errors = [0] * len(tokens)
-        delay = 0.3
+        # Giãn poll để không vượt giới hạn 300 request/phút của provider.
+        delay = 2.5
         batch_get_supported = True
 
         while pending and time.monotonic() < deadline:
@@ -558,7 +583,7 @@ class Judge0:
                 remaining = deadline - time.monotonic()
                 if remaining > 0:
                     time.sleep(min(delay, remaining))
-                delay = min(delay * 1.4, 2.0)
+                delay = min(delay * 1.3, 5.0)
 
         # Không để một test ở trạng thái None vô thời hạn nếu Judge0 treo.
         for i in pending:
