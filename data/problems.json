@@ -524,5 +524,78 @@
         ]
       }
     ]
+  },
+  {
+    "id": "ct_ts10_26_a",
+    "title": "TS10 Cần Thơ 2026 - Cước phí",
+    "author": "clue_",
+    "statement": "Cước phí di chuyển của một hãng xe công nghệ được tính dựa vào khoảng cách di chuyển của khách hàng như sau:\n- 5 km đầu cước phí là 6000 đồng cho mỗi km di chuyển.\n- Từ km thứ 6 trở đi cước phí là 5000 đồng cho mỗi km di chuyển.\n\nĐể hưởng ứng chương trình chuyển đổi số, hãng xe đưa vào chương trình giảm giá 2000 đồng cho những khách hàng sử dụng hình thức thanh toán không sử dụng tiền mặt.\n\nCho hai số nguyên d và t lần lượt cho biết khoảng cách di chuyển và hình thức thanh toán của khách hàng (t = 1 cho biết hình thức thanh toán không sử dụng tiền mặt, t = 2 cho biết hình thức thanh toán bằng tiền mặt).\n\nYêu cầu: Hãy lập trình xác định số tiền khách hàng phải thanh toán.",
+    "input_format": "Gồm một dòng chứa hai số nguyên d và t (1 <= d <= 100; 1 <= t <= 2).",
+    "output_format": "In ra một số nguyên là số tiền khách hàng phải thanh toán.",
+    "input_file": "",
+    "output_file": "",
+    "memory_limit": 1048576,
+    "published": true,
+    "sample_input": "2 2\n",
+    "sample_output": "12000\n",
+    "time_limit": 1,
+    "total_score": 5,
+    "use_freopen": false,
+    "subtasks": [
+      {
+        "id": "1",
+        "name": "Subtask 1",
+        "score": 5,
+        "constraints": "1 <= d <= 100; 1 <= t <= 2",
+        "time_limit": 1,
+        "memory_limit": 1048576,
+        "tests": [
+          {
+            "input": "1 1\n",
+            "output": "4000\n"
+          },
+          {
+            "input": "1 2\n",
+            "output": "6000\n"
+          },
+          {
+            "input": "2 2\n",
+            "output": "12000\n"
+          },
+          {
+            "input": "5 1\n",
+            "output": "28000\n"
+          },
+          {
+            "input": "5 2\n",
+            "output": "30000\n"
+          },
+          {
+            "input": "6 1\n",
+            "output": "33000\n"
+          },
+          {
+            "input": "6 2\n",
+            "output": "35000\n"
+          },
+          {
+            "input": "10 1\n",
+            "output": "53000\n"
+          },
+          {
+            "input": "10 2\n",
+            "output": "55000\n"
+          },
+          {
+            "input": "15 1\n",
+            "output": "78000\n"
+          },
+          {
+            "input": "100 2\n",
+            "output": "505000\n"
+          }
+        ]
+      }
+    ]
   }
 ]
