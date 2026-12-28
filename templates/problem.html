@@ -834,6 +834,10 @@
     }
 
     function showTranslated(data) {
+        if (!data || data.translation_available === false) {
+            showVietnamese();
+            return;
+        }
         for (const key in translatedIds) {
             const element = document.getElementById(translatedIds[key]);
 
@@ -879,6 +883,8 @@
     }
 
     function showEnglishFallback(message) {
+        showVietnamese();
+        return;
         const unavailable = {
             title: "English translation unavailable",
             difficulty: "Not specified",
