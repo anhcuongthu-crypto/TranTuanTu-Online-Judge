@@ -1235,7 +1235,8 @@ Sitemap: https://trantuantu-online-judge.onrender.com/sitemap.xml
         return render_template(
             'submit_problem.html',
             problem=p,
-            contest_id=contest_id
+            contest_id=contest_id,
+            user_id=(user.get('id') if user else 'guest')
         )
 
 
