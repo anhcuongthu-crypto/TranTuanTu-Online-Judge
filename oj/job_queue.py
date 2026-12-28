@@ -354,7 +354,7 @@ def _build_progress_details(problem, results):
     total = 0
     offset = 0
 
-    scoring_mode = str(problem.get('scoring_mode', 'subtask')).lower()
+    scoring_mode = str(problem.get('scoring_mode', 'partial')).lower()
 
     for st in problem.get('subtasks', []):
         tests = st.get('tests', [])
@@ -388,7 +388,7 @@ def _build_progress_details(problem, results):
                 'test': index + 1,
                 'status': status,
                 'score': display_earned,
-                'max_score': subtask_max_score,
+                'max_score': max_test_score,
                 'time': result.get('time'),
                 'memory': result.get('memory'),
                 'message': str(message)[:1000]
@@ -642,10 +642,8 @@ def _run_job(
                 if status == 'Accepted':
                     earned = max_test_score
                     subtask_score += earned
-                    display_earned = earned
                 else:
                     earned = 0
-                    display_earned = 0
                     all_accepted = False
 
                 if _is_compile_error(status):
@@ -663,14 +661,14 @@ def _run_job(
                 sub_details.append({
                     'test': i + 1,
                     'status': status,
-                    'score': display_earned,
-                    'max_score': subtask_max_score,
+                    'score': earned,
+                    'max_score': max_test_score,
                     'time': result.get('time'),
                     'memory': result.get('memory'),
                     'message': str(message)[:1000]
                 })
 
-            scoring_mode = str(problem.get('scoring_mode', 'subtask')).lower()
+            scoring_mode = str(problem.get('scoring_mode', 'partial')).lower()
             awarded_score = (
                 subtask_max_score
                 if scoring_mode == 'subtask' and all_accepted
