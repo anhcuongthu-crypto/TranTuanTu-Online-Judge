@@ -9,6 +9,50 @@
 {% block meta_description %}Kho bài tập lập trình CODEX: tìm kiếm, lọc chủ đề, độ khó, theo dõi trạng thái giải và luyện thuật toán.{% endblock %}
 
 {% block content %}
+{% if logged_in_user and logged_in_user.is_admin %}
+<section id="admin-quick-create-problem" style="max-width:1160px;margin:18px auto;padding:0 14px">
+ <div style="border:1px solid #b9d7ed;background:#f4f9fd;border-radius:12px;padding:16px;color:#174a72">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+   <div><strong style="font-size:18px">＋ Tạo bài tập mới</strong><div style="font-size:12px;color:#587b96;margin-top:4px">Dành riêng cho quản trị viên · Bài sẽ xuất hiện trong Danh sách bài tập thường</div></div>
+   <button type="button" id="admin-problem-toggle" style="padding:9px 14px;border:0;border-radius:8px;background:#176da5;color:#fff;font-weight:700;cursor:pointer">Mở trình tạo</button>
+  </div>
+  <form id="admin-problem-form" hidden style="margin-top:15px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+   <label style="grid-column:1/-1">Tên bài tập *<input name="title" required maxlength="180" placeholder="Ví dụ: Dãy số đặc biệt" style="display:block;width:100%;padding:10px;border:1px solid #b9d1e2;border-radius:7px"></label>
+   <label>Mã bài *<input name="id" required maxlength="60" placeholder="VD: TT_DAY_SO_01" style="display:block;width:100%;padding:10px;border:1px solid #b9d1e2;border-radius:7px"></label>
+   <label>Chủ đề<input name="category" value="Tự tạo" style="display:block;width:100%;padding:10px;border:1px solid #b9d1e2;border-radius:7px"></label>
+   <label>Độ khó<select name="difficulty" style="display:block;width:100%;padding:10px;border:1px solid #b9d1e2;border-radius:7px"><option>Dễ</option><option selected>Trung bình</option><option>Khó</option><option>Nâng cao</option></select></label>
+   <label>Điểm tối đa<input name="total_score" type="number" min="0.1" step="0.1" value="10" required style="display:block;width:100%;padding:10px;border:1px solid #b9d1e2;border-radius:7px"></label>
+   <label>Thời gian (giây)<input name="time_limit" type="number" min="0.1" step="0.1" value="1" required style="display:block;width:100%;padding:10px;border:1px solid #b9d1e2;border-radius:7px"></label>
+   <label>Bộ nhớ (KB)<input name="memory_limit" type="number" min="1" value="256000" required style="display:block;width:100%;padding:10px;border:1px solid #b9d1e2;border-radius:7px"></label>
+   <label style="grid-column:1/-1">Đề bài *<textarea name="statement" required rows="5" placeholder="Nhập nội dung đề bài..." style="display:block;width:100%;padding:10px;border:1px solid #b9d1e2;border-radius:7px"></textarea></label>
+   <label>Dữ liệu vào (INPUT)<textarea name="input_format" rows="3" style="display:block;width:100%;padding:10px;border:1px solid #b9d1e2;border-radius:7px"></textarea></label>
+   <label>Dữ liệu ra (OUTPUT)<textarea name="output_format" rows="3" style="display:block;width:100%;padding:10px;border:1px solid #b9d1e2;border-radius:7px"></textarea></label>
+   <label>Input mẫu<textarea name="sample_input" rows="3" style="display:block;width:100%;padding:10px;border:1px solid #b9d1e2;border-radius:7px;font-family:monospace"></textarea></label>
+   <label>Output mẫu<textarea name="sample_output" rows="3" style="display:block;width:100%;padding:10px;border:1px solid #b9d1e2;border-radius:7px;font-family:monospace"></textarea></label>
+   <label style="grid-column:1/-1">Subtask và test (JSON) *<textarea name="subtasks" required rows="7" spellcheck="false" style="display:block;width:100%;padding:10px;border:1px solid #b9d1e2;border-radius:7px;font-family:monospace">[{"id":"1","name":"Subtask 1","score":10,"constraints":"","tests":[{"input":"","output":""}]}]</textarea><small>Điểm các Subtask phải cộng đúng bằng điểm tối đa. Mỗi test gồm input và output.</small></label>
+   <label style="grid-column:1/-1;display:flex;align-items:center;gap:8px"><input name="use_freopen" type="checkbox"> Bài sử dụng freopen</label>
+   <div style="grid-column:1/-1;display:flex;gap:9px;align-items:center;flex-wrap:wrap"><button type="submit" style="padding:10px 17px;border:0;border-radius:8px;background:#176da5;color:#fff;font-weight:700;cursor:pointer">Lưu vào Danh sách bài</button><button type="button" id="admin-problem-cancel" style="padding:10px 15px;border:1px solid #b9d1e2;border-radius:8px;background:#fff;color:#174a72;cursor:pointer">Đóng</button><span id="admin-problem-status" role="status" style="font-size:13px"></span></div>
+  </form>
+ </div>
+</section>
+<script>
+(()=>{
+ const toggle=document.getElementById('admin-problem-toggle'),form=document.getElementById('admin-problem-form');
+ if(!toggle||!form)return;
+ toggle.addEventListener('click',()=>{form.hidden=!form.hidden;form.style.display=form.hidden?'none':'grid';toggle.textContent=form.hidden?'Mở trình tạo':'Thu gọn';});
+ document.getElementById('admin-problem-cancel').addEventListener('click',()=>{form.hidden=true;form.style.display='none';toggle.textContent='Mở trình tạo';});
+ form.addEventListener('submit',async e=>{
+  e.preventDefault();const status=document.getElementById('admin-problem-status'),fd=new FormData(form),d=Object.fromEntries(fd.entries());
+  try{
+   d.subtasks=JSON.parse(d.subtasks||'[]');d.total_score=Number(d.total_score);d.time_limit=Number(d.time_limit);d.memory_limit=Number(d.memory_limit);d.use_freopen=fd.has('use_freopen');
+   const response=await fetch('/api/admin/problems',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});
+   const result=await response.json();if(!response.ok)throw new Error(result.error||'Không thể tạo bài.');
+   status.textContent='✓ '+result.message;status.style.color='#16834b';form.reset();setTimeout(()=>location.reload(),700);
+  }catch(err){status.textContent=err.message;status.style.color='#b42318';}
+ });
+})();
+</script>
+{% endif %}
 <style id="trantu-clueoj-problems-final">
 /* ClueOJ-inspired light problem list; scoped to /problems */
 .problemset-page{max-width:1320px!important;margin:0 auto!important;padding:0 24px 38px!important;color:#30495e!important;font-family:Roboto,Arial,sans-serif!important}
