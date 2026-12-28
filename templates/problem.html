@@ -1,7 +1,23 @@
 
 {% extends 'base.html' %}
 
-{% block title %}{{ problem.id }} · {{ problem.title }} — CODEX{% endblock %}
+{% block title %}{{ problem.id }} · {{ problem.title }} — CODEX
+<style id="codex-statement-typography">
+/* Preserve intentional line breaks in editorial-style problem statements. */
+.problem-detail-layout .problem-hero .statement,
+.problem-detail-layout #problem-input,
+.problem-detail-layout #problem-output,
+.problem-detail-layout #problem-explanation {
+    white-space: pre-line !important;
+    overflow-wrap: anywhere;
+    line-height: 1.9 !important;
+}
+.problem-detail-layout .problem-hero .statement {
+    font-size: 14px !important;
+    letter-spacing: .08px;
+}
+</style>
+{% endblock %}
 {% block meta_description %}{{ problem.title }} — bài tập {{ problem.category }} trên CODEX. Đọc đề, xem dữ liệu vào ra, ví dụ và luyện giải bằng C++ trực tuyến.{% endblock %}
 
 {% block content %}
