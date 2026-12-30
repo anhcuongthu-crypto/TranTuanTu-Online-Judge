@@ -2915,7 +2915,7 @@ Sitemap: https://trantuantu-online-judge.onrender.com/sitemap.xml
                 users = db.execute(
                     '''SELECT id, username FROM users
                        WHERE approved=1
-                       ORDER BY username COLLATE NOCASE ASC'''
+                       ORDER BY LOWER(username) ASC, username ASC'''
                 ).fetchall()
                 result = []
                 for account in users:
