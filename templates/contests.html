@@ -542,6 +542,25 @@
 .contest-page .contest-btn{font-size:11px!important;padding:6px 10px!important;border-radius:3px!important}
 @media(max-width:650px){.contest-page .contest-card{grid-template-columns:minmax(0,1fr) auto!important;grid-template-rows:auto auto auto auto auto!important;gap:4px 8px!important;padding:12px!important}.contest-page .contest-card h3{grid-column:1!important;grid-row:1!important}.contest-page .contest-card .contest-badge{grid-column:2!important;grid-row:1!important}.contest-page .contest-card p:nth-of-type(1){grid-column:1/-1!important;grid-row:2!important}.contest-page .contest-card p:nth-of-type(2){grid-column:1/-1!important;grid-row:3!important}.contest-page .contest-card p:nth-of-type(3){grid-column:1/-1!important;grid-row:4!important}.contest-page .contest-card-foot{grid-column:1/-1!important;grid-row:5!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important}}
 </style>
+<style id="clue-contest-list-enhancement">
+.clue-contest-toolbar{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:0 0 10px;padding:10px 0;border-bottom:1px solid #d4d9de}
+.clue-contest-filters{display:flex;gap:4px;flex-wrap:wrap}
+.clue-contest-filters .clue-filter{margin:0;padding:8px 12px;border:1px solid transparent;border-radius:2px;background:transparent!important;color:#536b80!important;font-size:13px;font-weight:400}
+.clue-contest-filters .clue-filter.active{background:#eaf0f4!important;border-color:#cbd5dc!important;color:#263f52!important;font-weight:700}
+.clue-contest-search{width:min(270px,100%);margin:0;padding:9px 11px;border:1px solid #cbd3d9!important;border-radius:2px!important;background:#fff!important;color:#34495e!important;font-size:13px}
+.clue-contest-row{grid-template-columns:minmax(0,1fr) 150px!important;grid-template-rows:auto!important;min-height:112px}
+.clue-contest-main{min-width:0;grid-column:1}
+.clue-contest-titleline{display:flex;align-items:center;gap:9px}
+.clue-contest-titleline h3{margin:0!important;font-size:15px!important}
+.clue-contest-titleline h3 a{color:#3975a6!important}
+.clue-state-dot{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#87939c}
+.clue-state-dot.running{background:#259b61}.clue-state-dot.upcoming{background:#d79a27}.clue-state-dot.ended{background:#87939c}
+.clue-contest-description{margin:7px 0!important;color:#788693!important;font-size:12px!important}
+.clue-contest-meta{display:flex;gap:8px 18px;flex-wrap:wrap;color:#75828c;font-size:11px}
+.clue-contest-state{grid-column:2;grid-row:1;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:9px}
+.clue-contest-state .contest-btn{white-space:nowrap}
+@media(max-width:650px){.clue-contest-toolbar{align-items:stretch;flex-direction:column}.clue-contest-search{width:100%}.clue-contest-row{grid-template-columns:minmax(0,1fr) auto!important}.clue-contest-state{grid-column:1/-1;grid-row:2;flex-direction:row;align-items:center;justify-content:space-between}.clue-contest-meta{gap:6px 10px}}
+</style>
 <div class="contest-page">
 
   <!-- HERO -->
@@ -590,6 +609,15 @@
     </button>
   </div>
 
+  <div class="clue-contest-toolbar">
+    <div class="clue-contest-filters" role="group" aria-label="Lọc contest">
+      <button type="button" class="clue-filter active" data-filter="all">Tất cả</button>
+      <button type="button" class="clue-filter" data-filter="running">Đang diễn ra</button>
+      <button type="button" class="clue-filter" data-filter="upcoming">Sắp diễn ra</button>
+      <button type="button" class="clue-filter" data-filter="ended">Đã kết thúc</button>
+    </div>
+    <input id="contestSearch" class="clue-contest-search" type="search" placeholder="Tìm cuộc thi..." aria-label="Tìm cuộc thi">
+  </div>
   <section id="contestList" class="contest-grid">
     <div class="contest-empty" data-i18n="ct_loading">
       Đang tải cuộc thi...
@@ -787,6 +815,62 @@ function getStateName(state) {
   return names[state] ? t(names[state]) : escapeHTML(state);
 }
 
+let contestRows = [];
+let contestFilter = "all";
+
+function renderContestRows() {
+  const list = $('contestList');
+  const query = ($('contestSearch')?.value || '').trim().toLocaleLowerCase();
+  const rows = contestRows.filter(c => {
+    const matchesState = contestFilter === 'all' || c.state === contestFilter;
+    const haystack = [c.title, c.description, c.id].join(' ').toLocaleLowerCase();
+    return matchesState && haystack.includes(query);
+  });
+
+  if (!rows.length) {
+    list.innerHTML = '<div class="contest-empty">Không tìm thấy cuộc thi phù hợp.</div>';
+    return;
+  }
+
+  list.innerHTML = rows.map(c => {
+    const state = ['running','upcoming','ended'].includes(c.state) ? c.state : 'ended';
+    const start = c.start_time ? formatDate(c.start_time) : '—';
+    const end = c.end_time ? formatDate(c.end_time) : '—';
+    const count = Array.isArray(c.problems) ? c.problems.length :
+      (Array.isArray(c.problem_ids) ? c.problem_ids.length : Number(c.problem_count || 0));
+    return `
+      <article class="contest-card clue-contest-row">
+        <div class="clue-contest-main">
+          <div class="clue-contest-titleline">
+            <span class="clue-state-dot ${state}"></span>
+            <h3><a href="/contests/${Number(c.id)}">${escapeHTML(c.title || 'Contest')}</a></h3>
+          </div>
+          <p class="clue-contest-description">${escapeHTML(c.description || t("ct_no_description"))}</p>
+          <div class="clue-contest-meta">
+            <span>🗓 Bắt đầu: ${escapeHTML(start)}</span>
+            <span>🏁 Kết thúc: ${escapeHTML(end)}</span>
+            <span>▤ ${count} bài</span>
+            <span>#${Number(c.id)}</span>
+          </div>
+        </div>
+        <div class="clue-contest-state">
+          <span class="contest-badge ${state}">${getStateName(state)}</span>
+          <a class="contest-btn" href="/contests/${Number(c.id)}">${t("ct_view")}</a>
+        </div>
+      </article>
+    `;
+  }).join('');
+}
+
+document.querySelectorAll('.clue-filter').forEach(button => {
+  button.addEventListener('click', () => {
+    contestFilter = button.dataset.filter || 'all';
+    document.querySelectorAll('.clue-filter').forEach(item => item.classList.toggle('active', item === button));
+    renderContestRows();
+  });
+});
+$('contestSearch')?.addEventListener('input', renderContestRows);
+
 async function loadContests() {
   const list = $('contestList');
 
@@ -810,38 +894,8 @@ async function loadContests() {
     $('upcoming').textContent =
       data.filter(x => x.state === 'upcoming').length;
 
-    if (!data.length) {
-      list.innerHTML =
-        `<div class="contest-empty">${escapeHTML(t("ct_empty"))}</div>`;
-      return;
-    }
-
-    list.innerHTML = data.map(c => `
-      <article class="contest-card">
-        <span class="contest-badge ${escapeHTML(c.state)}">
-          ${getStateName(c.state)}
-        </span>
-
-        <h3>${escapeHTML(c.title)}</h3>
-
-        <p>
-          ${escapeHTML(c.description || t("ct_no_description"))}
-        </p>
-
-        <div class="contest-card-foot">
-          <span class="contest-muted">
-            ${t("ct_id")} #${Number(c.id)}
-          </span>
-
-          <a
-            class="contest-btn"
-            href="/contests/${Number(c.id)}"
-          >
-            ${t("ct_view")}
-          </a>
-        </div>
-      </article>
-    `).join('');
+    contestRows = Array.isArray(data) ? data : [];
+    renderContestRows();
 
   } catch (e) {
     list.innerHTML = `
