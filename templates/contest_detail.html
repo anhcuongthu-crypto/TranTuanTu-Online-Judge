@@ -969,7 +969,7 @@ function renderContest() {
               <tr>
                 <td class="problem-index">${String.fromCharCode(65 + i)}</td>
                 <td class="problem-title-cell">
-                  <a href="#problemDetailPanel" data-pid="${esc(p.id)}">${esc(p.title)}</a>
+                  <a href="/contests/${CONTEST_ID}/problem/${encodeURIComponent(p.id)}">${esc(p.title)}</a>
                   <small>ID: ${esc(p.id)}${p.is_custom ? ' · ' + t("customProblem") : ''}</small>
                 </td>
                 <td class="problem-points">${Number(p.total_score) || 0}</td>
@@ -977,13 +977,6 @@ function renderContest() {
             `).join('')}</tbody>
           </table>
         </div>`;
-
-    $("problems").querySelectorAll('[data-pid]').forEach(a => {
-        a.addEventListener('click', e => {
-            e.preventDefault();
-            showProblem(a.dataset.pid);
-        });
-    });
 
     $("problemId").innerHTML = problemList.map(p => `
         <option value="${esc(p.id)}">
