@@ -253,17 +253,7 @@ html.theme-light body :is(.theme-switch,.theme-switch-standalone){background:#ff
 
 
 <!-- trantu-global-times-new-roman -->
-<style id="trantu-global-times-new-roman">
-html,body,body *,
-body *::before,body *::after,
-input,button,select,textarea,
-.CodeMirror,.CodeMirror *,
-.cm-editor,.cm-editor *,
-.monaco-editor,.monaco-editor *,
-.ace_editor,.ace_editor * {
-  font-family:"Times New Roman",Times,serif!important;
-}
-</style>
+
 
 <style id="clue-section-polish">
 .clue-section-tabs{display:flex;gap:0;overflow-x:auto;border-bottom:1px solid #d4d9de;white-space:nowrap}
@@ -284,5 +274,40 @@ input,button,select,textarea,
 .clue-ranking-table .full-score{color:#18834e;font-weight:700}
 .clue-ranking-table tbody tr:nth-child(even) td{background:#f7f8f9}
 @media(max-width:600px){.table-tools{align-items:stretch;flex-direction:column}.table-tools input{max-width:none;width:100%}.clue-section-tabs a{padding:10px 9px;font-size:12px}}
-</style></body>
+</style><style id="codex-clueoj-section-rebuild">
+:root{color-scheme:light!important}
+html,body{margin:0!important;background:#f5f6f7!important;color:#333!important;font:14px Arial,Helvetica,sans-serif!important}
+body *{font-family:Arial,Helvetica,sans-serif!important;box-sizing:border-box}
+body>header{min-height:48px!important;padding:0 max(18px,calc((100% - 1180px)/2))!important;background:#fff!important;color:#333!important;border:0!important;border-bottom:1px solid #d5d9dd!important}
+body>header a{color:#3975a6!important;text-decoration:none!important}
+body>header .brand{font-size:19px!important;font-weight:700!important;color:#333!important}
+body>main{max-width:1180px!important;margin:22px auto!important;padding:0 18px!important}
+.topline{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:0!important;margin:0 0 18px!important;padding:0!important;border-bottom:1px solid #cfd4d8!important}
+#contestTitle{order:2!important;margin:0!important;padding:17px 2px 12px!important;font-size:25px!important;font-weight:400!important;color:#333!important}
+.clue-section-tabs{order:1!important;display:flex!important;align-items:stretch!important;gap:0!important;overflow-x:auto!important;white-space:nowrap!important;border-bottom:1px solid #cfd4d8!important}
+.clue-section-tabs a{padding:12px 14px!important;color:#536b80!important;background:transparent!important;border:1px solid transparent!important;border-bottom:0!important;text-decoration:none!important;font-size:13px!important}
+.clue-section-tabs a.active{background:#fff!important;color:#244b68!important;border:1px solid #cfd4d8!important;border-top:2px solid #244b68!important;border-bottom:1px solid #fff!important;margin-bottom:-1px!important;font-weight:700!important}
+.meta{margin:10px 0 18px!important;text-align:center!important;color:#7a8791!important;font-size:12px!important}
+.card{padding:17px!important;margin:0 0 18px!important;background:#fff!important;border:1px solid #d9dee2!important;border-radius:2px!important;box-shadow:none!important}
+.card h2{margin:0 0 13px!important;padding-bottom:9px!important;border-bottom:1px solid #e2e5e8!important;color:#333!important;font-size:18px!important;font-weight:400!important}
+.table-tools{display:flex!important;justify-content:space-between!important;align-items:center!important;gap:12px!important;margin:0 0 12px!important;color:#7a8791!important;font-size:12px!important}
+.table-tools input{max-width:310px!important;margin:0!important;padding:8px 10px!important;border:1px solid #cbd2d8!important;border-radius:2px!important;background:#fff!important;color:#333!important}
+.table-wrap{width:100%!important;overflow-x:auto!important}
+table,.clue-ranking-table{width:100%!important;min-width:650px!important;border-collapse:collapse!important}
+thead th{padding:11px 10px!important;background:#344b5e!important;color:#fff!important;border:1px solid #344b5e!important;text-align:left!important;font-size:12px!important;white-space:nowrap!important}
+tbody td{padding:10px!important;background:#fff!important;color:#40515e!important;border:1px solid #dce1e5!important;font-size:12px!important}
+tbody tr:nth-child(even) td{background:#f7f8f9!important}
+tbody tr:hover td{background:#eef4f8!important}
+a.item-link{color:#3975a6!important}
+.clue-ranking-table .rank-number{color:#476d88!important}
+.clue-ranking-table .contestant-name{font-weight:600!important}
+.clue-ranking-table .problem-score{text-align:center!important;white-space:nowrap!important}
+.clue-ranking-table .problem-score small{display:block!important;color:#98a4ad!important;font-size:10px!important}
+.clue-ranking-table .full-score{color:#18834e!important;font-weight:700!important}
+.pill{display:inline-block!important;padding:4px 8px!important;border-radius:2px!important;background:#edf1f4!important;color:#526879!important;font-size:11px!important}
+.pill.accepted{background:#d1fae5!important;color:#166534!important}.pill.wrong{background:#fee2e2!important;color:#991b1b!important}.pill.pending{background:#fef3c7!important;color:#92400e!important}
+.empty,.error{padding:24px!important;text-align:center!important;color:#71808b!important}
+@media(max-width:650px){body>main{padding:0 10px!important;margin:14px auto!important}.topline{gap:0!important}.clue-section-tabs a{padding:10px 9px!important;font-size:12px!important}.card{padding:10px!important}.table-tools{align-items:stretch!important;flex-direction:column!important}.table-tools input{max-width:none!important;width:100%!important}#contestTitle{font-size:22px!important}}
+</style>
+</body>
 </html>
