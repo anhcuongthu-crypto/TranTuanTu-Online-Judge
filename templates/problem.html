@@ -419,7 +419,7 @@
 
 
 <div class="breadcrumbs">
-    <a href="{% if contest_id %}/library/{{ contest_id }}{% else %}/problems{% endif %}" id="problem-back">{% if contest_id %}← Quay lại đề thi{% else %}← Tất cả bài tập{% endif %}</a>
+    <a href="{% if contest_id and contest_source %}/contests/{{ contest_id }}{% elif contest_id %}/library/{{ contest_id }}{% else %}/problems{% endif %}" id="problem-back">{% if contest_id %}← Quay lại đề thi{% else %}← Tất cả bài tập{% endif %}</a>
     <span>/</span>
     <span>{{ problem.id }}</span>
 </div>
