@@ -1137,6 +1137,7 @@ Sitemap: https://trantuantu-online-judge.onrender.com/sitemap.xml
             is_admin=bool(user and user['is_admin'])
         )
 
+    @app.get('/contests/<int:contest_id>/problem/<pid>')
     @app.get('/library/<int:contest_id>/problem/<pid>')
     def library_exam_problem(contest_id, pid):
         user = current_user()
@@ -1182,7 +1183,8 @@ Sitemap: https://trantuantu-online-judge.onrender.com/sitemap.xml
             'problem.html',
             problem=problem,
             contest_id=contest_id,
-            contest_title=contest.get('title', '')
+            contest_title=contest.get('title', ''),
+            contest_source=request.path.startswith('/contests/')
         )
 
     @app.get('/problems/<pid>')
