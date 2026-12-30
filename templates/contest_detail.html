@@ -766,7 +766,33 @@ async function loadAdmin() {
 
 function updateContestCountdown() {
     const target = $("contest-countdown");
-    if (target) target.textContent = 'Không giới hạn thời gian';
+    if (!target || !contestData) return;
+    const data = contestData;
+    const startValue = data.start_time || data.start || data.exam_date;
+    const endValue = data.end_time || data.end;
+    const start = startValue ? new Date(startValue).getTime() : NaN;
+    const end = endValue ? new Date(endValue).getTime() : NaN;
+    const now = Date.now();
+    const formatRemaining = ms => {
+        const total = Math.max(0, Math.floor(ms / 1000));
+        const days = Math.floor(total / 86400);
+        const hours = Math.floor(total % 86400 / 3600);
+        const minutes = Math.floor(total % 3600 / 60);
+        const seconds = total % 60;
+        return (days ? days + ' ngày ' : '') +
+            String(hours).padStart(2,'0') + ':' +
+            String(minutes).padStart(2,'0') + ':' +
+            String(seconds).padStart(2,'0');
+    };
+    if (data.state === 'upcoming' && Number.isFinite(start)) {
+        target.textContent = 'Bắt đầu sau: ' + formatRemaining(start - now);
+    } else if (data.state === 'ended') {
+        target.textContent = 'Cuộc thi đã kết thúc';
+    } else if (Number.isFinite(end) && new Date(end).getFullYear() < 9000) {
+        target.textContent = 'Kết thúc sau: ' + formatRemaining(end - now);
+    } else {
+        target.textContent = 'Không giới hạn thời gian';
+    }
 }
 
 function renderContest() {
@@ -778,12 +804,12 @@ function renderContest() {
         <div class="contest-title-tabs">
             <h1>${esc(data.title || 'Contest')}</h1>
             <nav class="contest-clue-tabs" aria-label="Contest navigation">
-                <a class="active" href="#contestInfo">● Thông tin</a>
+                <a class="active" href="/contests/${CONTEST_ID}">▣ Thông tin</a>
                 <a href="#contestStats">◔ Thống kê</a>
-                <a href="/contests/${CONTEST_ID}/leaderboard">▥ Bảng xếp hạng</a>
-                <a href="#submitForm">♟ Tham gia</a>
-                <a href="/contests/${CONTEST_ID}/submissions">▤ Các bài nộp</a>
-                <a class="contest-join-button" href="#submitForm">Tham gia ảo</a>
+                <a href="/contests/${CONTEST_ID}/leaderboard">▤ Bảng xếp hạng</a>
+                <a href="/contests/${CONTEST_ID}/submissions">▧ Bài nộp</a>
+                <a href="#problems">▤ Đề thi</a>
+                <a class="contest-join-button" href="#submitForm">Nộp bài</a>
             </nav>
         </div>
         <div class="contest-state-summary">
@@ -799,6 +825,8 @@ function renderContest() {
     $("contestInfo").innerHTML = `
         <p><b>${t("problemCount")}</b><br>${problemList.length}</p>
         <p><b>${t("state")}</b><br>${esc(stateText(data.state))}</p>
+        <p><b>Thời gian bắt đầu</b><br>${esc(dateText(data.start_time || data.start || data.exam_date))}</p>
+        <p><b>Thời gian kết thúc</b><br>${data.end_time && new Date(data.end_time).getFullYear() < 9000 ? esc(dateText(data.end_time)) : 'Không giới hạn'}</p>
     `;
 
     if (!problemList.length) {
@@ -1699,5 +1727,26 @@ if(window.pdfjsLib){pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudf
  scan();
 }
 </script>
+<style id="clueoj-contest-workspace-final">
+#contestHeader{padding:0!important;margin:0 0 18px!important;background:#fff!important;border:0!important;border-bottom:1px solid #cfd4d8!important;border-radius:0!important;box-shadow:none!important}
+.contest-title-tabs{display:flex!important;align-items:stretch!important;justify-content:space-between!important;gap:18px!important;min-height:58px!important;border-bottom:1px solid #cfd4d8!important}
+.contest-title-tabs h1{flex:1 1 auto!important;align-self:center!important;margin:0!important;font-size:30px!important;font-weight:400!important;color:#173b5d!important}
+.contest-clue-tabs{display:flex!important;align-items:stretch!important;gap:0!important;flex-wrap:nowrap!important;white-space:nowrap!important;overflow-x:auto!important}
+.contest-clue-tabs a{display:flex!important;align-items:center!important;padding:0 12px!important;color:#536b80!important;background:#fff!important;text-decoration:none!important;border:1px solid transparent!important;border-bottom:0!important;font-size:13px!important}
+.contest-clue-tabs a.active{color:#173b5d!important;border:1px solid #cfd4d8!important;border-top:2px solid #173b5d!important;border-bottom:1px solid #fff!important;margin-bottom:-1px!important;font-weight:700!important}
+.contest-clue-tabs a.contest-join-button{align-self:center!important;min-height:38px!important;margin:0 0 0 8px!important;padding:0 14px!important;background:#08718a!important;color:#fff!important;border:0!important;font-weight:700!important}
+.contest-state-summary{text-align:center!important;padding:18px 10px 14px!important;color:#173b5d!important}
+.contest-state-title{font-size:30px!important;font-weight:400!important;color:#173b5d!important}
+.contest-countdown{display:inline-block;margin:8px auto 0;padding:7px 12px;border:1px solid #cbd9e5;border-radius:3px;background:#f3f8fc;color:#176b91;font:700 14px/1.4 Consolas,monospace}
+#contestInfo p{padding:8px 0!important;border-bottom:1px solid #e2e6e9!important;margin:0!important}
+#problems{border:1px solid #d4d9de!important;background:#fff!important}
+#problems .problem{display:flex!important;justify-content:space-between!important;align-items:center!important;padding:12px 14px!important;border:0!important;border-bottom:1px solid #dce0e3!important;border-radius:0!important;background:#fff!important}
+#problems .problem:nth-child(even){background:#f7f8f9!important}
+#problems .problem h3{font-size:14px!important;font-weight:600!important}
+#problems .problem h3 a{color:#3975a6!important}
+#problems .score{color:#526f83!important}
+@media(max-width:950px){.contest-title-tabs{flex-direction:column!important;gap:8px!important}.contest-title-tabs h1{font-size:25px!important}.contest-clue-tabs{min-height:44px!important}}
+@media(max-width:600px){.contest-state-title{font-size:24px!important}.contest-clue-tabs a{padding:0 9px!important;font-size:12px!important}#contestInfo{padding:12px!important}}
+</style>
 </body>
 </html>
