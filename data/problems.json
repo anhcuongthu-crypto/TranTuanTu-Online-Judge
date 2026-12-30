@@ -473,7 +473,7 @@
   {
     "id": "ct_ts10_26_d",
     "title": "TS10 Cần Thơ 2026 - Trạm dừng chân",
-    "statement": "## 🚍 Trạm dừng chân\n\nTrên một tuyến đường thẳng có **m xe khách** và **n trạm dừng chân**. Mỗi đơn vị trên trục số tương ứng với **1 km**.\n\n- Xe khách thứ *i* đang ở vị trí **aᵢ**.\n- Trạm dừng chân thứ *j* nằm ở vị trí **bⱼ**.\n\n**Yêu cầu:** Với mỗi xe khách, hãy tìm khoảng cách ngắn nhất từ vị trí của xe đến một trạm dừng chân.",
+    "statement": "## 🚍 Trạm dừng chân\n\nTrên một tuyến đường thẳng có m xe khách và n trạm dừng chân. Mỗi đơn vị trên trục số tương ứng với 1 km.\n\n- Xe khách thứ *i* đang ở vị trí aᵢ.\n- Trạm dừng chân thứ *j* nằm ở vị trí bⱼ.\n\nYêu cầu: Với mỗi xe khách, hãy tìm khoảng cách ngắn nhất từ vị trí của xe đến một trạm dừng chân.",
     "input_format": "Dòng 1: Hai số nguyên dương m, n (1 ≤ m, n ≤ 10⁵).\nDòng 2: m số nguyên dương a₁, a₂, …, aₘ (1 ≤ aᵢ ≤ 10⁶).\nDòng 3: n số nguyên dương b₁, b₂, …, bₙ (1 ≤ bⱼ ≤ 10⁶).",
     "output_format": "In ra một dòng gồm m số nguyên. Số thứ i là khoảng cách ngắn nhất từ xe thứ i đến một trạm dừng chân. Các kết quả theo đúng thứ tự xe trong dữ liệu vào.",
     "input_desc": "Dòng 1: Hai số nguyên dương m, n (1 ≤ m, n ≤ 10⁵).\nDòng 2: m số nguyên dương a₁, a₂, …, aₘ (1 ≤ aᵢ ≤ 10⁶).\nDòng 3: n số nguyên dương b₁, b₂, …, bₙ (1 ≤ bⱼ ≤ 10⁶).\n\nTHANG ĐIỂM\n• Subtask 1: m, n ≤ 10³ — 1,4 điểm (70%).\n• Subtask 2: m, n ≤ 10⁵ — 0,6 điểm (30%).",
@@ -499,7 +499,7 @@
     "subtasks": [
       {
         "id": "1",
-        "name": "Subtask 1 (m, n ≤ 10^3)",
+        "name": "Subtask 1 (m, n ≤ 10³)",
         "score": 1.4,
         "tests": [
           {
@@ -542,7 +542,7 @@
       },
       {
         "id": "2",
-        "name": "Subtask 2 (m, n ≤ 10^5)",
+        "name": "Subtask 2 (m, n ≤ 10⁵)",
         "score": 0.6,
         "tests": [
           {
