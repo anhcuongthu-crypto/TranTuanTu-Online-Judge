@@ -1,6 +1,7 @@
 
 import json
 import math
+from decimal import Decimal, InvalidOperation
 import re
 import threading
 import time
@@ -119,6 +120,14 @@ def _prepare_freopen_source(problem, code, language):
     return transformed, None
 
 
+def _as_decimal(value):
+    """Convert score values through decimal text, avoiding binary float drift."""
+    try:
+        return Decimal(str(value))
+    except (InvalidOperation, TypeError, ValueError):
+        return Decimal('0')
+
+
 def _get_test_scores(st):
     tests = st.get('tests', [])
     n = len(tests)
@@ -127,23 +136,22 @@ def _get_test_scores(st):
         return []
 
     if all('score' in test for test in tests):
-        return [float(test['score']) for test in tests]
+        return [_as_decimal(test['score']) for test in tests]
 
-    total = float(st.get('score', 0))
-    base = total / n
-
+    total = _as_decimal(st.get('score', 0))
+    base = total / Decimal(n)
     return [base for _ in range(n)]
 
 
 def _get_subtask_max_score(st, test_scores):
-    """Return the configured subtask score, avoiding float-sum drift."""
+    """Return the configured subtask score using exact decimal arithmetic."""
     try:
-        value = float(st.get('score'))
-        if math.isfinite(value):
+        value = Decimal(str(st.get('score')))
+        if value.is_finite():
             return value
-    except (TypeError, ValueError, OverflowError):
+    except (InvalidOperation, TypeError, ValueError):
         pass
-    return math.fsum(test_scores)
+    return sum(test_scores, Decimal('0'))
 
 
 def _run_batch_with_retry(
@@ -329,7 +337,7 @@ def _build_progress_details(problem, results):
         test_scores = _get_test_scores(st)
         subtask_max_score = _get_subtask_max_score(st, test_scores)
         sub_details = []
-        subtask_score = 0.0
+        subtask_score = Decimal('0')
         all_accepted = True
         total += len(tests)
 
@@ -341,8 +349,8 @@ def _build_progress_details(problem, results):
                 completed += 1
 
             max_test_score = test_scores[index]
-            earned = max_test_score if status == 'Accepted' else 0.0
-            display_earned = earned
+            earned = max_test_score if status == 'Accepted' else Decimal('0')
+            display_earned = float(earned)
             if status != 'Accepted':
                 all_accepted = False
             subtask_score += earned
@@ -356,7 +364,7 @@ def _build_progress_details(problem, results):
                 'test': index + 1,
                 'status': status,
                 'score': display_earned,
-                'max_score': max_test_score,
+                'max_score': float(max_test_score),
                 'time': result.get('time'),
                 'memory': result.get('memory'),
                 'message': str(message)[:1000]
@@ -368,14 +376,14 @@ def _build_progress_details(problem, results):
         details.append({
             'subtask': st.get('id'),
             'name': st.get('name', ''),
-            'score': awarded_score,
-            'max_score': subtask_max_score,
+            'score': float(awarded_score),
+            'max_score': float(subtask_max_score),
             'passed': all_accepted,
             'tests': sub_details
         })
         offset += len(tests)
 
-    return details, math.fsum(score_parts), completed, total
+    return details, float(sum(score_parts, Decimal('0'))), completed, total
 
 
 def _save_result(
@@ -387,14 +395,16 @@ def _save_result(
     score,
     details
 ):
-    # Keep the persisted total exactly aligned with the per-subtask scores.
-    # Never coerce awarded points to integers or round decimal scores.
+    # Sum decimal strings exactly, then convert once for database/JSON output.
     if isinstance(details, list) and details:
-        score = math.fsum(
-            float(item.get('score') or 0)
-            for item in details
-            if isinstance(item, dict)
-        )
+        score = float(sum(
+            (
+                _as_decimal(item.get('score') or 0)
+                for item in details
+                if isinstance(item, dict)
+            ),
+            Decimal('0')
+        ))
     else:
         score = float(score or 0)
 
@@ -473,7 +483,7 @@ def _run_job(
             if job_id in _jobs:
                 _jobs[job_id]['status'] = 'Processing'
 
-        score = 0
+        score = Decimal('0')
         details = []
         statuses = []
         compile_error = False
@@ -587,7 +597,7 @@ def _run_job(
             tests = st.get('tests', [])
             subtask_max_score = _get_subtask_max_score(st, test_scores)
             sub_details = []
-            subtask_score = 0
+            subtask_score = Decimal('0')
             all_accepted = True
 
             for i, test in enumerate(tests):
@@ -608,7 +618,7 @@ def _run_job(
                     earned = max_test_score
                     subtask_score += earned
                 else:
-                    earned = 0
+                    earned = Decimal('0')
                     all_accepted = False
 
                 if _is_compile_error(status):
@@ -626,8 +636,8 @@ def _run_job(
                 sub_details.append({
                     'test': i + 1,
                     'status': status,
-                    'score': earned,
-                    'max_score': max_test_score,
+                    'score': float(earned),
+                    'max_score': float(max_test_score),
                     'time': result.get('time'),
                     'memory': result.get('memory'),
                     'message': str(message)[:1000]
@@ -636,12 +646,12 @@ def _run_job(
             scoring_mode = str(problem.get('scoring_mode', 'partial')).lower()
             # Partial scoring: award the sum of individually accepted test scores.
             awarded_score = subtask_score
-            score = math.fsum((score, awarded_score))
+            score += awarded_score
             details.append({
                 'subtask': st.get('id'),
                 'name': st.get('name', ''),
-                'score': awarded_score,
-                'max_score': subtask_max_score,
+                'score': float(awarded_score),
+                'max_score': float(subtask_max_score),
                 'passed': all_accepted,
                 'tests': sub_details
             })
@@ -660,11 +670,11 @@ def _run_job(
             flush=True
         )
 
-        total_score = float(problem['total_score'])
+        total_score = _as_decimal(problem['total_score'])
 
         if compile_error:
             verdict = 'Error'
-            score = 0
+            score = Decimal('0')
 
         elif judge_error:
             verdict = 'Judge Unavailable'
@@ -711,7 +721,7 @@ def _run_job(
             user_id,
             problem,
             verdict,
-            score,
+            float(score),
             details
         )
 
