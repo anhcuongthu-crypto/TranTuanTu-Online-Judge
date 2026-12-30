@@ -32,10 +32,12 @@ a.item-link{color:#3975a6;text-decoration:none}a.item-link:hover{text-decoration
 <main>
 <div class="topline">
 <h1 id="contestTitle">Đang tải kỳ thi...</h1>
-<nav class="tabs">
-<a href="/contests/{{ contest_id }}">Thông tin</a>
-<a href="/contests/{{ contest_id }}/leaderboard" class="{{ 'active' if section == 'leaderboard' else '' }}">Bảng xếp hạng</a>
-<a href="/contests/{{ contest_id }}/submissions" class="{{ 'active' if section == 'submissions' else '' }}">Các bài nộp</a>
+<nav class="tabs clue-section-tabs">
+<a href="/contests/{{ contest_id }}">▣ Thông tin</a>
+<a href="/contests/{{ contest_id }}#contestStats">◔ Thống kê</a>
+<a href="/contests/{{ contest_id }}/leaderboard" class="{{ 'active' if section == 'leaderboard' else '' }}">▤ Bảng xếp hạng</a>
+<a href="/contests/{{ contest_id }}/submissions" class="{{ 'active' if section == 'submissions' else '' }}">▧ Bài nộp</a>
+<a href="/contests/{{ contest_id }}#submitForm">＋ Nộp bài</a>
 </nav>
 </div>
 <div class="meta" id="contestMeta"></div>
@@ -52,51 +54,61 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 function dateText(v){if(!v)return '—';const d=new Date(v);return Number.isNaN(d.getTime())?String(v):d.toLocaleString('vi-VN')}
 function verdictClass(v){v=String(v||'').toUpperCase();if(v.includes('ACCEPTED')||v==='AC')return 'accepted';if(v.includes('WRONG')||v==='WA')return 'wrong';if(/QUEUED|PROCESSING|RUNNING|PENDING/.test(v))return 'pending';return ''}
 async function get(url){const r=await fetch(url,{credentials:'same-origin'});const d=await r.json();if(!r.ok)throw Error(d.error||'Không tải được dữ liệu');return d}
+let contestData=null, currentRows=[];
 function renderLeaderboard(rows){
- if(!rows.length){$('content').innerHTML='<div class="empty">Chưa có dữ liệu xếp hạng.</div>';return}
- const body=rows.map(r=>'<tr><td><strong>#'+esc(r.rank??'—')+'</strong></td><td>'+esc(r.username||'Ẩn danh')+'</td><td>'+esc(r.score??0)+'</td><td>'+esc(r.solved??0)+'</td><td>'+esc(r.penalty??0)+' phút</td></tr>').join('');
- $('content').innerHTML='<div class="table-wrap"><table><thead><tr><th style="width:75px">Hạng</th><th>Thành viên</th><th>Điểm</th><th>Bài giải</th><th>Phạt</th></tr></thead><tbody>'+body+'</tbody></table></div><p class="meta">Cập nhật tự động mỗi 5 giây · Phạt: 20 phút cho mỗi lần nộp sai trước khi giải được bài</p>';
+ currentRows=rows;
+ const query=($('tableSearch')?.value||'').trim().toLocaleLowerCase();
+ const filtered=rows.filter(r=>String(r.username||'').toLocaleLowerCase().includes(query));
+ if(!filtered.length){$('content').innerHTML='<div class="empty">Không có thí sinh phù hợp.</div>';return}
+ const problems=Array.isArray(contestData?.problems)?contestData.problems:[];
+ const problemHeads=problems.map((p,i)=>'<th title="'+esc(p.title||p.id)+'">'+esc(String.fromCharCode(65+i))+'</th>').join('');
+ const body=filtered.map(r=>{
+  const scores=r.problem_scores||{};
+  const problemCells=problems.map(p=>{
+   const value=scores[String(p.id)]??0;
+   const max=Number(p.total_score)||0;
+   const full=max>0&&Number(value)>=max;
+   return '<td class="problem-score '+(full?'full-score':'')+'">'+esc(value)+(max>0?'<small> / '+esc(max)+'</small>':'')+'</td>';
+  }).join('');
+  return '<tr><td><strong class="rank-number">'+esc(r.rank??'—')+'</strong></td><td class="contestant-name">'+esc(r.username||'Ẩn danh')+'</td>'+problemCells+'<td><strong>'+esc(r.score??0)+'</strong></td><td>'+esc(r.solved??0)+'</td><td>'+esc(r.penalty??0)+' phút</td></tr>';
+ }).join('');
+ $('content').innerHTML='<div class="table-tools"><input id="tableSearch" type="search" placeholder="Tìm thí sinh..." value="'+esc(query)+'"><span>'+filtered.length+' thí sinh</span></div><div class="table-wrap"><table class="clue-ranking-table"><thead><tr><th>Hạng</th><th>Thành viên</th>'+problemHeads+'<th>Tổng điểm</th><th>AC</th><th>Phạt</th></tr></thead><tbody>'+body+'</tbody></table></div><p class="meta">Tự động cập nhật mỗi 10 giây · Phạt 20 phút cho mỗi lần nộp sai trước lần giải thành công.</p>';
+ const search=$('tableSearch');
+ if(search) search.addEventListener('input',()=>renderLeaderboard(currentRows));
+}
+function renderSubmissions(rows){
+ currentRows=rows;
+ const query=($('tableSearch')?.value||'').trim().toLocaleLowerCase();
+ const filtered=rows.filter(r=>[r.username,r.problem_title,r.problem_id,r.verdict,r.id].join(' ').toLocaleLowerCase().includes(query));
+ if(!filtered.length){$('content').innerHTML='<div class="empty">Không có bài nộp phù hợp.</div>';return}
+ $('content').innerHTML='<div class="table-tools"><input id="tableSearch" type="search" placeholder="Tìm theo thí sinh, bài hoặc kết quả..." value="'+esc(query)+'"><span>'+filtered.length+' bài nộp</span></div><div class="table-wrap"><table><thead><tr><th>Mã bài nộp</th><th>Thành viên</th><th>Bài tập</th><th>Kết quả</th><th>Điểm</th><th>Thời gian</th></tr></thead><tbody>'+filtered.map(r=>'<tr><td><a class="item-link" href="/submission/'+encodeURIComponent(r.id)+'">#'+esc(r.id)+'</a></td><td>'+esc(r.username||'—')+'</td><td>'+esc(r.problem_title||r.problem_id||'—')+'</td><td><span class="pill '+verdictClass(r.verdict)+'">'+esc(r.verdict||'—')+'</span></td><td>'+esc(r.score??0)+' / '+esc(r.max_score??'—')+'</td><td>'+esc(dateText(r.created_at))+'</td></tr>').join('')+'</tbody></table></div>';
+ const search=$('tableSearch');
+ if(search) search.addEventListener('input',()=>renderSubmissions(currentRows));
+}
+async function loadSectionData(){
+ const data=await get('/api/contests/'+contestId+'/'+(section==='leaderboard'?'leaderboard':'submissions'));
+ const rows=Array.isArray(data)?data:[];
+ if(section==='leaderboard')renderLeaderboard(rows);else renderSubmissions(rows);
 }
 async function init(){
  try{
-  const contest=await get('/api/contests/'+contestId);
-  $('contestTitle').textContent=contest.title||'Kỳ thi';
-  $('contestMeta').textContent='Bắt đầu: '+dateText(contest.start_time)+' · Kết thúc: '+dateText(contest.end_time)+' · '+(contest.state==='ended'?'Đã kết thúc':contest.state==='upcoming'?'Sắp diễn ra':'Đang diễn ra');
-  if(section==='leaderboard'){
-   const data=await get('/api/contests/'+contestId+'/leaderboard');
-   const rows=Array.isArray(data)?data:[];
-   if(!rows.length){$('content').innerHTML='<div class="empty">Chưa có dữ liệu xếp hạng.</div>';return}
-   renderLeaderboard(rows);
-  }else{
-   const data=await get('/api/contests/'+contestId+'/submissions');
-   const rows=Array.isArray(data)?data:[];
-   if(!rows.length){$('content').innerHTML='<div class="empty">Chưa có bài nộp nào trong kỳ thi.</div>';return}
-   $('content').innerHTML='<div class="table-wrap"><table><thead><tr><th>Mã bài nộp</th><th>Thành viên</th><th>Bài tập</th><th>Kết quả</th><th>Điểm</th><th>Thời gian</th></tr></thead><tbody>'+rows.map(r=>'<tr><td><a class="item-link" href="/submission/'+encodeURIComponent(r.id)+'">#'+esc(r.id)+'</a></td><td>'+esc(r.username||'—')+'</td><td>'+esc(r.problem_title||r.problem_id||'—')+'</td><td><span class="pill '+verdictClass(r.verdict)+'">'+esc(r.verdict||'—')+'</span></td><td>'+esc(r.score??0)+' / '+esc(r.max_score??'—')+'</td><td>'+esc(dateText(r.created_at))+'</td></tr>').join('')+'</tbody></table></div>';
-  }
+  contestData=await get('/api/contests/'+contestId);
+  $('contestTitle').textContent=contestData.title||'Kỳ thi';
+  const end=contestData.end_time&&new Date(contestData.end_time).getFullYear()<9000?dateText(contestData.end_time):'Không giới hạn';
+  $('contestMeta').textContent='Bắt đầu: '+dateText(contestData.start_time)+' · Kết thúc: '+end+' · '+(contestData.state==='ended'?'Đã kết thúc':contestData.state==='upcoming'?'Sắp diễn ra':'Đang diễn ra');
+  await loadSectionData();
  }catch(e){$('content').innerHTML='<div class="error">'+esc(e.message)+'</div>'}
 }
 init();
-
-let leaderboardRefreshTimer = null;
-let leaderboardRefreshInFlight = false;
-async function refreshLeaderboard() {
- if (section !== 'leaderboard' || document.hidden || leaderboardRefreshInFlight) return;
- leaderboardRefreshInFlight = true;
- try {
-  const data = await get('/api/contests/' + contestId + '/leaderboard');
-  const rows = Array.isArray(data) ? data : [];
-  renderLeaderboard(rows);
- } catch (error) {
-  // Keep the last successful leaderboard visible during transient failures.
- } finally {
-  leaderboardRefreshInFlight = false;
- }
+let refreshTimer=null,refreshBusy=false;
+async function refreshSection(){
+ if(document.hidden||refreshBusy)return;
+ refreshBusy=true;
+ try{await loadSectionData()}catch(e){}finally{refreshBusy=false}
 }
-if (section === 'leaderboard') {
- leaderboardRefreshTimer = setInterval(refreshLeaderboard, 5000);
- document.addEventListener('visibilitychange', refreshLeaderboard);
-}
-window.addEventListener('beforeunload',()=>{if(leaderboardRefreshTimer)clearInterval(leaderboardRefreshTimer);});
+refreshTimer=setInterval(refreshSection,10000);
+document.addEventListener('visibilitychange',refreshSection);
+window.addEventListener('beforeunload',()=>{if(refreshTimer)clearInterval(refreshTimer);});
 </script>
 
 <style id="trantu-contest-section-led-final">
@@ -245,5 +257,24 @@ input,button,select,textarea,
 }
 </style>
 
-</body>
+<style id="clue-section-polish">
+.clue-section-tabs{display:flex;gap:0;overflow-x:auto;border-bottom:1px solid #d4d9de;white-space:nowrap}
+.clue-section-tabs a{padding:11px 13px;color:#526879;text-decoration:none;border:1px solid transparent;border-bottom:0;font-size:13px}
+.clue-section-tabs a.active{background:#fff;color:#173b5d;border-color:#d4d9de;border-top:2px solid #173b5d;font-weight:700}
+.topline{align-items:center}
+#contestTitle{font-size:27px;font-weight:400;color:#173b5d}
+.meta{font-size:12px;color:#788693}
+.table-tools{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 10px;color:#788693;font-size:12px}
+.table-tools input{max-width:310px;margin:0;padding:8px 10px;border:1px solid #cbd3d9;border-radius:2px;background:#fff;color:#34495e}
+.clue-ranking-table{min-width:640px;border-collapse:collapse}
+.clue-ranking-table th{background:#344b5e;color:#fff;font-size:12px;white-space:nowrap}
+.clue-ranking-table td{font-size:12px;vertical-align:middle}
+.clue-ranking-table .rank-number{color:#476d88}
+.clue-ranking-table .contestant-name{font-weight:600;min-width:130px}
+.clue-ranking-table .problem-score{text-align:center;white-space:nowrap}
+.clue-ranking-table .problem-score small{display:block;color:#98a4ad;font-size:10px}
+.clue-ranking-table .full-score{color:#18834e;font-weight:700}
+.clue-ranking-table tbody tr:nth-child(even) td{background:#f7f8f9}
+@media(max-width:600px){.table-tools{align-items:stretch;flex-direction:column}.table-tools input{max-width:none;width:100%}.clue-section-tabs a{padding:10px 9px;font-size:12px}}
+</style></body>
 </html>
