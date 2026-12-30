@@ -74,7 +74,11 @@ function renderLeaderboard(rows){
  }).join('');
  $('content').innerHTML='<div class="table-tools"><input id="tableSearch" type="search" placeholder="Tìm thí sinh..." value="'+esc(query)+'"><span>'+filtered.length+' thí sinh</span></div><div class="table-wrap"><table class="clue-ranking-table"><thead><tr><th>Hạng</th><th>Thành viên</th>'+problemHeads+'<th>Tổng điểm</th><th>AC</th><th>Phạt</th></tr></thead><tbody>'+body+'</tbody></table></div><p class="meta">Tự động cập nhật mỗi 10 giây · Phạt 20 phút cho mỗi lần nộp sai trước lần giải thành công.</p>';
  const search=$('tableSearch');
- if(search) search.addEventListener('input',()=>renderLeaderboard(currentRows));
+ if(search) search.addEventListener('input',()=>{
+  const value=search.value, position=search.selectionStart;
+  renderLeaderboard(currentRows);
+  const next=$('tableSearch');if(next){next.focus();next.setSelectionRange(position,position);}
+ });
 }
 function renderSubmissions(rows){
  currentRows=rows;
@@ -83,7 +87,11 @@ function renderSubmissions(rows){
  if(!filtered.length){$('content').innerHTML='<div class="empty">Không có bài nộp phù hợp.</div>';return}
  $('content').innerHTML='<div class="table-tools"><input id="tableSearch" type="search" placeholder="Tìm theo thí sinh, bài hoặc kết quả..." value="'+esc(query)+'"><span>'+filtered.length+' bài nộp</span></div><div class="table-wrap"><table><thead><tr><th>Mã bài nộp</th><th>Thành viên</th><th>Bài tập</th><th>Kết quả</th><th>Điểm</th><th>Thời gian</th></tr></thead><tbody>'+filtered.map(r=>'<tr><td><a class="item-link" href="/submission/'+encodeURIComponent(r.id)+'">#'+esc(r.id)+'</a></td><td>'+esc(r.username||'—')+'</td><td>'+esc(r.problem_title||r.problem_id||'—')+'</td><td><span class="pill '+verdictClass(r.verdict)+'">'+esc(r.verdict||'—')+'</span></td><td>'+esc(r.score??0)+' / '+esc(r.max_score??'—')+'</td><td>'+esc(dateText(r.created_at))+'</td></tr>').join('')+'</tbody></table></div>';
  const search=$('tableSearch');
- if(search) search.addEventListener('input',()=>renderSubmissions(currentRows));
+ if(search) search.addEventListener('input',()=>{
+  const value=search.value, position=search.selectionStart;
+  renderSubmissions(currentRows);
+  const next=$('tableSearch');if(next){next.focus();next.setSelectionRange(position,position);}
+ });
 }
 async function loadSectionData(){
  const data=await get('/api/contests/'+contestId+'/'+(section==='leaderboard'?'leaderboard':'submissions'));
