@@ -774,6 +774,26 @@ def create_app(test_config=None):
         return result
 
     def contest_state(contest):
+        # Contest dates are stored as local ISO datetimes. A far-future
+        # compatibility end date means the contest has no fixed end time.
+        try:
+            start_value = contest['start_time']
+            start_time = datetime.fromisoformat(str(start_value))
+        except (KeyError, TypeError, ValueError):
+            start_time = None
+
+        now = datetime.now()
+        if start_time is not None and now < start_time:
+            return 'upcoming'
+
+        try:
+            end_value = contest['end_time']
+            end_time = datetime.fromisoformat(str(end_value))
+        except (KeyError, TypeError, ValueError):
+            end_time = None
+
+        if end_time is not None and end_time.year < 9000 and now >= end_time:
+            return 'ended'
         return 'running'
 
     
