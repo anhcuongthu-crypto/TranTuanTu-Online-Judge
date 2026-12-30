@@ -353,6 +353,129 @@ table{background:#fff!important;color:#294c67!important}th{background:#eaf3fa!im
  .panel{padding:14px!important}
 }
 </style>
+
+<style id="codex-clueoj-contest-ui-v2">
+/* ClueOJ-inspired contest layout: compact slate navigation, flat panels, classic tables */
+:root{
+ --clue-ink:#465766;--clue-muted:#788693;--clue-navy:#263b4b;
+ --clue-navy-2:#344b5e;--clue-border:#d4d9de;--clue-link:#3975a6;
+ --clue-bg:#f4f5f6;--clue-soft:#f7f8f9;
+}
+html,body{background:var(--clue-bg)!important;color:var(--clue-ink)!important;font-family:Arial,"Helvetica Neue",sans-serif!important;font-size:14px!important}
+body{line-height:1.5!important}
+body>header{
+ min-height:48px!important;padding:0 max(18px,calc((100% - 1260px)/2))!important;
+ background:var(--clue-navy)!important;border:0!important;border-bottom:1px solid #1b2d3a!important;
+ box-shadow:none!important;display:flex!important;align-items:center!important;
+}
+body>header .brand{font-size:17px!important;font-weight:700!important;letter-spacing:.2px!important;color:#fff!important}
+body>header .header-actions{gap:16px!important}
+body>header .header-actions a{font-size:12px!important;color:#dce5eb!important}
+body>header button{margin:0!important;padding:6px 10px!important;font-size:11px!important}
+body>main{max-width:1260px!important;margin:0 auto!important;padding:18px 18px 42px!important}
+.panel{
+ background:#fff!important;color:var(--clue-ink)!important;border:1px solid var(--clue-border)!important;
+ border-radius:3px!important;box-shadow:none!important;padding:16px!important;margin:0 0 15px!important
+}
+h1,h2,h3,h4{color:var(--clue-ink)!important}
+h1{font-size:23px!important;font-weight:600!important;line-height:1.3!important;margin:0 0 12px!important}
+h2{font-size:17px!important;font-weight:600!important;border-bottom:1px solid #e4e7e9!important;padding:0 0 9px!important;margin:0 0 12px!important}
+h3{font-size:14px!important}
+p,.muted,small{color:var(--clue-muted)!important}
+a{color:var(--clue-link)!important;text-decoration:none!important}
+a:hover{color:#274f70!important;text-decoration:underline!important}
+.contest-title-tabs{margin:-16px -16px 0!important}
+.contest-title-tabs h1{padding:17px 18px 12px!important;margin:0!important}
+.contest-clue-tabs{
+ display:flex!important;align-items:stretch!important;gap:0!important;flex-wrap:wrap!important;
+ min-height:40px!important;padding:0 10px!important;background:#f0f2f3!important;
+ border-top:1px solid #e1e5e8!important;border-bottom:1px solid #cfd6db!important
+}
+.contest-clue-tabs a{
+ display:inline-flex!important;align-items:center!important;padding:10px 13px!important;
+ color:#526879!important;font-size:12px!important;font-weight:600!important;
+ border-right:1px solid #e0e4e7!important;border-bottom:2px solid transparent!important
+}
+.contest-clue-tabs a.active{background:#fff!important;color:#344b5e!important;border-bottom-color:#526f83!important}
+.contest-clue-tabs a:hover{background:#fff!important;text-decoration:none!important}
+.contest-clue-tabs .contest-join-button{
+ margin-left:auto!important;background:#526f83!important;color:#fff!important;
+ border:0!important;border-bottom:2px solid #344b5e!important
+}
+.contest-state-summary{padding:16px 18px 17px!important;background:#fff!important}
+.contest-state-title{font-size:18px!important;font-weight:600!important;color:#465766!important;margin-bottom:4px!important}
+.contest-countdown{font-size:14px!important;font-weight:700!important;color:#526f83!important;margin:3px 0 7px!important}
+.contest-state-summary .muted{font-size:12px!important;margin:0!important}
+.grid{grid-template-columns:minmax(0,1.6fr) minmax(260px,.85fr)!important;gap:15px!important;align-items:start!important}
+.grid>div,.grid>aside{min-width:0!important}
+#contestInfo p{margin:0!important;padding:9px 2px!important;border-bottom:1px solid #e6e9eb!important;font-size:12px!important;color:#65727d!important}
+#contestInfo p:last-child{border-bottom:0!important}
+#contestInfo b{color:#465766!important;font-weight:600!important}
+.clue-problem-table-wrap,.table-wrap,#contestSubmissions,#leaderboard{width:100%!important;overflow-x:auto!important;border:1px solid #d4d9de!important;border-radius:2px!important}
+.clue-problem-table,table{width:100%!important;border-collapse:collapse!important;background:#fff!important}
+.clue-problem-table th,table th{
+ background:#344b5e!important;color:#fff!important;text-align:left!important;
+ font-size:11px!important;font-weight:600!important;padding:9px 11px!important;
+ border:1px solid #536779!important;white-space:nowrap!important
+}
+.clue-problem-table td,table td{
+ background:#fff!important;color:#65727d!important;font-size:12px!important;
+ padding:9px 11px!important;border:1px solid #e0e4e7!important
+}
+.clue-problem-table tbody tr:nth-child(even) td,table tbody tr:nth-child(even) td{background:#fafbfc!important}
+.clue-problem-table tbody tr:hover td,table tbody tr:hover td{background:#f0f4f6!important}
+.problem-index{width:64px!important;text-align:center!important;color:#788693!important;font-weight:700!important}
+.problem-title-cell a{font-weight:600!important;color:#3975a6!important}
+.problem-title-cell small{display:block!important;font-size:10px!important;color:#98a2aa!important;margin-top:3px!important}
+.problem-points{text-align:right!important;color:#526f83!important;font-weight:700!important;white-space:nowrap!important}
+label{font-size:12px!important;font-weight:600!important;color:#526879!important;margin:9px 0 4px!important}
+input,select,textarea{
+ background:#fff!important;color:#465766!important;border:1px solid #cbd2d8!important;
+ border-radius:3px!important;box-shadow:none!important;font:13px Arial,sans-serif!important;padding:9px 10px!important
+}
+input:focus,select:focus,textarea:focus{outline:1px solid #a9bdcb!important;border-color:#829bab!important;box-shadow:none!important}
+#submitForm{display:grid!important;grid-template-columns:minmax(0,1fr) 170px!important;gap:0 12px!important;align-items:end!important}
+#submitForm label[for="problemId"],#submitForm #problemId{grid-column:1!important}
+#submitForm label[for="language"],#submitForm #language{grid-column:2!important}
+#submitForm label[for="sourceCode"],#submitForm #sourceCode,#submitForm #submitButton,#submitForm #submitMessage{grid-column:1/-1!important}
+#submitForm #sourceCode{
+ min-height:340px!important;margin:5px 0 12px!important;padding:12px 14px!important;
+ background:#fbfcfd!important;color:#263b4b!important;border:1px solid #cbd2d8!important;
+ font:13px/1.6 Consolas,"Courier New",monospace!important;tab-size:4!important;white-space:pre!important
+}
+button,.button,.btn{
+ background:#526f83!important;color:#fff!important;border:1px solid #526f83!important;
+ border-radius:3px!important;padding:7px 13px!important;font-size:12px!important;font-weight:600!important;
+ box-shadow:none!important;transform:none!important
+}
+button:hover:not(:disabled),.button:hover,.btn:hover{background:#3e596d!important;color:#fff!important}
+button.secondary,.secondary{background:#edf0f2!important;color:#526879!important;border:1px solid #cbd3d9!important}
+.status-pill{border-radius:2px!important;font-size:10px!important;padding:3px 7px!important}
+.status-ac,.status-accepted{background:#d1fae5!important;color:#166534!important;border:1px solid #a7f3d0!important}
+.status-wa,.status-wrong{background:#fee2e2!important;color:#991b1b!important;border:1px solid #fecaca!important}
+.status-pending,.status-running{background:#fef3c7!important;color:#92400e!important;border:1px solid #fde68a!important}
+.editbox{background:#f7f8f9!important;border:1px solid #d4d9de!important;border-radius:3px!important}
+.contest-stats-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important}
+.contest-stats-grid>div{background:#f7f8f9!important;border:1px solid #dce1e5!important;border-radius:2px!important;padding:12px!important}
+.contest-stats-grid strong{display:block!important;color:#344b5e!important;font-size:22px!important}
+.contest-stats-grid span{display:block!important;color:#788693!important;font-size:11px!important}
+@media(max-width:850px){.grid{grid-template-columns:1fr!important}}
+@media(max-width:600px){
+ body>main{padding:10px 9px 28px!important}
+ body>header{padding:0 10px!important}
+ .contest-title-tabs h1{font-size:20px!important;padding:13px!important}
+ .contest-clue-tabs{padding:0 5px!important}
+ .contest-clue-tabs a{padding:9px 8px!important;font-size:11px!important}
+ .contest-clue-tabs .contest-join-button{margin-left:0!important}
+ .panel{padding:12px!important}
+ .contest-title-tabs{margin:-12px -12px 0!important}
+ #submitForm{grid-template-columns:1fr!important}
+ #submitForm label[for="language"],#submitForm #language{grid-column:1!important}
+ #submitForm #sourceCode{min-height:260px!important}
+ .contest-stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+</style>
+
 </head>
 
 <body data-contest-id="{{ contest_id|default('', true) }}">
