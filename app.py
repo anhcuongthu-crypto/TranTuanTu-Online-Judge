@@ -3590,8 +3590,13 @@ Sitemap: https://trantuantu-online-judge.onrender.com/sitemap.xml
             ), 400
 
         try:
-            # Giữ các cột thời gian cũ để tương thích DB, không giới hạn giờ thi.
-            start = datetime(2000, 1, 1, 0, 0)
+            # Chỉ lưu ngày thi do admin chọn; end_time được giữ ở mốc xa
+            # để tương thích cấu trúc DB cũ, không hiển thị/nhập thời gian kết thúc.
+            exam_date = str(d.get('exam_date', '')).strip()
+            if not exam_date:
+                # Tương thích các client cũ gửi start_time.
+                exam_date = str(d.get('start_time', '2000-01-01')).strip()[:10]
+            start = datetime.strptime(exam_date, '%Y-%m-%d')
             end = datetime(9999, 12, 31, 23, 59)
 
             bank_problems = {
