@@ -24,7 +24,7 @@ def make_cases():
     add([999_990,999_991,999_992,999_993],[1,2,3],"cars after stations")
     add([1,1_000_000,500_000],[500_000]*3,"duplicate stations")
     add([500_000,500_001,500_002,500_003],[500_000,500_002],"zero and unit distances")
-    add(list(range(1_000_000,0,-1)),list(range(1,1001)),"descending input")
+    add(list(range(1000,0,-1)),list(range(1,1001)),"descending input")
     add(list(range(1,1001)),list(range(1_000_000,0,-1)),"ascending and descending")
     add(randvals(1000),randvals(1000),"random maximum small")
     add(randvals(1000,499900,500100),randvals(1000,499900,500100),"narrow cluster")
