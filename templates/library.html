@@ -78,8 +78,7 @@
       <label for="el-new-description">Mô tả</label>
       <textarea id="el-new-description" maxlength="5000" rows="3" placeholder="Mô tả đề thi..."></textarea>
       <div class="el-admin-dates">
-        <div><label for="el-new-start">Thời gian bắt đầu</label><input id="el-new-start" type="datetime-local" required></div>
-        <div><label for="el-new-end">Thời gian kết thúc</label><input id="el-new-end" type="datetime-local" required></div>
+        <div><label for="el-new-date">Ngày thi</label><input id="el-new-date" type="date" required></div>
       </div>
       <label for="el-bank-problems">Chọn bài từ ngân hàng đề (có thể chọn nhiều bài)</label>
       <select id="el-bank-problems" multiple size="8" aria-describedby="el-bank-help"></select>
@@ -185,18 +184,18 @@
   form.addEventListener('submit',async event=>{
     event.preventDefault();
     const title=$('el-new-title').value.trim();
-    const start=$('el-new-start').value,end=$('el-new-end').value;
+    const exam_date=$('el-new-date').value;
     const problem_ids=Array.from(bank.selectedOptions).map(o=>o.value).filter(Boolean);
     let custom_problems=[];
     const raw=$('el-custom-problems').value.trim();
     if(raw){try{custom_problems=JSON.parse(raw);}catch(e){show('JSON bài riêng không hợp lệ: '+e.message,true);return;}}
     if(!Array.isArray(custom_problems)){show('Bài riêng phải là một mảng JSON [].',true);return;}
     if(!problem_ids.length&&!custom_problems.length){show('Hãy chọn ít nhất một bài ngân hàng hoặc nhập bài riêng.',true);return;}
-    if(!start||!end||new Date(end)<=new Date(start)){show('Thời gian kết thúc phải sau thời gian bắt đầu.',true);return;}
+    if(!exam_date){show('Hãy chọn ngày thi.',true);return;}
     submit.disabled=true;show('Đang tạo đề...');
     try{
       const response=await fetch('/api/admin/contests',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-        title,description:$('el-new-description').value.trim(),start_time:start,end_time:end,
+        title,description:$('el-new-description').value.trim(),exam_date,
         problem_ids,custom_problems,is_visible:$('el-new-visible').checked
       })});
       const result=await response.json();
