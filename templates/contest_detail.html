@@ -1721,7 +1721,6 @@ if(window.pdfjsLib){pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudf
   const sx=Math.max(0,Math.min(source.width-1,Math.floor(crop.x*source.width))),sy=Math.max(0,Math.min(source.height-1,Math.floor(crop.y*source.height))),sw=Math.max(1,Math.min(source.width-sx,Math.ceil(crop.width*source.width))),sh=Math.max(1,Math.min(source.height-sy,Math.ceil(crop.height*source.height)));
   canvas.width=sw;canvas.height=sh;canvas.getContext('2d').drawImage(source,sx,sy,sw,sh,0,0,sw,sh);
  }catch(e){const msg=document.createElement('p');msg.textContent='Không hiển thị được tệp đính kèm: '+e.message;canvas.replaceWith(msg);}});
-});
  const target=document.getElementById('problemDetail')||document.body;
  new MutationObserver(scan).observe(target,{childList:true,subtree:true});
  scan();
