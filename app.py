@@ -2866,9 +2866,12 @@ Sitemap: https://trantuantu-online-judge.onrender.com/sitemap.xml
                         'score': 0.0,
                         'solved': 0,
                         'penalty': 0,
-                        'last_submission_at': None
+                        'last_submission_at': None,
+                        'problem_scores': {}
                     })
-                    item['score'] += float(row['best_score'] or 0)
+                    best_score = float(row['best_score'] or 0)
+                    item['score'] += best_score
+                    item['problem_scores'][str(row['problem_id'])] = best_score
                     accepted_at = row['accepted_at']
                     if accepted_at:
                         item['solved'] += 1
@@ -2902,7 +2905,8 @@ Sitemap: https://trantuantu-online-judge.onrender.com/sitemap.xml
                         'score': stats.get('score', 0.0),
                         'solved': stats.get('solved', 0),
                         'penalty': stats.get('penalty', 0),
-                        'last_submission_at': stats.get('last_submission_at')
+                        'last_submission_at': stats.get('last_submission_at'),
+                        'problem_scores': stats.get('problem_scores', {})
                     })
 
                 result.sort(key=lambda item: (
