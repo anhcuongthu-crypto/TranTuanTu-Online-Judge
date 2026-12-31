@@ -418,53 +418,6 @@
 </style>
 
 
-{% if contest_id and contest_source %}
-<style id="codex-contest-problem-bar-style">
-.codex-contest-problem-bar{max-width:1440px;margin:4px auto 18px;padding:13px 18px;background:var(--card-bg,#fff);border:1px solid var(--border-color,#d8deea);border-radius:10px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
-.codex-contest-problem-name{font-weight:700;color:var(--text-color,inherit);font-size:15px}
-.codex-contest-problem-links{display:flex;gap:16px;flex-wrap:wrap;align-items:center}
-.codex-contest-problem-links a{font-size:13px;text-decoration:none;color:var(--muted-text,#64748b)}
-.codex-contest-problem-links a:hover{color:var(--primary-color,#2563eb)}
-.codex-contest-problem-time{font-variant-numeric:tabular-nums;font-weight:700;color:var(--primary-color,#2563eb);font-size:14px}
-@media(max-width:600px){.codex-contest-problem-bar{padding:11px}.codex-contest-problem-links{gap:10px}}
-</style>
-<div class="codex-contest-problem-bar">
-  <div class="codex-contest-problem-name">{{ contest_title|default('Kỳ thi', true) }}</div>
-  <nav class="codex-contest-problem-links" aria-label="Điều hướng kỳ thi">
-    <a href="/contests/{{ contest_id }}">Thông tin kỳ thi</a>
-    <a href="/contests/{{ contest_id }}#problems">Danh sách bài</a>
-    <a href="/contests/{{ contest_id }}/leaderboard">Bảng xếp hạng</a>
-    <a href="/contests/{{ contest_id }}/submissions">Bài nộp</a>
-    <span class="codex-contest-problem-time" id="codex-contest-problem-time">Đang tải thời gian…</span>
-  </nav>
-</div>
-<script>
-(() => {
-  const output = document.getElementById('codex-contest-problem-time');
-  if (!output) return;
-  fetch('/api/contests/{{ contest_id }}', {credentials:'same-origin'})
-    .then(response => { if (!response.ok) throw new Error('Không tải được kỳ thi'); return response.json(); })
-    .then(data => {
-      const end = data.end_time ? Date.parse(data.end_time) : NaN;
-      if (!Number.isFinite(end) || end > 253402300799000) {
-        output.textContent = 'Không giới hạn thời gian';
-        return;
-      }
-      const update = () => {
-        const left = Math.max(0, Math.floor((end - Date.now()) / 1000));
-        const d = Math.floor(left / 86400), h = Math.floor(left % 86400 / 3600);
-        const m = Math.floor(left % 3600 / 60), sec = left % 60;
-        output.textContent = d + ' ngày ' + String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0') + ':' + String(sec).padStart(2,'0');
-        if (!left) output.textContent = 'Kỳ thi đã kết thúc';
-      };
-      update();
-      setInterval(update, 1000);
-    })
-    .catch(() => { output.textContent = 'Thời gian kỳ thi'; });
-})();
-</script>
-{% endif %}
-
 <div class="breadcrumbs">
     <a href="{% if contest_id and contest_source %}/contests/{{ contest_id }}{% elif contest_id %}/library/{{ contest_id }}{% else %}/problems{% endif %}" id="problem-back">{% if contest_id %}← Quay lại đề thi{% else %}← Tất cả bài tập{% endif %}</a>
     <span>/</span>
