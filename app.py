@@ -422,16 +422,51 @@ def initialize_problem_file(app):
     target = Path(app.config['PROBLEMS_PATH'])
     target.parent.mkdir(parents=True, exist_ok=True)
 
-    # Không bao giờ ghi đè file đã tồn tại trên persistent disk.
-    if target.exists():
-        return
-
     source = Path(__file__).parent / 'data' / 'problems.json'
-    if source.exists():
-        if source.resolve() != target.resolve():
-            shutil.copy2(source, target)
-    else:
-        target.write_text('[]', encoding='utf-8')
+    if not target.exists():
+        if source.exists():
+            if source.resolve() != target.resolve():
+                shutil.copy2(source, target)
+        else:
+            target.write_text('[]', encoding='utf-8')
+
+    # Merge bài bổ sung vào bản ngân hàng đề trên persistent disk ngay khi
+    # khởi động. Nếu chỉ chờ background refresh, trang Khu bài tập có thể
+    # trả về danh sách cũ trước khi GitHub được tải xong.
+    extra_source = Path(__file__).parent / 'data' / 'problems_extra.json'
+    if extra_source.exists():
+        try:
+            current = json.loads(target.read_text(encoding='utf-8-sig'))
+            extra = json.loads(extra_source.read_text(encoding='utf-8-sig'))
+            if isinstance(current, list) and isinstance(extra, list):
+                known_ids = {
+                    str(item.get('id', '')).strip()
+                    for item in current if isinstance(item, dict)
+                }
+                changed = False
+                for item in extra:
+                    if not isinstance(item, dict):
+                        continue
+                    pid = str(item.get('id', '')).strip()
+                    if pid and pid not in known_ids:
+                        current.append(item)
+                        known_ids.add(pid)
+                        changed = True
+                if changed:
+                    tmp = target.with_suffix(target.suffix + '.tmp')
+                    tmp.write_text(
+                        json.dumps(current, ensure_ascii=False, indent=2),
+                        encoding='utf-8'
+                    )
+                    tmp.replace(target)
+                    app.logger.info(
+                        'Merged supplemental problems into local bank: %s',
+                        len(extra)
+                    )
+        except Exception:
+            app.logger.exception(
+                'Không thể gộp problems_extra.json vào ngân hàng đề cục bộ.'
+            )
 def set_freopen_settings(p, old=None):
     old = old or {}
 
