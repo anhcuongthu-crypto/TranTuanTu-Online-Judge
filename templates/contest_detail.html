@@ -695,7 +695,7 @@ function translatePage() {
         element.textContent = t(key);
     });
 
-    $("sourceCode").placeholder = t("sourcePlaceholder");
+    if ($("sourceCode")) $("sourceCode").placeholder = t("sourcePlaceholder");
 
     $("languageToggle").textContent =
         currentLanguage === "vi" ? "🇬🇧 English" : "🇻🇳 Tiếng Việt";
@@ -934,8 +934,8 @@ function renderContest() {
         $("problems").innerHTML =
             `<p class="empty">${t("noProblems")}</p>`;
 
-        $("problemId").innerHTML = '';
-        $("submitButton").disabled = true;
+        if ($("problemId")) $("problemId").innerHTML = '';
+        if ($("submitButton")) $("submitButton").disabled = true;
         return;
     }
 
@@ -956,15 +956,15 @@ function renderContest() {
           </table>
         </div>`;
 
-    $("problemId").innerHTML = problemList.map(p => `
+    if ($("problemId")) $("problemId").innerHTML = problemList.map(p => `
         <option value="${esc(p.id)}">
             ${esc(p.id)} — ${esc(p.title)}
         </option>
     `).join('');
 
-    $("submitButton").disabled = data.state !== 'running';
+    if ($("submitButton")) $("submitButton").disabled = data.state !== 'running';
 
-    $("submitMessage").textContent =
+    if ($("submitMessage")) $("submitMessage").textContent =
         data.state === 'upcoming' ? t("notStarted") :
         data.state === 'ended' ? t("finished") : '';
 }
@@ -1140,9 +1140,9 @@ function getSubtaskCondition(s) {
     `;
 
     $("chooseProblem").onclick = () => {
-        $("problemId").value = String(p.id);
-        $("submitForm").scrollIntoView({ behavior: 'smooth' });
-        $("sourceCode").focus();
+        if ($("problemId")) $("problemId").value = String(p.id);
+        $("submitForm")?.scrollIntoView({ behavior: 'smooth' });
+        $("sourceCode")?.focus();
     };
 
     if (isAdmin && p.is_custom) {
@@ -1169,7 +1169,7 @@ function openProblemFromUrl() {
 
     if (problem) {
         showProblem(problem.id);
-        $("problemId").value = String(problem.id);
+        if ($("problemId")) $("problemId").value = String(problem.id);
     }
 }
 
@@ -1468,7 +1468,7 @@ async function loadContestStats() {
    NỘP BÀI
 ========================= */
 
-$("submitForm").addEventListener('submit', async event => {
+$("submitForm")?.addEventListener('submit', async event => {
     event.preventDefault();
 
     const problemId = $("problemId").value;
@@ -1533,16 +1533,16 @@ async function init() {
             <p class="muted">${t("checkUrl")}</p>
         `;
         $("problems").textContent = t("noData");
-        $("leaderboard").textContent = t("noData");
-        $("contestSubmissions").textContent = t("noData");
+        if ($("leaderboard")) $("leaderboard").textContent = t("noData");
+        if ($("contestSubmissions")) $("contestSubmissions").textContent = t("noData");
         return;
     }
 
     try {
-        // Tải quyền quản trị và nội dung kỳ thi song song, không chờ tuần tự.
-        await Promise.all([
-            loadAdmin(),
-            loadContest()
+        loadAdmin().catch(console.error);
+        await Promise.race([
+            loadContest(),
+            new Promise((_, reject) => setTimeout(() => reject(new Error("API cuộc thi không phản hồi sau 20 giây")), 20000))
         ]);
 
         openProblemFromUrl();
@@ -1556,6 +1556,8 @@ async function init() {
             <p class="muted">${t("checkRender")}</p>
         `;
         $("problems").textContent = t("noProblemList");
+        if ($("contestStatsSummary")) $("contestStatsSummary").textContent = "Không tải được thống kê.";
+        console.error("Lỗi tải contest:", error);
     }
 }
 
