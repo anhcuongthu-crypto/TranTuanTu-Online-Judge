@@ -183,6 +183,26 @@ def save_problems(data, path):
             payload=payload
         )
 
+        # Sau khi gộp extra vào problems.json, xóa file bổ sung để
+        # lần đọc tiếp theo không nạp trùng các bài.
+        try:
+            extra_meta = github_request(
+                '/contents/data/problems_extra.json?ref=' + quote(branch, safe='')
+            )
+            if isinstance(extra_meta, dict) and extra_meta.get('sha'):
+                github_request(
+                    '/contents/data/problems_extra.json',
+                    method='DELETE',
+                    payload={
+                        'message': 'Merge extra problem bank into main bank',
+                        'sha': extra_meta['sha'],
+                        'branch': branch
+                    }
+                )
+        except Exception as exc:
+            if '404' not in str(exc) and 'Not Found' not in str(exc):
+                raise
+
         # Kiểm tra dữ liệu đã lưu
         saved_data, _ = github_read_problems()
 
@@ -267,6 +287,24 @@ def github_read_problems():
 
     if not isinstance(data, list):
         raise ValueError('Problems JSON phải là danh sách.')
+
+    # Bài bổ sung được lưu ở file riêng để tránh vượt giới hạn payload
+    # khi cập nhật ngân hàng đề lớn.
+    try:
+        extra_meta = github_request('/contents/data/problems_extra.json?ref=' + branch)
+        if isinstance(extra_meta, dict) and extra_meta.get('sha'):
+            extra_content = extra_meta.get('content')
+            if extra_content and extra_meta.get('encoding') == 'base64':
+                extra_data = json.loads(base64.b64decode(extra_content).decode('utf-8-sig'))
+            else:
+                extra_raw = github_request('/contents/data/problems_extra.json?ref=' + branch, raw=True)
+                extra_data = json.loads(extra_raw.lstrip('\\ufeff')) if extra_raw else []
+            if not isinstance(extra_data, list):
+                raise ValueError('Problems extra JSON phải là danh sách.')
+            data.extend(extra_data)
+    except Exception as exc:
+        if '404' not in str(exc) and 'Not Found' not in str(exc):
+            raise
 
     ids = set()
     for problem in data:
