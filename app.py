@@ -446,6 +446,25 @@ def validate_problem(p):
                 except (TypeError, ValueError, OverflowError) as exc:
                     raise ValueError('Không thể sinh input cho test: ' + str(exc)) from exc
 
+            if isinstance(test, dict) and 'generated_output' in test and not isinstance(test.get('output'), str):
+                out_spec = test.get('generated_output')
+                if not isinstance(out_spec, dict):
+                    raise ValueError('Cấu hình output sinh không hợp lệ.')
+                values = out_spec.get('values')
+                repeat = int(out_spec.get('repeat', 0))
+                if (
+                    not isinstance(values, list) or not values
+                    or repeat <= 0 or len(values) * repeat > 1000000
+                ):
+                    raise ValueError('Thông số output sinh nằm ngoài giới hạn.')
+                values = [int(value) for value in values]
+                if values != sorted(values):
+                    raise ValueError('Output sinh phải được sắp xếp tăng dần.')
+                test['output'] = ' '.join(
+                    str(value) for value in values for _ in range(repeat)
+                )
+                del test['generated_output']
+
             if (
                 not isinstance(test, dict)
                 or not isinstance(test.get('input'), str)
