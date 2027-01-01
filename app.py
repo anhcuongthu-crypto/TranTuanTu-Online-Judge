@@ -705,6 +705,16 @@ def create_app(test_config=None):
     problems_cache_lock = threading.Lock()
     problems_refreshing = False
 
+    # Cache JSON rút gọn cho danh sách bài tập công khai.
+    # Chỉ cache phía máy chủ; mọi thao tác ghi ngân hàng đề đều làm mất cache.
+    public_problem_json_cache = {'time': 0.0, 'body': None}
+    public_problem_json_cache_lock = threading.Lock()
+
+    def invalidate_public_problem_json_cache():
+        with public_problem_json_cache_lock:
+            public_problem_json_cache['time'] = 0.0
+            public_problem_json_cache['body'] = None
+
     # Cache ngắn cho các API được gọi thường xuyên. Dữ liệu điểm số có thể
     # trễ tối đa vài giây, đổi lại giảm nhiều lượt truy vấn DB lặp lại.
     contest_leaderboard_cache = {}
@@ -723,6 +733,7 @@ def create_app(test_config=None):
             data, _ = github_read_problems()
             with problems_cache_lock:
                 problems_cache = data
+            invalidate_public_problem_json_cache()
             app.logger.info(
                 'Problem bank refreshed from GitHub: %s problems',
                 len(data)
@@ -748,6 +759,7 @@ def create_app(test_config=None):
 
             with problems_cache_lock:
                 problems_cache = data
+            invalidate_public_problem_json_cache()
             return data
 
         with problems_cache_lock:
@@ -787,6 +799,7 @@ def create_app(test_config=None):
         nonlocal problems_cache
         with problems_cache_lock:
             problems_cache = data
+        invalidate_public_problem_json_cache()
 
     def published_problems():
         return [p for p in problems() if p.get('published', True) is not False]
@@ -1457,27 +1470,41 @@ Sitemap: https://trantuantu-online-judge.onrender.com/sitemap.xml
 
     @app.get('/api/problems')
     def api_problems():
-        response = jsonify([
-            {
-                'id': p['id'],
-                'title': p['title'],
-                'category': p.get('category', ''),
-                'difficulty': p.get('difficulty', ''),
-                'exam_set': p.get('exam_set', ''),
-                'tags': sorted({
-                    {'Số học cơ bản': 'Số học', 'Rẽ nhánh': 'Điều kiện',
-                     'Max': 'Tìm giá trị lớn nhất'}.get(tag, tag)
-                    for tag in p.get('tags', [])
-                    if tag not in {'Tính toán', 'Tính tổng', 'Tính tích', 'Duyệt đoạn'}
-                }, key=lambda tag: tag.casefold()),
-                'total_score': p['total_score'],
-                'subtasks_count': len(p.get('subtasks', [])),
-                'time_limit': p.get('time_limit', 1)
-            }
-            for p in published_problems()
-        ])
-        # Danh sách bài tập có thể thay đổi ngay sau khi admin thêm/sửa/xóa.
-        # Không cache ở browser/proxy để bài mới luôn xuất hiện khi mở trang.
+        now = time.monotonic()
+        with public_problem_json_cache_lock:
+            cached_body = public_problem_json_cache['body']
+            if (
+                cached_body is None
+                or now - public_problem_json_cache['time'] >= 15
+            ):
+                payload = [
+                    {
+                        'id': p['id'],
+                        'title': p['title'],
+                        'category': p.get('category', ''),
+                        'difficulty': p.get('difficulty', ''),
+                        'exam_set': p.get('exam_set', ''),
+                        'tags': sorted({
+                            {'Số học cơ bản': 'Số học', 'Rẽ nhánh': 'Điều kiện',
+                             'Max': 'Tìm giá trị lớn nhất'}.get(tag, tag)
+                            for tag in p.get('tags', [])
+                            if tag not in {'Tính toán', 'Tính tổng', 'Tính tích', 'Duyệt đoạn'}
+                        }, key=lambda tag: tag.casefold()),
+                        'total_score': p['total_score'],
+                        'subtasks_count': len(p.get('subtasks', [])),
+                        'time_limit': p.get('time_limit', 1)
+                    }
+                    for p in published_problems()
+                ]
+                cached_body = json.dumps(
+                    payload, ensure_ascii=False, separators=(',', ':')
+                )
+                public_problem_json_cache['body'] = cached_body
+                public_problem_json_cache['time'] = now
+
+        response = app.response_class(cached_body, mimetype='application/json')
+        # Cache nội bộ giúp giảm xử lý lặp; trình duyệt luôn hỏi máy chủ để
+        # nhận bài mới ngay sau khi quản trị viên cập nhật ngân hàng đề.
         response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
         response.headers['Pragma'] = 'no-cache'
         response.headers['Expires'] = '0'
@@ -2265,10 +2292,11 @@ Sitemap: https://trantuantu-online-judge.onrender.com/sitemap.xml
 
     @app.get('/api/my-progress')
     def my_progress():
-        bank = problems()
         user = current_user()
         if not user:
             return jsonify(error='Đăng nhập để xem tiến độ luyện tập.'), 401
+
+        bank = problems()
 
         # Kiểm tra cache trước khi mượn kết nối PostgreSQL.
         # Trang chủ có thể gọi API này nhiều lần khi người dùng chuyển trang.
