@@ -307,6 +307,54 @@ button.secondary,.secondary,.btn-secondary,.ghost{background:#edf6fc!important;c
 input,select,textarea{background:#fff!important;color:#244761!important;border:1px solid #cbddea!important;color-scheme:light!important}
 pre,code,.code,.source-code{background:#f0f6fb!important;color:#294c67!important;border-color:#dce8f2!important}
 table{background:#fff!important;color:#294c67!important}th{background:#eaf3fa!important;color:#365d79!important}td{background:#fff!important;color:#36566f!important;border-color:#e4edf4!important}
+
+/* CODEX admin — compact Clue-inspired control center */
+body{max-width:1420px!important;padding:20px 24px 44px!important;font:14px/1.55 Arial,"Be Vietnam Pro",sans-serif!important}
+.admin-header{position:relative;align-items:center!important;padding:8px 0 20px!important;margin-bottom:18px!important;border-bottom:1px solid #dce5ec!important}
+.admin-header h1{font-size:26px!important;font-weight:650!important;letter-spacing:-.35px!important}
+.admin-header>div>.muted:first-child{font-size:10px!important;font-weight:700!important;letter-spacing:1.25px!important;color:#52748d!important}
+.admin-header-links{gap:6px!important}
+.admin-header-links a{padding:7px 10px!important;border-radius:3px!important;font-weight:600!important}
+.panel,section{border-radius:4px!important;padding:18px!important;margin:0 0 14px!important;box-shadow:0 1px 3px rgba(24,59,91,.035)!important}
+.section-heading{align-items:center!important}
+.section-heading h2,.panel>h2{font-size:17px!important;font-weight:650!important;margin:0 0 5px!important}
+.section-heading p{font-size:12px!important;margin:0!important}
+.toolbar{gap:7px!important;margin:12px 0!important;align-items:center!important}
+button{border-radius:3px!important;padding:9px 12px!important;font-size:12px!important;font-weight:650!important;box-shadow:none!important}
+button:hover:not(:disabled){filter:brightness(.96)!important;transform:translateY(-1px)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid rgba(40,121,189,.2)!important;outline-offset:2px!important}
+.admin-bank-summary{padding:10px 12px!important;background:#f7fafc!important;border:1px solid #e4ebf1!important;border-radius:3px!important}
+.admin-bank-summary>#admin-problem-count{font-size:13px!important;font-weight:650!important;color:#36566f!important}
+.admin-bank-filters{grid-template-columns:minmax(220px,1fr) minmax(180px,240px)!important;margin:12px 0!important}
+input:not([type=checkbox]),select,textarea{border-radius:3px!important;font-size:13px!important}
+textarea{line-height:1.55!important}
+#problem-bank-json-panel{background:#f8fafc!important;border-color:#dce8f2!important}
+#problem-bank-json-panel h3{font-size:14px!important}
+#problem-bank-json,#library-json,#test-json{font:12px/1.6 Consolas,monospace!important;tab-size:4}
+#test-editor-panel>p{font-size:12px!important}
+#test-editor-panel .toolbar[style*="align-items:end"]{display:flex!important;gap:10px!important}
+#test-editor-panel .toolbar[style*="align-items:end"]>div{flex:1 1 180px!important;min-width:0!important}
+#test-editor-panel .toolbar[style*="align-items:end"] input{margin-bottom:0!important}
+.statistics-heading{margin:-18px -18px 16px!important;padding:11px 16px!important;background:#344b5e!important}
+.statistics-heading h2{font-size:16px!important}
+.statistics-pie{max-width:250px!important}
+.statistics-total{font-size:15px!important;font-weight:650!important}
+#contest-management .problem-item{border-radius:3px!important}
+#contestCropStage{border-radius:3px!important}
+.message{font-size:12px!important}
+@media(max-width:700px){
+ body{padding:12px!important}
+ .admin-header{align-items:flex-start!important}
+ .admin-header h1{font-size:22px!important}
+ .admin-header-links{width:100%!important}
+ .admin-header-links a{flex:1 1 auto!important;text-align:center!important;justify-content:center!important}
+ .panel,section{padding:13px!important}
+ .admin-bank-filters{grid-template-columns:1fr!important}
+ .toolbar button{flex:1 1 auto!important}
+ #test-editor-panel .toolbar[style*="align-items:end"]>div{flex-basis:100%!important}
+ #problem-bank-json-panel{padding:12px!important}
+}
+
 </style><script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script><script>if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";</script>
 </head>
 <body>
