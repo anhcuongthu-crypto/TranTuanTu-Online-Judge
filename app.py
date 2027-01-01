@@ -4720,6 +4720,23 @@ Sitemap: https://trantuantu-online-judge.onrender.com/sitemap.xml
     )
     register_ai_routes(app, current_user, connect, app.config['DATABASE_PATH'])
 
+    # Nạp và kiểm tra ngân hàng bài một lần khi worker khởi động.
+    # Tránh để request đầu tiên (và các request đồng thời) phải đọc + validate
+    # toàn bộ problems.json, vốn có thể mất nhiều giây khi ngân hàng test lớn.
+    try:
+        _problem_bank_warm_started = time.perf_counter()
+        _warm_problem_bank = problems()
+        app.logger.info(
+            'Problem bank warmed at startup: %s problems in %.1f ms',
+            len(_warm_problem_bank),
+            (time.perf_counter() - _problem_bank_warm_started) * 1000
+        )
+    except Exception:
+        app.logger.exception(
+            'Không thể nạp trước ngân hàng bài khi khởi động; '
+            'API sẽ thử nạp khi có request.'
+        )
+
     # Khôi phục bài chờ có snapshot; không gửi lại job đã Processing khi restart.
     recover_pending(app)
     return app
