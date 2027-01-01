@@ -403,6 +403,49 @@ def validate_problem(p):
             raise ValueError('Mỗi subtask cần ít nhất một test.')
 
         for test in tests:
+            # Hỗ trợ test sinh theo mẫu để lưu các test cực đại gọn trong Git.
+            # Khi nạp bài, mẫu được bung thành input chuẩn trước khi chấm.
+            if isinstance(test, dict) and 'generated' in test and 'input' not in test:
+                spec = test.get('generated')
+                if not isinstance(spec, dict):
+                    raise ValueError('Cấu hình test sinh không hợp lệ.')
+                try:
+                    n = int(spec.get('n', 0))
+                    pattern = spec.get('pattern')
+                    step = int(spec.get('step', 1))
+                    seed = int(spec.get('seed', 0))
+                    overrides = spec.get('overrides', [])
+                    if (
+                        n <= 0 or n > 1000000
+                        or not isinstance(pattern, list) or not pattern
+                        or not isinstance(overrides, list)
+                    ):
+                        raise ValueError('Thông số test sinh nằm ngoài giới hạn.')
+                    override_map = {}
+                    for item in overrides:
+                        if not isinstance(item, list) or len(item) != 2:
+                            raise ValueError('Vị trí thay thế không hợp lệ.')
+                        pos, value = int(item[0]), int(item[1])
+                        if pos < 0 or pos >= n:
+                            raise ValueError('Vị trí thay thế vượt quá n.')
+                        override_map[pos] = value
+                    chunks = []
+                    chunk = []
+                    for idx in range(n):
+                        value = override_map.get(
+                            idx, pattern[(idx * step + seed) % len(pattern)]
+                        )
+                        chunk.append(str(value))
+                        if len(chunk) >= 10000:
+                            chunks.append(' '.join(chunk))
+                            chunk = []
+                    if chunk:
+                        chunks.append(' '.join(chunk))
+                    test['input'] = str(n) + '\\n' + ' '.join(chunks)
+                    del test['generated']
+                except (TypeError, ValueError, OverflowError) as exc:
+                    raise ValueError('Không thể sinh input cho test: ' + str(exc)) from exc
+
             if (
                 not isinstance(test, dict)
                 or not isinstance(test.get('input'), str)
