@@ -3255,6 +3255,13 @@ Sitemap: https://trantuantu-online-judge.onrender.com/sitemap.xml
             ).fetchone()
             if not contest:
                 return jsonify(error='Không tìm thấy cuộc thi.'), 404
+
+            state = contest_state(contest)
+            if state == 'upcoming':
+                return jsonify(error='Cuộc thi chưa bắt đầu.'), 403
+            if state == 'ended':
+                return jsonify(error='Cuộc thi đã kết thúc.'), 403
+
             member = db.execute(
     '''SELECT total_score FROM contest_problems
        WHERE contest_id=? AND problem_id=?''',
