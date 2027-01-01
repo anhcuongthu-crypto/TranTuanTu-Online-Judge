@@ -183,25 +183,25 @@ def save_problems(data, path):
             payload=payload
         )
 
-        # Sau khi gộp extra vào problems.json, xóa file bổ sung để
-        # lần đọc tiếp theo không nạp trùng các bài.
-        try:
-            extra_meta = github_request(
-                '/contents/data/problems_extra.json?ref=' + quote(branch, safe='')
-            )
-            if isinstance(extra_meta, dict) and extra_meta.get('sha'):
-                github_request(
-                    '/contents/data/problems_extra.json',
-                    method='DELETE',
-                    payload={
-                        'message': 'Merge extra problem bank into main bank',
-                        'sha': extra_meta['sha'],
-                        'branch': branch
-                    }
+        # Xóa các file bổ sung sau khi đã gộp vào problems.json.
+        for extra_name in ('problems_extra.json', 'problems_extra_bl_d.json'):
+            try:
+                extra_meta = github_request(
+                    '/contents/data/' + extra_name + '?ref=' + quote(branch, safe='')
                 )
-        except Exception as exc:
-            if '404' not in str(exc) and 'Not Found' not in str(exc):
-                raise
+                if isinstance(extra_meta, dict) and extra_meta.get('sha'):
+                    github_request(
+                        '/contents/data/' + extra_name,
+                        method='DELETE',
+                        payload={
+                            'message': 'Merge supplemental problem bank',
+                            'sha': extra_meta['sha'],
+                            'branch': branch
+                        }
+                    )
+            except Exception as exc:
+                if '404' not in str(exc) and 'Not Found' not in str(exc):
+                    raise
 
         # Kiểm tra dữ liệu đã lưu
         saved_data, _ = github_read_problems()
@@ -288,23 +288,24 @@ def github_read_problems():
     if not isinstance(data, list):
         raise ValueError('Problems JSON phải là danh sách.')
 
-    # Bài bổ sung được lưu ở file riêng để tránh vượt giới hạn payload
-    # khi cập nhật ngân hàng đề lớn.
-    try:
-        extra_meta = github_request('/contents/data/problems_extra.json?ref=' + branch)
-        if isinstance(extra_meta, dict) and extra_meta.get('sha'):
-            extra_content = extra_meta.get('content')
-            if extra_content and extra_meta.get('encoding') == 'base64':
-                extra_data = json.loads(base64.b64decode(extra_content).decode('utf-8-sig'))
-            else:
-                extra_raw = github_request('/contents/data/problems_extra.json?ref=' + branch, raw=True)
-                extra_data = json.loads(extra_raw.lstrip('\\ufeff')) if extra_raw else []
-            if not isinstance(extra_data, list):
-                raise ValueError('Problems extra JSON phải là danh sách.')
-            data.extend(extra_data)
-    except Exception as exc:
-        if '404' not in str(exc) and 'Not Found' not in str(exc):
-            raise
+    # Bài bổ sung được lưu ở các file riêng để tránh vượt giới hạn payload.
+    for extra_name in ('problems_extra.json', 'problems_extra_bl_d.json'):
+        try:
+            extra_path = '/contents/data/' + extra_name + '?ref=' + branch
+            extra_meta = github_request(extra_path)
+            if isinstance(extra_meta, dict) and extra_meta.get('sha'):
+                extra_content = extra_meta.get('content')
+                if extra_content and extra_meta.get('encoding') == 'base64':
+                    extra_data = json.loads(base64.b64decode(extra_content).decode('utf-8-sig'))
+                else:
+                    extra_raw = github_request('/contents/data/' + extra_name + '?ref=' + branch, raw=True)
+                    extra_data = json.loads(extra_raw.lstrip('\\ufeff')) if extra_raw else []
+                if not isinstance(extra_data, list):
+                    raise ValueError(extra_name + ' phải là danh sách.')
+                data.extend(extra_data)
+        except Exception as exc:
+            if '404' not in str(exc) and 'Not Found' not in str(exc):
+                raise
 
     ids = set()
     for problem in data:
@@ -433,17 +434,24 @@ def initialize_problem_file(app):
     # Merge bài bổ sung vào bản ngân hàng đề trên persistent disk ngay khi
     # khởi động. Nếu chỉ chờ background refresh, trang Khu bài tập có thể
     # trả về danh sách cũ trước khi GitHub được tải xong.
-    extra_source = Path(__file__).parent / 'data' / 'problems_extra.json'
-    if extra_source.exists():
-        try:
-            current = json.loads(target.read_text(encoding='utf-8-sig'))
-            extra = json.loads(extra_source.read_text(encoding='utf-8-sig'))
-            if isinstance(current, list) and isinstance(extra, list):
-                known_ids = {
-                    str(item.get('id', '')).strip()
-                    for item in current if isinstance(item, dict)
-                }
-                changed = False
+    extra_sources = [
+        Path(__file__).parent / 'data' / 'problems_extra.json',
+        Path(__file__).parent / 'data' / 'problems_extra_bl_d.json'
+    ]
+    try:
+        current = json.loads(target.read_text(encoding='utf-8-sig'))
+        if isinstance(current, list):
+            known_ids = {
+                str(item.get('id', '')).strip()
+                for item in current if isinstance(item, dict)
+            }
+            changed = False
+            for extra_source in extra_sources:
+                if not extra_source.exists():
+                    continue
+                extra = json.loads(extra_source.read_text(encoding='utf-8-sig'))
+                if not isinstance(extra, list):
+                    continue
                 for item in extra:
                     if not isinstance(item, dict):
                         continue
@@ -452,21 +460,18 @@ def initialize_problem_file(app):
                         current.append(item)
                         known_ids.add(pid)
                         changed = True
-                if changed:
-                    tmp = target.with_suffix(target.suffix + '.tmp')
-                    tmp.write_text(
-                        json.dumps(current, ensure_ascii=False, indent=2),
-                        encoding='utf-8'
-                    )
-                    tmp.replace(target)
-                    app.logger.info(
-                        'Merged supplemental problems into local bank: %s',
-                        len(extra)
-                    )
-        except Exception:
-            app.logger.exception(
-                'Không thể gộp problems_extra.json vào ngân hàng đề cục bộ.'
-            )
+            if changed:
+                tmp = target.with_suffix(target.suffix + '.tmp')
+                tmp.write_text(
+                    json.dumps(current, ensure_ascii=False, indent=2),
+                    encoding='utf-8'
+                )
+                tmp.replace(target)
+                app.logger.info('Merged supplemental problems into local bank.')
+    except Exception:
+        app.logger.exception(
+            'Không thể gộp các file bài tập bổ sung vào ngân hàng đề cục bộ.'
+        )
 def set_freopen_settings(p, old=None):
     old = old or {}
 
