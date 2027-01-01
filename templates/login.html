@@ -13,7 +13,7 @@
 
         <div class="language-switch auth-language-switch" aria-label="Language" data-i18n-aria-label="language_aria"><button type="button" class="lang-btn" data-lang="vi" title="Tiếng Việt" aria-label="Tiếng Việt">🇻🇳</button><button type="button" class="lang-btn" data-lang="en" title="English" aria-label="English">🇬🇧</button></div>
         <div class="auth-heading">
-            <span class="eyebrow">WELCOME TO OJ STUDIO</span>
+            <span class="eyebrow">WELCOME TO CODEX</span>
 
             <h1>
                 <span data-i18n="login_welcome">Chào mừng</span>
@@ -377,5 +377,27 @@
 .auth-divider::before,.auth-divider::after { background:#dce6ef !important; }
 .auth-back { color:#286da8 !important; }
 
+
+/* Final CODEX auth-page alignment */
+.auth-page{min-height:calc(100vh - 150px)!important;padding:34px 16px!important;background:transparent!important}
+.auth-container{max-width:430px!important}
+.auth-language-switch{display:flex!important;justify-content:center!important;margin:0 auto 16px!important}
+.auth-heading{margin-bottom:20px!important}
+.auth-heading .eyebrow{display:inline-block;padding:5px 9px;border:1px solid #dce7ef;border-radius:3px;background:#f7fafc;color:#58758b!important;font-size:10px!important;letter-spacing:1.2px!important;font-weight:700!important}
+.auth-heading h1{font-size:clamp(29px,5vw,38px)!important;letter-spacing:-.8px!important;margin:11px 0 8px!important}
+.auth-heading p{font-size:13px!important;line-height:1.7!important}
+.auth-card{padding:24px!important;border-radius:7px!important}
+.auth-tabs{gap:0!important;padding:3px!important;border:1px solid #e0e7ed!important;border-radius:5px!important;margin-bottom:21px!important}
+.auth-tab{padding:10px!important;border-radius:3px!important;font-size:13px!important}
+.auth-card h2{font-size:18px!important;font-weight:600!important}
+.auth-description{font-size:12px!important;line-height:1.6!important;margin-bottom:17px!important}
+.auth-card label{font-size:12px!important;margin:13px 0 6px!important}
+.auth-card input:not([type="hidden"]){padding:10px 12px!important;border-radius:4px!important;font-size:13px!important;min-height:39px!important}
+.auth-submit{min-height:39px!important;margin-top:18px!important;border-radius:4px!important;font-size:13px!important}
+.auth-divider{margin:18px 0!important;font-size:10px!important}
+.google-login{min-height:39px!important;border-radius:4px!important;font-size:13px!important}
+.auth-back{font-size:12px!important;margin-top:17px!important}
+#notice{font-size:12px!important;line-height:1.6!important}
+@media(max-width:480px){.auth-page{min-height:0!important;padding:22px 12px!important}.auth-card{padding:19px 16px!important}.auth-heading{margin-bottom:15px!important}}
 </style>
 {% endblock %}
