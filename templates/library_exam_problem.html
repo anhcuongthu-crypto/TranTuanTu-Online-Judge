@@ -13,6 +13,25 @@
 .lp-submit{display:block;text-align:center;background:#08718a;color:#fff;padding:12px;border-radius:5px;text-decoration:none}
 @media(max-width:900px){.lib-problem{grid-template-columns:1fr}.lib-problem aside{position:static}.lp-pdf{height:70vh;min-height:450px}}
 </style>
+<style id="codex-library-problem-clue-polish">
+.lib-problem{max-width:1420px!important;grid-template-columns:minmax(0,1fr) 285px!important;gap:22px!important;margin:18px auto 44px!important;padding:0 22px!important;color:#263445!important;font-family:Roboto,Arial,sans-serif!important}
+.lib-problem .lp-head{align-items:center!important;padding:0 0 13px!important;margin:0 0 16px!important;border-bottom:1px solid #e1e6ec!important}
+.lib-problem .lp-head h1{font-size:24px!important;font-weight:600!important;letter-spacing:-.3px!important;color:#263f55!important;line-height:1.35!important}
+.lib-problem .lp-head a{font-size:13px!important;color:#2878b8!important;white-space:nowrap}
+.lib-problem .lp-statement{padding:20px!important;margin:0 0 16px!important;background:#fff!important;border:1px solid #dfe5eb!important;border-radius:7px!important;color:#34495e!important;line-height:1.8!important;font-size:14px!important}
+.lib-problem .lp-statement h2{margin:0 0 14px!important;color:#263f55!important;font-size:19px!important}
+.lib-problem .lp-statement h3{margin:18px 0 7px!important;color:#344f67!important;font-size:15px!important}
+.lib-problem .lp-statement p{white-space:pre-line;overflow-wrap:anywhere;color:#526579!important}
+.lib-problem .lp-pdf{width:100%!important;height:calc(100vh - 260px)!important;min-height:560px!important;border:1px solid #dce4eb!important;border-radius:6px!important;background:#f4f6f8!important}
+.lib-problem aside{position:sticky!important;top:86px!important;padding:16px!important;background:#fff!important;border:1px solid #dce4eb!important;border-radius:7px!important;box-shadow:0 2px 8px rgba(25,45,70,.035)!important}
+.lib-problem .lp-submit{padding:10px 12px!important;background:#2878bd!important;border:1px solid #2878bd!important;border-radius:6px!important;color:#fff!important;font-size:13px!important;font-weight:600!important}
+.lib-problem .lp-side{padding:13px 2px!important;border-bottom:1px solid #e8edf1!important;color:#536779!important;font-size:13px!important;line-height:1.6!important}
+.lib-problem .lp-side strong{margin:0 0 5px!important;color:#344f67!important;font-size:12px!important}
+.lib-problem .lp-side:last-child{border-bottom:0!important}
+.lib-problem .lp-side a{color:#2878b8!important}
+@media(max-width:900px){.lib-problem{grid-template-columns:1fr!important;padding:0 12px!important}.lib-problem aside{position:static!important}.lib-problem .lp-pdf{height:70vh!important;min-height:430px!important}}
+@media(max-width:560px){.lib-problem .lp-head{align-items:flex-start!important;flex-direction:column!important}.lib-problem .lp-head h1{font-size:21px!important}.lib-problem .lp-statement{padding:14px!important}}
+</style>
 <div class="lib-problem">
  <main>
   <div class="lp-head"><h1>{{ problem.title }}</h1><a href="/library/{{ contest_id }}">← Quay lại đề thi</a></div>
