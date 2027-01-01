@@ -476,6 +476,62 @@ button.secondary,.secondary{background:#edf0f2!important;color:#526879!important
 }
 </style>
 
+<style id="codex-contest-detail-final">
+/* CODEX contest workspace — clean Clue-inspired layout */
+:root{color-scheme:light!important}
+html,body{background:#f4f6f8!important;color:#465766!important;font-family:Arial,"Be Vietnam Pro",sans-serif!important}
+header{position:sticky;top:0;z-index:20;min-height:54px;padding:10px max(18px,calc((100% - 1200px)/2))!important;background:#263b4b!important;border-bottom:1px solid #1b2d3a!important;box-shadow:none!important}
+.brand{font-size:18px!important;font-weight:700!important;color:#fff!important;letter-spacing:.2px}
+header a{color:#e8f0f5!important}
+.header-actions{gap:7px!important}
+main{max-width:1260px!important;margin:0 auto!important;padding:20px 18px 40px!important}
+.panel{min-width:0!important;margin-bottom:14px!important;padding:17px!important;border:1px solid #d4dce2!important;border-radius:3px!important;background:#fff!important;color:#465766!important;box-shadow:none!important}
+h1{font-size:25px!important;font-weight:600!important;letter-spacing:-.3px!important;color:#344b5e!important}
+h2{font-size:17px!important;font-weight:600!important;color:#40596d!important}
+h3{font-size:14px!important;color:#40596d!important}
+.muted,.empty{color:#788693!important;font-size:12px!important;line-height:1.65!important}
+a{color:#3975a6!important}
+.grid{grid-template-columns:minmax(0,1.45fr) minmax(300px,1fr)!important;gap:14px!important}
+.problem{margin:0!important;padding:12px 8px!important;border-bottom:1px solid #e2e7eb!important;border-radius:0!important;background:#fff!important}
+.problem:hover{background:#f5f8fa!important}
+.problem h3{font-size:13px!important;margin:0 0 4px!important}
+.score{color:#3975a6!important;font-size:12px!important}
+.badge{padding:4px 8px!important;border:1px solid #d7e3eb!important;border-radius:3px!important;background:#eef4f8!important;color:#3975a6!important;font-size:11px!important}
+label{font-size:12px!important;color:#40596d!important}
+input,select,textarea{width:100%!important;min-width:0!important;padding:10px 11px!important;margin:6px 0 13px!important;border:1px solid #cbd5dc!important;border-radius:3px!important;background:#fff!important;color:#405366!important;font:13px Arial,sans-serif!important;color-scheme:light!important}
+input:focus,select:focus,textarea:focus{outline:0!important;border-color:#6b9cbd!important;box-shadow:0 0 0 2px rgba(57,117,166,.12)!important}
+textarea{min-height:180px!important;line-height:1.55!important}
+button{margin:2px!important;padding:9px 12px!important;border:1px solid #526f83!important;border-radius:3px!important;background:#526f83!important;color:#fff!important;font-size:12px!important;font-weight:600!important}
+button.secondary{background:#fff!important;color:#526879!important;border-color:#cbd5dc!important}
+button:disabled{opacity:.55!important}
+.table-wrap{overflow-x:auto!important;border:1px solid #dce2e7!important}
+table{width:100%!important;min-width:520px!important;border-collapse:collapse!important;background:#fff!important;font-size:12px!important}
+th{background:#344b5e!important;color:#fff!important;font-weight:600!important}
+th,td{padding:10px 9px!important;border-bottom:1px solid #e0e6eb!important}
+tbody tr:hover{background:#f4f8fa!important}
+.status-pill{padding:4px 7px!important;border-radius:3px!important;font-size:11px!important}
+.status-ac,.status-accepted{background:#e8f5ed!important;color:#26734a!important}
+.status-wa,.status-wrong{background:#fff0f1!important;color:#b42335!important}
+.status-pending,.status-running{background:#fff5df!important;color:#875b00!important}
+.status-ce{background:#fff1e8!important;color:#a14a17!important}
+.editbox{padding:13px!important;border:1px solid #dce3e9!important;border-radius:3px!important;background:#f8fafb!important}
+.subtask-table{border:1px solid #dce2e7!important;border-radius:3px!important}
+.subtask-table th{background:#344b5e!important}
+.subtask-condition{font-size:12px!important;color:#536b7d!important}
+#problemDetail{scroll-margin-top:75px!important}
+#problemDetail pre,#problemDetail code{max-width:100%;overflow-x:auto;background:#f3f6f8!important;color:#344e65!important}
+@media(max-width:760px){
+ header{position:static!important;padding:12px 14px!important}
+ main{padding:12px 10px 28px!important}
+ .grid{grid-template-columns:minmax(0,1fr)!important}
+ .panel{padding:13px!important}
+ h1{font-size:22px!important}
+ .header-actions{width:100%!important}
+ .header-actions>*{flex:1 1 auto!important}
+ .problem{align-items:flex-start!important}
+ .subtask-table{overflow-x:auto!important}
+}
+</style>
 </head>
 
 <body data-contest-id="{{ contest_id|default('', true) }}">
