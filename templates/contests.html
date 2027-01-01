@@ -777,6 +777,35 @@
 .contest-page .contest-admin{margin-top:26px!important;border:1px solid #d6dce1!important;border-radius:3px!important;background:#fff!important;box-shadow:none!important}
 .contest-page .contest-admin h2{font-size:19px!important;font-weight:400!important;color:#34495e!important}
 @media(max-width:680px){.contest-page{width:calc(100% - 20px)!important;margin:14px auto!important}.contest-page .clue-contest-toolbar{align-items:stretch!important;flex-direction:column!important}.contest-page .clue-contest-search{width:100%!important}.contest-page .contest-heading h2{font-size:21px!important}}
+
+/* Final usability pass: contest list */
+.contest-page .contest-heading{gap:12px!important}
+.contest-page .contest-heading button:focus-visible,
+.contest-page .clue-filter:focus-visible,
+.contest-page .clue-contest-search:focus-visible,
+.contest-page .contest-open-link:focus-visible{outline:3px solid rgba(40,121,168,.22)!important;outline-offset:2px!important}
+.contest-page .clue-contest-search{box-sizing:border-box!important;min-height:36px!important}
+.contest-page .clue-filter{cursor:pointer!important;transition:background .12s,border-color .12s!important}
+.contest-page .clue-filter:not(.active):hover{background:#f1f5f7!important;color:#244b68!important}
+.contest-page .clue-contest-table td{line-height:1.5!important}
+.contest-page .contest-list-title{display:inline-block!important;overflow-wrap:anywhere!important}
+.contest-page .contest-list-description{max-width:620px!important;overflow-wrap:anywhere!important}
+.contest-page .contest-open-link{min-width:68px!important;text-align:center!important;transition:background .12s,border-color .12s!important}
+.contest-page .contest-open-link:hover{border-color:#9eb5c5!important;background:#edf4f8!important}
+.contest-page .clue-table-empty{border:1px solid #d6dce1!important;border-top:0!important;padding:36px 16px!important;font-size:13px!important}
+.contest-page .contest-admin{padding:18px!important}
+.contest-page .contest-checkitem{display:flex!important;align-items:flex-start!important;gap:9px!important;padding:8px 10px!important;border-bottom:1px solid #e7ecef!important;font-size:13px!important;line-height:1.5!important}
+.contest-page .contest-checkitem:hover{background:#f5f8fa!important}
+.contest-page .contest-checkitem input{flex:0 0 auto!important;margin:2px 0 0!important;accent-color:#3975a6!important}
+@media(max-width:680px){
+ .contest-page .contest-heading{align-items:flex-start!important;flex-wrap:wrap!important}
+ .contest-page .contest-heading button{margin-left:auto!important}
+ .contest-page .clue-contest-filters{width:100%!important;overflow-x:auto!important;flex-wrap:nowrap!important}
+ .contest-page .clue-filter{white-space:nowrap!important;padding:9px 10px!important}
+ .contest-page .clue-contest-table{min-width:650px!important}
+ .contest-page .contest-admin{padding:13px!important}
+}
+
 </style>
 <script>
 const $ = id => document.getElementById(id);
