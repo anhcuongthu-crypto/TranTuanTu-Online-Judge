@@ -441,7 +441,7 @@ def validate_problem(p):
                             chunk = []
                     if chunk:
                         chunks.append(' '.join(chunk))
-                    test['input'] = str(n) + '\\n' + ' '.join(chunks)
+                    test['input'] = str(n) + '\n' + ' '.join(chunks)
                     del test['generated']
                 except (TypeError, ValueError, OverflowError) as exc:
                     raise ValueError('Không thể sinh input cho test: ' + str(exc)) from exc
