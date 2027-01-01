@@ -479,6 +479,39 @@
         return value;
     }
 
+    function formatScoreRatio(score, maxScore) {
+        if (score === null || score === undefined || maxScore === null || maxScore === undefined ||
+            score === '' || maxScore === '') {
+            return String(formatValue(score, 0)) + '/' + String(formatValue(maxScore, 0));
+        }
+
+        const a = Number(score);
+        const b = Number(maxScore);
+        if (!Number.isFinite(a) || !Number.isFinite(b)) {
+            return String(score) + '/' + String(maxScore);
+        }
+
+        // Reduce decimal scores to the simplest integer ratio (e.g. 0.125/0.125 -> 1/1).
+        let digits = 0;
+        const as = String(score);
+        const bs = String(maxScore);
+        if (as.includes('.')) digits = Math.max(digits, as.split('.')[1].length);
+        if (bs.includes('.')) digits = Math.max(digits, bs.split('.')[1].length);
+        digits = Math.min(digits, 8);
+        const scale = Math.pow(10, digits);
+        let x = Math.round(a * scale);
+        let y = Math.round(b * scale);
+        if (x === 0 && y === 0) return '0/0';
+        let p = Math.abs(x), q = Math.abs(y);
+        while (q) {
+            const r = p % q;
+            p = q;
+            q = r;
+        }
+        const divisor = p || 1;
+        return String(x / divisor) + '/' + String(y / divisor);
+    }
+
     function formatTestTime(value, status) {
         if (value === null || value === undefined || value === '') return '—';
         const seconds = Number(value);
@@ -541,8 +574,7 @@
                         '<strong class="' + statusClass + '">' + escapeHTML(statusText) + '</strong> ' +
                         '<span class="clue-case-resource">[' + escapeHTML(timeText) + ', ' +
                         escapeHTML(memoryText) + ']</span> ' +
-                        '<span class="clue-case-score">(' + escapeHTML(earned) + '/' +
-                        escapeHTML(maximum) + ')</span></div>';
+                        '<span class="clue-case-score">(' + escapeHTML(formatScoreRatio(earned, maximum)) + ')</span></div>';
 
                     if (test.message || test.error) {
                         html += '<div class="clue-case-message">' +
@@ -564,8 +596,7 @@
                     '<span class="clue-case-resource">[' +
                     escapeHTML(formatTestTime(item.time ?? item.time_ms, status)) + ', ' +
                     escapeHTML(formatTestMemory(item.memory ?? item.memory_kb)) + ']</span> ' +
-                    '<span class="clue-case-score">(' + escapeHTML(formatValue(item.score, 0)) +
-                    '/' + escapeHTML(formatValue(item.max_score, 0)) + ')</span></div></section>';
+                    '<span class="clue-case-score">(' + escapeHTML(formatScoreRatio(item.score ?? 0, item.max_score ?? 0)) + ')</span></div></section>';
                 return;
             }
 
