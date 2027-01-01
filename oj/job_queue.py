@@ -330,7 +330,10 @@ def _build_progress_details(problem, results):
     total = 0
     offset = 0
 
-    scoring_mode = str(problem.get('scoring_mode', 'partial')).lower()
+    # Default scoring follows VNOI-style subtasks: a subtask earns its
+    # points only when every test in that subtask is Accepted. Legacy
+    # per-test scoring remains available when explicitly requested.
+    scoring_mode = str(problem.get('scoring_mode', 'subtask')).lower()
 
     for st in problem.get('subtasks', []):
         tests = st.get('tests', [])
@@ -370,8 +373,12 @@ def _build_progress_details(problem, results):
                 'message': str(message)[:1000]
             })
 
-        # Partial scoring: award the sum of individually accepted test scores.
-        awarded_score = subtask_score
+        if scoring_mode in ('test', 'partial', 'legacy'):
+            awarded_score = subtask_score
+        else:
+            awarded_score = (
+                subtask_max_score if all_accepted else Decimal('0')
+            )
         score_parts.append(awarded_score)
         details.append({
             'subtask': st.get('id'),
