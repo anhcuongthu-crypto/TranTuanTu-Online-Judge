@@ -17,20 +17,48 @@ async function api(url, opts = {}) {
     }
 
     const request = (async () => {
-        const r = await fetch(url, {
-            credentials: 'same-origin',
-            ...opts,
-            headers
-        });
+        let r;
+        const retryable = method === 'GET';
+        for (let attempt = 0; ; attempt++) {
+            try {
+                r = await fetch(url, {
+                    credentials: 'same-origin',
+                    ...opts,
+                    headers
+                });
+            } catch (error) {
+                if (!retryable || attempt >= 2) throw error;
+                await new Promise(resolve => setTimeout(resolve, 450 * (attempt + 1)));
+                continue;
+            }
+
+            // Render may briefly return its gateway page while a free instance
+            // wakes up or restarts. Retry safe GET requests, never POST/DELETE.
+            if (retryable && [502, 503, 504].includes(r.status) && attempt < 2) {
+                await new Promise(resolve => setTimeout(resolve, 450 * (attempt + 1)));
+                continue;
+            }
+            break;
+        }
 
         let data = {};
-
-        try {
-            data = await r.json();
-        } catch {}
+        const contentType = r.headers.get('content-type') || '';
+        if (contentType.includes('application/json')) {
+            try {
+                data = await r.json();
+            } catch {}
+        } else if (!r.ok) {
+            // Do not leak Render's full HTML error page into the UI.
+            try { await r.text(); } catch {}
+        }
 
         if (!r.ok) {
-            throw Error(data.error || `HTTP ${r.status}`);
+            const message = data.error || (
+                [502, 503, 504].includes(r.status)
+                    ? 'Máy chủ đang khởi động hoặc tạm thời quá tải (HTTP ' + r.status + '). Hãy thử lại sau vài giây.'
+                    : 'Máy chủ trả về lỗi HTTP ' + r.status + '.'
+            );
+            throw Error(message);
         }
 
         return data;
