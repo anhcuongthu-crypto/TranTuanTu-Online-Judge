@@ -1,7 +1,7 @@
 
 {% extends 'base.html' %}
 
-{% block title %}Chi tiết bài nộp #{{ submission_id }} — OJ Studio{% endblock %}
+{% block title %}Chi tiết bài nộp #{{ submission_id }} — CODEX{% endblock %}
 
 {% block content %}
 <style>
@@ -242,6 +242,30 @@
   .submission-detail .clue-case { font-size: 13px; }
   .submission-detail .clue-case-resource { margin-left: 3px; }
 }
+
+/* CODEX / Clue-inspired submission workspace */
+.submission-detail{max-width:1120px!important;padding:14px 0 42px!important;color:#40566a!important}
+.submission-detail>.eyebrow{display:inline-block;padding:5px 8px;border:1px solid #dce5ec;background:#f7f9fb;border-radius:3px;letter-spacing:1px!important;font-size:10px!important}
+.submission-detail>h1{font-size:25px!important;font-weight:600!important;letter-spacing:-.3px!important;margin:10px 0 5px!important}
+.submission-detail>p.muted{font-size:13px!important;margin:0 0 17px!important}
+.submission-detail .summary{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important}
+.submission-detail .panel{border-radius:4px!important;padding:16px!important;margin-top:12px!important;box-shadow:none!important}
+.submission-detail .summary .panel{margin:0!important;min-height:94px}
+.submission-detail .stat-label{font-size:12px!important}
+.submission-detail .stat-value{font-size:22px!important;margin-top:8px!important}
+.submission-detail .status{border-radius:3px!important;padding:5px 9px!important;font-size:12px!important}
+.submission-detail .panel>strong{display:block;color:#344e65!important;font-size:14px!important;margin-bottom:7px}
+.submission-detail .panel h2{font-size:17px!important;font-weight:600!important;margin:0 0 12px!important;padding-bottom:9px!important;border-bottom:1px solid #e5ebf0}
+.submission-detail .progress{height:7px!important;border-radius:2px!important}
+.submission-detail .progress-label{font-size:12px!important;color:#71869a!important}
+.submission-detail .clue-subtask{border-top:1px solid #e8edf1!important;padding-top:7px!important;margin-top:9px!important}
+.submission-detail .clue-subtask-head{font-size:13px!important}
+.submission-detail .clue-case{font-size:13px!important;line-height:1.55!important}
+.submission-detail .actions{gap:7px!important;margin-top:15px!important}
+.submission-detail .btn{border-radius:3px!important;padding:9px 12px!important;font-size:12px!important}
+.submission-detail .btn-primary{background:#526f83!important;border-color:#526f83!important}
+.submission-detail #source-code{border-radius:3px!important;font:13px/1.6 Consolas,monospace!important;max-height:620px}
+@media(max-width:640px){.submission-detail{padding:8px 0 28px!important}.submission-detail .summary{grid-template-columns:1fr!important}.submission-detail .summary .panel{min-height:0}.submission-detail>h1{font-size:21px!important}.submission-detail .panel{padding:13px!important}.submission-detail .actions .btn{flex:1 1 auto;text-align:center}}
 </style>
 
 <div class="submission-detail">
