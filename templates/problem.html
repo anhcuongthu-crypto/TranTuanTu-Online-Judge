@@ -2,45 +2,8 @@
 {% extends 'base.html' %}
 
 {% block title %}{{ problem.id }} · {{ problem.title }} — CODEX
-<style id="codex-clueoj-problem-page">
-/* Flat, readable problem workspace inspired by competitive-programming OJs. */
-.problem-detail-layout{grid-template-columns:minmax(0,1fr) 292px!important;gap:16px!important;align-items:start!important}
-.problem-detail-layout .problem-hero,
-.problem-detail-layout .problem-content,
-.problem-detail-layout .problem-sidebar .glass-card{
-  background:#fff!important;color:#35495b!important;border:1px solid #d7dfe6!important;
-  border-radius:4px!important;box-shadow:none!important
-}
-.problem-detail-layout .problem-hero{padding:20px 22px!important;margin-bottom:14px!important}
-.problem-detail-layout .problem-hero::after{display:none!important}
-.problem-detail-layout .problem-hero h1{font-size:25px!important;font-weight:600!important;letter-spacing:-.35px!important;color:#263f55!important}
-.problem-detail-layout .problem-title-row{gap:10px!important}
-.problem-detail-layout .problem-meta{gap:7px!important;margin:10px 0 13px!important}
-.problem-detail-layout .problem-meta .pill{border-radius:3px!important;font-size:11px!important}
-.problem-detail-layout .problem-content{padding:18px 20px!important;margin:0 0 14px!important}
-.problem-detail-layout .problem-content h2{font-size:18px!important;font-weight:600!important;color:#344d62!important;border-bottom:1px solid #e4e9ed!important;padding-bottom:9px!important;margin:0 0 13px!important}
-.problem-detail-layout .statement{color:#3f5263!important;font-size:14px!important;line-height:1.8!important}
-.problem-detail-layout .sample-grid{gap:12px!important}
-.problem-detail-layout .sample-grid pre,
-.problem-detail-layout .subtask-row{
-  background:#f7f9fb!important;border:1px solid #e0e6eb!important;border-radius:3px!important;
-  color:#40586b!important
-}
-.problem-detail-layout .sample-grid pre{padding:12px!important;font:13px/1.65 Consolas,monospace!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important}
-.problem-detail-layout .subtask-row{padding:11px 13px!important;margin:7px 0!important}
-.problem-detail-layout .problem-sidebar{gap:12px!important}
-.problem-detail-layout .problem-sidebar .glass-card{padding:15px!important}
-.problem-detail-layout .problem-sidebar h3{font-size:16px!important;color:#344d62!important;border-bottom:1px solid #e4e9ed!important;padding-bottom:9px!important}
-.problem-detail-layout .problem-action{border-radius:4px!important;min-height:38px!important}
-.problem-detail-layout .problem-info-row{border-bottom:1px solid #e8edf1!important;padding:9px 0!important}
-.problem-detail-layout .problem-info-row span{color:#788896!important;opacity:1!important}
-.problem-detail-layout .problem-info-row strong{color:#40586b!important}
-.problem-detail-layout .recent-submission-item{border-radius:3px!important;background:#fafcfd!important;border-color:#e0e6eb!important}
-@media(max-width:900px){.problem-detail-layout{grid-template-columns:minmax(0,1fr)!important}.problem-detail-layout .problem-sidebar{position:static!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}}
-@media(max-width:560px){.problem-detail-layout .problem-hero,.problem-detail-layout .problem-content{padding:14px!important}.problem-detail-layout .problem-hero h1{font-size:21px!important}.problem-detail-layout .problem-sidebar{grid-template-columns:1fr!important}}
-</style>
-
 {% endblock %}
+
 {% block meta_description %}{{ problem.title }} — bài tập {{ problem.category }} trên CODEX. Đọc đề, xem dữ liệu vào ra, ví dụ và luyện giải bằng C++ trực tuyến.{% endblock %}
 
 {% block content %}
@@ -1184,5 +1147,43 @@
     loadSubmissions();
 })();
 </script>
+
+<style id="codex-clueoj-problem-page">
+/* Flat, readable problem workspace inspired by competitive-programming OJs. */
+.problem-detail-layout{grid-template-columns:minmax(0,1fr) 292px!important;gap:16px!important;align-items:start!important}
+.problem-detail-layout .problem-hero,
+.problem-detail-layout .problem-content,
+.problem-detail-layout .problem-sidebar .glass-card{
+  background:#fff!important;color:#35495b!important;border:1px solid #d7dfe6!important;
+  border-radius:4px!important;box-shadow:none!important
+}
+.problem-detail-layout .problem-hero{padding:20px 22px!important;margin-bottom:14px!important}
+.problem-detail-layout .problem-hero::after{display:none!important}
+.problem-detail-layout .problem-hero h1{font-size:25px!important;font-weight:600!important;letter-spacing:-.35px!important;color:#263f55!important}
+.problem-detail-layout .problem-title-row{gap:10px!important}
+.problem-detail-layout .problem-meta{gap:7px!important;margin:10px 0 13px!important}
+.problem-detail-layout .problem-meta .pill{border-radius:3px!important;font-size:11px!important}
+.problem-detail-layout .problem-content{padding:18px 20px!important;margin:0 0 14px!important}
+.problem-detail-layout .problem-content h2{font-size:18px!important;font-weight:600!important;color:#344d62!important;border-bottom:1px solid #e4e9ed!important;padding-bottom:9px!important;margin:0 0 13px!important}
+.problem-detail-layout .statement{color:#3f5263!important;font-size:14px!important;line-height:1.8!important}
+.problem-detail-layout .sample-grid{gap:12px!important}
+.problem-detail-layout .sample-grid pre,
+.problem-detail-layout .subtask-row{
+  background:#f7f9fb!important;border:1px solid #e0e6eb!important;border-radius:3px!important;
+  color:#40586b!important
+}
+.problem-detail-layout .sample-grid pre{padding:12px!important;font:13px/1.65 Consolas,monospace!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important}
+.problem-detail-layout .subtask-row{padding:11px 13px!important;margin:7px 0!important}
+.problem-detail-layout .problem-sidebar{gap:12px!important}
+.problem-detail-layout .problem-sidebar .glass-card{padding:15px!important}
+.problem-detail-layout .problem-sidebar h3{font-size:16px!important;color:#344d62!important;border-bottom:1px solid #e4e9ed!important;padding-bottom:9px!important}
+.problem-detail-layout .problem-action{border-radius:4px!important;min-height:38px!important}
+.problem-detail-layout .problem-info-row{border-bottom:1px solid #e8edf1!important;padding:9px 0!important}
+.problem-detail-layout .problem-info-row span{color:#788896!important;opacity:1!important}
+.problem-detail-layout .problem-info-row strong{color:#40586b!important}
+.problem-detail-layout .recent-submission-item{border-radius:3px!important;background:#fafcfd!important;border-color:#e0e6eb!important}
+@media(max-width:900px){.problem-detail-layout{grid-template-columns:minmax(0,1fr)!important}.problem-detail-layout .problem-sidebar{position:static!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:560px){.problem-detail-layout .problem-hero,.problem-detail-layout .problem-content{padding:14px!important}.problem-detail-layout .problem-hero h1{font-size:21px!important}.problem-detail-layout .problem-sidebar{grid-template-columns:1fr!important}}
+</style>
 
 {% endblock %}
