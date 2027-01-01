@@ -1300,6 +1300,42 @@ const response = await fetch(
  .submissions-page .submission-list-table tbody tr.submission-row{grid-template-columns:76px minmax(0,1fr)!important}
  .submissions-page .submission-list-table tbody tr.submission-row .submission-time-cell{grid-column:2!important}
 }
+
+/* CODEX Clue-inspired submission center */
+.submissions-page{max-width:1260px!important;margin:18px auto 44px!important;padding:0 20px 40px!important;color:#40596e!important;font-family:Roboto,Arial,sans-serif!important}
+.submissions-page .submissions-header{align-items:center!important;margin:0 0 18px!important;padding:0 0 14px!important;border-bottom:1px solid #e0e7ed!important}
+.submissions-page .eyebrow{color:#71889b!important;font-size:11px!important;letter-spacing:1.3px!important;font-weight:700!important}
+.submissions-page .submissions-header h1{margin:5px 0!important;color:#244762!important;font-size:26px!important;font-weight:600!important;letter-spacing:-.3px!important}
+.submissions-page .muted{color:#778b9b!important;font-size:13px!important;line-height:1.65!important}
+.submissions-page .action-button{min-height:35px!important;padding:8px 13px!important;background:#fff!important;border:1px solid #cbd8e3!important;border-radius:5px!important;color:#286da8!important;font-size:12px!important;font-weight:600!important}
+.submissions-page .submission-main,.submissions-page .submission-sidebar{min-width:0!important}
+.submissions-page .submission-list-heading{margin:0 0 10px!important}
+.submissions-page .submission-list-heading h2{margin:0 0 4px!important;color:#2e4e68!important;font-size:17px!important;font-weight:600!important}
+.submissions-page .submission-list-card,.submissions-page .side-panel{overflow:hidden!important;background:#fff!important;border:1px solid #dce5ec!important;border-radius:7px!important;box-shadow:0 2px 8px rgba(28,55,78,.035)!important}
+.submissions-page .submission-list-table{width:100%!important;border-collapse:collapse!important;background:#fff!important}
+.submissions-page .submission-list-table thead th{padding:11px 13px!important;background:#f2f6f9!important;border-bottom:1px solid #dce5ec!important;color:#536b7e!important;font-size:12px!important;font-weight:700!important;text-align:left!important}
+.submissions-page .submission-list-table tbody td{padding:12px 13px!important;background:#fff!important;border-bottom:1px solid #e8edf1!important;color:#526a7e!important;font-size:13px!important}
+.submissions-page .submission-list-table tbody tr:hover td{background:#f8fbfd!important}
+.submissions-page .submission-list-table a{color:#286da8!important;font-weight:600!important}
+.submissions-page .side-panel h2{margin:0!important;padding:12px 14px!important;background:#f2f6f9!important;border-bottom:1px solid #dce5ec!important;color:#405c73!important;font-size:14px!important;font-weight:600!important}
+.submissions-page .side-panel-content{padding:14px!important}
+.submissions-page .side-panel-content label{display:block!important;margin:0 0 6px!important;color:#62788a!important;font-size:12px!important;font-weight:600!important}
+.submissions-page .side-panel-content input,.submissions-page .side-panel-content select{width:100%!important;min-height:35px!important;margin:0 0 12px!important;padding:7px 9px!important;background:#fff!important;border:1px solid #cbd6df!important;border-radius:5px!important;color:#40596e!important;font-size:12px!important}
+.submissions-page .filter-submit{min-height:35px!important;padding:8px 14px!important;background:#2878b8!important;border:1px solid #2878b8!important;border-radius:5px!important;color:#fff!important;font-size:12px!important;font-weight:600!important}
+.submissions-page .stats-content{padding:14px!important;background:#fff!important}
+.submissions-page .stat-legend span{color:#63798a!important;font-size:12px!important}
+.submissions-page .accepted-rate{padding-top:10px!important;border-top:1px solid #e6ebef!important;color:#62798b!important}
+.submissions-page .accepted-rate strong{color:#238354!important}
+.submissions-page .list-footer{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;flex-wrap:wrap!important;padding:10px 13px!important;background:#fafcfd!important;border-top:1px solid #e3e9ee!important;color:#718597!important;font-size:12px!important}
+.submissions-page .pagination-tools{display:flex!important;align-items:center!important;gap:8px!important}
+.submissions-page .pagination-tools select,.submissions-page .page-button{min-height:29px!important;padding:4px 8px!important;background:#fff!important;border:1px solid #cbd6df!important;border-radius:4px!important;color:#526c80!important;font-size:12px!important}
+.submissions-page .page-button:disabled{opacity:.45!important}
+.submissions-page .code-dialog{background:#fff!important;border:1px solid #dce5ec!important;border-radius:8px!important;box-shadow:0 16px 55px rgba(20,42,62,.2)!important}
+.submissions-page .code-header{background:#f2f6f9!important;border-bottom:1px solid #dce5ec!important}
+.submissions-page .code-header h2{color:#34546e!important;font-size:16px!important}
+.submissions-page .code-content{background:#f6f8fa!important;color:#344d63!important}
+@media(max-width:900px){.submissions-page{padding:0 12px 30px!important}.submissions-page .submissions-layout{grid-template-columns:minmax(0,1fr)!important}.submissions-page .submission-sidebar{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}.submissions-page .stats-panel{min-width:0!important}}
+@media(max-width:600px){.submissions-page{padding:0 8px 26px!important}.submissions-page .submissions-header h1{font-size:21px!important}.submissions-page .submission-sidebar{grid-template-columns:1fr!important}.submissions-page .submission-list-table{min-width:520px!important}.submissions-page .table-scroll{overflow-x:auto!important}}
 </style>
 
 {% endblock %}
