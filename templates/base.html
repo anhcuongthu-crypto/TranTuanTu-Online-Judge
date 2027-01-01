@@ -1206,5 +1206,47 @@ html.theme-light .mobile-nav-toggle{background:#f3f8fc!important;color:#245b7e!i
 </style>
 
 
+
+<style id="codex-clueoj-redesign">
+/* CODEX OJ — unified Clue-inspired interface, implemented independently. */
+:root{color-scheme:light!important;--oj-bg:#f5f7fa;--oj-surface:#fff;--oj-line:#e1e6ec;--oj-ink:#202b38;--oj-muted:#718096;--oj-accent:#2878c7;--oj-accent-soft:#eaf3fc}
+html,html.theme-dark,html.theme-light{background:#f5f7fa!important;color-scheme:light!important}
+body{background:#f5f7fa!important;background-image:none!important;color:#263445!important;font-family:Inter,Roboto,"Segoe UI",sans-serif!important}
+body:before,body:after,.ambient{display:none!important}
+.topbar{position:sticky!important;top:0!important;z-index:1000!important;display:flex!important;gap:20px!important;align-items:center!important;min-height:66px!important;padding:10px max(22px,calc((100% - 1320px)/2))!important;background:#fff!important;color:#263445!important;border:0!important;border-bottom:1px solid #e4e9ef!important;box-shadow:0 2px 8px rgba(25,45,70,.045)!important}
+.topbar .brand{color:#1d3348!important;font-size:20px!important;font-weight:800!important;letter-spacing:-.4px!important}
+.topbar .brand-mark{display:inline-grid!important;place-items:center!important;width:34px!important;height:34px!important;margin-right:8px!important;border-radius:9px!important;background:#2878c7!important;color:white!important}
+.topbar .brand small{color:#8795a5!important;font-size:9px!important;letter-spacing:1.3px!important}
+.topbar nav.clue-nav{display:flex!important;align-items:center!important;gap:4px!important;flex-wrap:wrap!important}
+.topbar nav.clue-nav>a{padding:9px 11px!important;border-radius:7px!important;color:#526274!important;font-size:13px!important;font-weight:600!important;text-decoration:none!important;white-space:nowrap!important}
+.topbar nav.clue-nav>a:hover,.topbar nav.clue-nav>a[aria-current=page]{background:#edf4fb!important;color:#216cae!important}
+.topbar .language-switch,.topbar .theme-switch{gap:4px!important}
+.topbar .lang-btn,.topbar .theme-btn{background:#fff!important;color:#5d6c7c!important;border:1px solid #e1e7ee!important;border-radius:7px!important;box-shadow:none!important}
+.topbar .top-user{color:#526274!important;font-size:13px!important}
+#main-content{width:min(1320px,calc(100% - 40px))!important;max-width:1320px!important;margin:26px auto 48px!important;padding:0!important;background:transparent!important;color:#263445!important}
+#main-content :is(h1,h2,h3,h4,h5,strong,label,th){color:#24364a!important}
+#main-content :is(p,small,.muted,.description,.eyebrow,.stat-label){color:#718096!important}
+#main-content :is(.panel,.card,.glass-card,.section,.box,.modal-content,.editbox,.contest-hero,.contest-stat,.contest-card,.contest-admin,.my-progress-card,.home-shortcut-card,.workflow-step,.profile-card,.leaderboard-card,.library-card,.exam-question-card,.problem-card,.submission-card,.table-wrap,.table-container,.problemset-table-wrap,#contestHeader,#contestInfo,#problems,#leaderboard,#contestSubmissions,#problemDetailPanel){background:#fff!important;color:#263445!important;border:1px solid #e1e6ec!important;border-radius:9px!important;box-shadow:0 2px 8px rgba(25,45,70,.035)!important}
+#main-content :is(.contest-hero,.problemset-hero,.my-progress-card){background:linear-gradient(120deg,#fff,#f5f9fd)!important}
+#main-content :is(input,select,textarea){background:#fff!important;color:#263445!important;border:1px solid #d5dde6!important;border-radius:6px!important;box-shadow:none!important}
+#main-content :is(input,select,textarea):focus{outline:2px solid #c6def5!important;border-color:#6aa5d8!important}
+#main-content :is(button,.button){border-radius:6px!important;box-shadow:none!important}
+#main-content a{color:#2675b9}
+#main-content a:hover{color:#145b99}
+#main-content table{background:#fff!important;color:#34465a!important;border-color:#e2e7ed!important}
+#main-content th{background:#f3f6f9!important;color:#42566b!important}
+#main-content td,#main-content th{border-color:#e5e9ef!important}
+#main-content pre,#main-content code,.CodeMirror,.monaco-editor,.cm-editor{color:inherit}
+#main-content pre{background:#f5f7fa!important;border:1px solid #e2e7ed!important;border-radius:7px!important}
+#main-content .status.ac,#main-content .accepted{background:#eaf7ef!important;color:#21834c!important}
+#main-content .status.wa,#main-content .wrong-answer{background:#fff0f0!important;color:#c23e45!important}
+footer{background:#fff!important;color:#758397!important;border-top:1px solid #e3e8ee!important;box-shadow:none!important}
+footer .footer-brand{color:#263b50!important}
+.mobile-nav-toggle{background:#f4f7fa!important;color:#334a60!important;border:1px solid #dce4ec!important;border-radius:7px!important}
+.skip-link{background:#fff!important;color:#1e5f98!important}
+@media(max-width:1050px){.topbar{padding:10px 18px!important;gap:12px!important}.topbar nav.clue-nav>a{padding:8px!important;font-size:12px!important}}
+@media(max-width:760px){#main-content{width:calc(100% - 24px)!important;margin:18px auto 32px!important}.topbar{position:relative!important;flex-wrap:wrap!important}.topbar nav.clue-nav{background:#fff!important;border:1px solid #e1e6ec!important;border-radius:8px!important;padding:8px!important}}
+</style>
+
 </body>
 </html>
