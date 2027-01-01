@@ -15,6 +15,42 @@
 .submit-workspace .submit-editor:focus{outline:2px solid #3988bd;outline-offset:1px}
 @media(max-width:650px){.submit-workspace .submit-editor{min-height:320px;font-size:12px}}
  .submit-workspace .submit-toolbar button{border-radius:3px!important}
+
+/* ClueOJ-inspired submission workspace */
+.submit-workspace{max-width:1180px!important;margin:18px auto 40px!important;padding:22px!important;background:#fff!important;border:1px solid #d7dee4!important;border-radius:4px!important;box-shadow:0 2px 8px rgba(25,45,65,.04)!important;color:#34495e!important}
+.submit-workspace>.eyebrow{color:#08718a!important;font-size:11px!important;letter-spacing:.08em!important;font-weight:700!important}
+.submit-workspace h1{margin:8px 0 7px!important;color:#263746!important;font-size:24px!important;font-weight:500!important;line-height:1.35!important;overflow-wrap:anywhere!important}
+.submit-workspace>.muted{color:#778391!important;font-size:13px!important;line-height:1.6!important}
+.submit-workspace a{color:#08718a!important}
+.submit-workspace>label,.run-panel label{display:block!important;margin:15px 0 7px!important;color:#43586a!important;font-size:13px!important;font-weight:600!important}
+.submit-workspace select#language{width:100%!important;max-width:320px!important;min-height:39px!important;padding:8px 10px!important;border:1px solid #cbd3da!important;border-radius:4px!important;background:#fff!important;color:#34495e!important;font:13px Roboto,Arial,sans-serif!important}
+.submit-workspace .submit-editor{display:block!important;min-height:460px!important;padding:14px!important;border:1px solid #cbd3da!important;border-radius:4px!important;background:#fbfcfd!important;color:#263746!important;font:13px/1.65 'JetBrains Mono',monospace!important;tab-size:4!important;box-shadow:none!important;white-space:pre!important;overflow:auto!important}
+.submit-workspace .submit-editor:focus{outline:0!important;border-color:#1685a0!important;box-shadow:0 0 0 2px rgba(22,133,160,.12)!important}
+.submit-workspace .run-panel{margin-top:22px!important;padding:16px!important;border:1px solid #d7dee4!important;border-radius:4px!important;background:#f9fbfc!important}
+.submit-workspace .run-panel h2{color:#34495e!important;font-size:17px!important;font-weight:500!important}
+.submit-workspace #run-input{min-height:110px!important;padding:10px!important;border:1px solid #cbd3da!important;border-radius:4px!important;background:#fff!important;color:#34495e!important;font:13px/1.55 'JetBrains Mono',monospace!important}
+.submit-workspace #run-input:focus{outline:0!important;border-color:#1685a0!important;box-shadow:0 0 0 2px rgba(22,133,160,.1)!important}
+.submit-workspace #run-output{min-height:72px!important;margin:8px 0 0!important;border:1px solid #dce4ea!important;border-radius:4px!important;background:#fff!important;color:#34495e!important;font:12px/1.6 'JetBrains Mono',monospace!important}
+.submit-workspace .editor-toolbar{gap:8px!important;margin-top:12px!important}
+.submit-workspace .editor-toolbar button,.submit-workspace .run-panel button{min-height:35px!important;padding:7px 12px!important;border:1px solid #cbd3da!important;border-radius:4px!important;background:#fff!important;color:#526879!important;font-size:12px!important}
+.submit-workspace .editor-toolbar button:hover,.submit-workspace .run-panel button:hover{border-color:#9db7c8!important;background:#f0f6f9!important;color:#245b7d!important}
+.submit-workspace #editor-stats{color:#788793!important;font-size:11px!important}
+.submit-workspace #draft-status{margin:9px 0 0!important;color:#778391!important;font-size:12px!important}
+.submit-workspace #submit{min-height:40px!important;padding:9px 18px!important;border:1px solid #08718a!important;border-radius:4px!important;background:#08718a!important;color:#fff!important;font-size:13px!important;font-weight:600!important}
+.submit-workspace #submit:hover{background:#075d70!important;border-color:#075d70!important}
+.submit-workspace #submit:disabled,.submit-workspace .run-panel button:disabled{opacity:.65!important;cursor:wait!important}
+.submit-workspace .submit-result{padding:13px!important;border:1px solid #d4dce2!important;border-radius:4px!important;background:#f8fafb!important;color:#52616d!important;font:12px/1.6 'JetBrains Mono',monospace!important}
+.submit-workspace button:focus-visible,.submit-workspace a:focus-visible,.submit-workspace select:focus-visible{outline:3px solid rgba(22,133,160,.2)!important;outline-offset:2px!important}
+@media(max-width:700px){
+ .submit-workspace{margin:12px 8px 28px!important;padding:14px!important;width:auto!important}
+ .submit-workspace h1{font-size:20px!important}
+ .submit-workspace .submit-editor{min-height:340px!important;font-size:12px!important}
+ .submit-workspace .run-panel{padding:12px!important}
+ .submit-workspace .editor-toolbar{align-items:flex-start!important}
+ .submit-workspace #editor-stats{width:100%!important;margin:2px 0 0!important}
+ .submit-workspace #submit{width:100%!important}
+}
+
 </style>
 <div class="breadcrumbs">
     <a href="{% if contest_id %}/library/{{ contest_id }}/problem/{{ problem.id }}{% else %}/problems/{{ problem.id }}{% endif %}"><span data-i18n="submit_back">← Quay lại đề bài</span></a>
