@@ -221,6 +221,27 @@
 .submission-detail .progress { background:#e8eff5 !important; }
 .submission-detail .progress-inner { background:linear-gradient(90deg,#2f75b7,#78b5e6) !important; }
 
+
+/* Compact per-case layout inspired by classic OJ result pages */
+.submission-detail .clue-subtask { margin-top: 12px; border: 0 !important; border-radius: 0; background: transparent !important; overflow: visible; }
+.submission-detail .clue-subtask-head { display: flex; justify-content: flex-start; align-items: baseline; gap: 7px; flex-wrap: wrap; padding: 5px 0 3px; border: 0 !important; font-size: 15px; }
+.submission-detail .clue-subtask-head strong { color: #172f45 !important; font-weight: 800; }
+.submission-detail .clue-subtask-score { color: #263f56; font-weight: 500; }
+.submission-detail .clue-case-list { padding: 0 0 2px 18px; }
+.submission-detail .clue-case { padding: 2px 0; line-height: 1.45; font-size: 14px; overflow-wrap: anywhere; }
+.submission-detail .clue-case-name { color: #263f56; }
+.submission-detail .clue-case .passed { color: #16803c !important; }
+.submission-detail .clue-case .failed { color: #a4a4a4 !important; }
+.submission-detail .clue-case .test-pending { color: #9a6b00 !important; }
+.submission-detail .clue-case-resource { color: #263f56; margin-left: 8px; }
+.submission-detail .clue-case-score { color: #263f56; margin-left: 5px; }
+.submission-detail .clue-case-message { margin: 2px 0 6px 18px; color: #b42335; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
+.submission-detail #test-results { color: #263f56; }
+@media (max-width: 640px) {
+  .submission-detail .clue-case-list { padding-left: 10px; }
+  .submission-detail .clue-case { font-size: 13px; }
+  .submission-detail .clue-case-resource { margin-left: 3px; }
+}
 </style>
 
 <div class="submission-detail">
@@ -458,41 +479,21 @@
         return value;
     }
 
-    function renderTestRow(test, index) {
-        const rawStatus = formatValue(
-            test.status ?? test.verdict ?? test.result,
-            (isEnglish() ? 'No result yet' : 'Chưa có kết quả')
-        );
-        const status = displayVerdict(rawStatus);
-
-        const ok = isAccepted(rawStatus);
-        const rawKey = String(rawStatus).toLowerCase();
-        const statusClass = ok ? 'passed' :
-            (['processing', 'in queue', 'queued', 'starting'].includes(rawKey)
-                ? 'test-pending'
-                : (rawKey.includes('unknown') ? '' : 'failed'));
-
-        let html = '<tr>' +
-            '<td>#' + escapeHTML(test.test ?? test.test_id ?? index + 1) + '</td>' +
-            '<td class="' + statusClass + '">' + escapeHTML(status) + '</td>' +
-            '<td>' + escapeHTML(formatValue(test.score, '—'));
-
-        if (test.max_score !== undefined && test.max_score !== null) {
-            html += ' / ' + escapeHTML(test.max_score);
+    function formatTestTime(value, status) {
+        if (value === null || value === undefined || value === '') return '—';
+        const seconds = Number(value);
+        if (!Number.isFinite(seconds)) return String(value);
+        if (String(status || '').toLowerCase().includes('time limit')) {
+            return '>1,000s';
         }
+        return seconds.toFixed(3).replace('.', ',') + 's';
+    }
 
-        html += '</td>' +
-            '<td>' + escapeHTML(formatValue(test.time ?? test.time_ms, '—')) + '</td>' +
-            '<td>' + escapeHTML(formatValue(test.memory ?? test.memory_kb, '—')) + '</td>' +
-            '</tr>';
-
-        if (test.message || test.error) {
-            html += '<tr><td colspan="5" class="message">' +
-                escapeHTML(test.message ?? test.error) +
-                '</td></tr>';
-        }
-
-        return html;
+    function formatTestMemory(value) {
+        if (value === null || value === undefined || value === '') return '—';
+        const kb = Number(value);
+        if (!Number.isFinite(kb)) return String(value);
+        return (kb / 1024).toFixed(2) + ' MB';
     }
 
     function renderTests(details) {
@@ -505,65 +506,71 @@
         }
 
         let html = '';
-
         details.forEach(function (item, index) {
-            // Hỗ trợ dữ liệu theo subtask.
             const tests = Array.isArray(item.tests) ? item.tests : null;
-
             if (tests) {
-                const name = item.name || item.subtask_name ||
-                    (label('Nhóm test ', 'Subtask ') + (index + 1));
-
-                html += '<section class="subtask">' +
-                    '<div class="subtask-head">' +
-                    '<h3>' + escapeHTML(name) + '</h3>' +
-                    '<strong>' +
-                    escapeHTML(formatValue(item.score, 0)) +
-                    ' / ' +
+                const subtaskName = item.name ||
+                    (label('Subtask #', 'Subtask #') + (item.subtask ?? index + 1));
+                html += '<section class="subtask clue-subtask">' +
+                    '<div class="subtask-head clue-subtask-head">' +
+                    '<strong>' + escapeHTML(subtaskName) + '</strong>' +
+                    '<span class="clue-subtask-score">' +
+                    '(' + escapeHTML(formatValue(item.score, 0)) + '/' +
                     escapeHTML(formatValue(item.max_score, 0)) +
-                    label(' điểm', ' pts') + '</strong></div>';
+                    label(' điểm)', ' pts)') + '</span></div>' +
+                    '<div class="clue-case-list">';
 
-                if (tests.length === 0) {
-                    html += '<p class="notice" style="padding:14px">' +
-                        label('Chưa có kết quả test trong nhóm này.', 'No test results in this subtask yet.') + '</p>';
-                } else {
-                    html += '<div class="table-scroll"><table>' +
-                        '<thead><tr><th>' + label('Test', 'Test') + '</th><th>' + label('Kết quả', 'Result') + '</th>' +
-                        '<th>' + label('Điểm', 'Score') + '</th><th>' + label('Thời gian', 'Time') + '</th><th>' + label('Bộ nhớ', 'Memory') + '</th>' +
-                        '</tr></thead><tbody>';
+                tests.forEach(function (test, testIndex) {
+                    const rawStatus = String(formatValue(
+                        test.status ?? test.verdict ?? test.result,
+                        'Processing'
+                    ));
+                    const key = rawStatus.toLowerCase();
+                    const accepted = isAccepted(rawStatus);
+                    const pending = ['processing', 'in queue', 'queued', 'starting'].includes(key);
+                    const statusClass = accepted ? 'passed' : (pending ? 'test-pending' : 'failed');
+                    const statusText = displayVerdict(rawStatus);
+                    const caseNumber = test.test ?? test.test_id ?? testIndex + 1;
+                    const earned = formatValue(test.score, 0);
+                    const maximum = formatValue(test.max_score, 0);
+                    const timeText = formatTestTime(test.time ?? test.time_ms, rawStatus);
+                    const memoryText = formatTestMemory(test.memory ?? test.memory_kb);
 
-                    tests.forEach(function (test, testIndex) {
-                        html += renderTestRow(test, testIndex);
-                    });
+                    html += '<div class="clue-case">' +
+                        '<span class="clue-case-name">Case #' + escapeHTML(caseNumber) + ':</span> ' +
+                        '<strong class="' + statusClass + '">' + escapeHTML(statusText) + '</strong> ' +
+                        '<span class="clue-case-resource">[' + escapeHTML(timeText) + ', ' +
+                        escapeHTML(memoryText) + ']</span> ' +
+                        '<span class="clue-case-score">(' + escapeHTML(earned) + '/' +
+                        escapeHTML(maximum) + ')</span></div>';
 
-                    html += '</tbody></table></div>';
-                }
+                    if (test.message || test.error) {
+                        html += '<div class="clue-case-message">' +
+                            escapeHTML(test.message ?? test.error) + '</div>';
+                    }
+                });
 
-                html += '</section>';
+                html += '</div></section>';
                 return;
             }
 
-            // Hỗ trợ trường hợp details là danh sách test phẳng.
             if (item.status || item.verdict || item.result || item.test !== undefined) {
-                html += '<section class="subtask">' +
-                    '<div class="subtask-head"><h3>Test #' +
-                    escapeHTML(item.test ?? item.test_id ?? index + 1) +
-                    '</h3></div>' +
-                    '<div class="table-scroll"><table>' +
-                    '<thead><tr><th>Test</th><th>' + label('Kết quả', 'Result') + '</th>' +
-                    '<th>' + label('Điểm', 'Score') + '</th><th>' + label('Thời gian', 'Time') + '</th><th>' + label('Bộ nhớ', 'Memory') + '</th>' +
-                    '</tr></thead><tbody>' +
-                    renderTestRow(item, index) +
-                    '</tbody></table></div></section>';
+                const status = String(item.status ?? item.verdict ?? item.result ?? 'Unknown');
+                const caseNumber = item.test ?? item.test_id ?? index + 1;
+                html += '<section class="subtask clue-subtask"><div class="clue-case">' +
+                    '<span class="clue-case-name">Case #' + escapeHTML(caseNumber) + ':</span> ' +
+                    '<strong class="' + (isAccepted(status) ? 'passed' : 'failed') + '">' +
+                    escapeHTML(displayVerdict(status)) + '</strong> ' +
+                    '<span class="clue-case-resource">[' +
+                    escapeHTML(formatTestTime(item.time ?? item.time_ms, status)) + ', ' +
+                    escapeHTML(formatTestMemory(item.memory ?? item.memory_kb)) + ']</span> ' +
+                    '<span class="clue-case-score">(' + escapeHTML(formatValue(item.score, 0)) +
+                    '/' + escapeHTML(formatValue(item.max_score, 0)) + ')</span></div></section>';
                 return;
             }
 
-            // Trường hợp backend trả về thông báo dạng chuỗi.
-            html += '<section class="subtask"><div class="subtask-head">' +
-                '<h3>' + escapeHTML(item.name || ('Kết quả ' + (index + 1))) +
-                '</h3></div><pre style="padding:14px">' +
-                escapeHTML(JSON.stringify(item, null, 2)) +
-                '</pre></section>';
+            html += '<section class="subtask"><pre style="padding:14px">' +
+                escapeHTML(JSON.stringify(item, null, 2)) + '</pre></section>';
         });
 
         resultsEl.innerHTML = html;
